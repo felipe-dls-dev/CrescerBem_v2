@@ -1,4 +1,6 @@
-# Crescer Bem
+# Crescer Bem — v2
+
+> Esta é a **versão 2**, onde o projeto continua evoluindo. A versão 1 está congelada no repositório [felipe-dls-dev/CrescerBem](https://github.com/felipe-dls-dev/CrescerBem), na tag [`v1.0`](https://github.com/felipe-dls-dev/CrescerBem/tree/v1.0).
 
 Aplicativo Android para pais e responsáveis registrarem o dia a dia de saúde do recém-nascido: momentos, vacinas, consultas, peso e altura, sintomas, alimentação e fotos, com calendário e relatório em PDF.
 
