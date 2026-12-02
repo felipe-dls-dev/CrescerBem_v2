@@ -16,7 +16,17 @@ export const PREF_KEYS = {
   welcomeSeen: 'crescerbem.boasVindasVistas',
   agenda: 'crescerbem.googleAgenda',
   agendaSent: 'crescerbem.googleAgenda.enviados',
+  /** Tour guiado: "pending" = mostrar ao chegar em Hoje; "done" = já visto ou pulado. */
+  tour: 'crescerbem.tour',
+  firstStepsHidden: 'crescerbem.primeirosPassosOcultos',
+  /** Data da última cópia de segurança salva (só a data, para os "Primeiros passos"). */
+  lastBackup: 'crescerbem.ultimaCopia',
 } as const;
+
+/** Preferências que sobrevivem ao "Apagar todos os dados": não são dados, só o que a pessoa já viu. */
+const KEEP_ON_ERASE: string[] = [PREF_KEYS.tour];
+
+export type TourState = 'pending' | 'done';
 
 /** Google Agenda ligado: agenda criada na conta da mãe e o que ela escolheu enviar. */
 export interface AgendaPrefs {
@@ -122,9 +132,40 @@ export const Prefs = {
     write(PREF_KEYS.agendaSent, text);
   },
 
-  /** Remove todas as preferências (parte do "apagar tudo"). */
+  getTour(): TourState | null {
+    const raw = read(PREF_KEYS.tour);
+    return raw === 'pending' || raw === 'done' ? raw : null;
+  },
+
+  setTour(state: TourState | null): void {
+    write(PREF_KEYS.tour, state);
+    notify();
+  },
+
+  getFirstStepsHidden(): boolean {
+    return read(PREF_KEYS.firstStepsHidden) === '1';
+  },
+
+  setFirstStepsHidden(hidden: boolean): void {
+    write(PREF_KEYS.firstStepsHidden, hidden ? '1' : null);
+    notify();
+  },
+
+  getLastBackup(): string | null {
+    const raw = read(PREF_KEYS.lastBackup);
+    return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+  },
+
+  setLastBackup(date: string): void {
+    write(PREF_KEYS.lastBackup, date);
+    notify();
+  },
+
+  /** Remove as preferências (parte do "apagar tudo"); o tour já visto continua visto. */
   clearAll(): void {
-    Object.values(PREF_KEYS).forEach((key) => write(key, null));
+    Object.values(PREF_KEYS)
+      .filter((key) => !KEEP_ON_ERASE.includes(key))
+      .forEach((key) => write(key, null));
     notify();
   },
 };

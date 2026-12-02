@@ -31,8 +31,12 @@ export function Logo({ size = 28 }: { size?: number }) {
 // Blocos de conteúdo
 // ---------------------------------------------------------------------------
 
-export function Card({ children, tone, className = '' }: { children: ReactNode; tone?: 'primary' | 'warn' | 'error'; className?: string }) {
-  return <section className={`card ${tone ?? ''} ${className}`}>{children}</section>;
+export function Card({ children, tone, className = '', tour }: { children: ReactNode; tone?: 'primary' | 'warn' | 'error'; className?: string; tour?: string }) {
+  return (
+    <section className={`card ${tone ?? ''} ${className}`} data-tour={tour}>
+      {children}
+    </section>
+  );
 }
 
 export function DisclaimerCard() {

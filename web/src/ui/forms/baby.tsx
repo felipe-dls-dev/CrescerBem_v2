@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Prefs } from '../../data/prefs';
 import { repos } from '../../data/repo';
 import { Formats } from '../../domain/formats';
 import { Plausibility } from '../../domain/plausibility';
@@ -72,6 +73,7 @@ function BabyBody({ initial }: { initial?: Baby }) {
       notes: nz(notes),
       colorIndex,
     };
+    const firstBaby = !initial && (await repos.db.babies.count()) === 0;
     const id = await repos.babies.save(saved);
     await photos.commit(id, id);
     if (!initial) {
@@ -86,6 +88,8 @@ function BabyBody({ initial }: { initial?: Baby }) {
       }
       if (addVaccines) await repos.records.addSuggestedVaccines({ ...saved, id });
     }
+    // Primeiro bebê de quem ainda não viu o tour: ele começa ao chegar em Hoje.
+    if (firstBaby && Prefs.getTour() !== 'done') Prefs.setTour('pending');
     showToast(initial ? 'Dados salvos.' : `${saved.name} foi cadastrado(a).`);
     if (initial) goBack();
     else navigate('hoje');

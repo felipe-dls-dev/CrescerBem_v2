@@ -23,6 +23,7 @@ import { ReportScreen } from './screens/report';
 import { SettingsScreen } from './screens/settings';
 import { TodayScreen } from './screens/today';
 import { useActiveBabyId, useApplyTheme, useThemeMode } from './theme';
+import { TourHost } from './tour';
 
 const TITLES: Record<string, string> = {
   hoje: 'Hoje',
@@ -152,10 +153,10 @@ export function App() {
             >
               <Icon name={effective === 'dark' ? 'sun' : 'moon'} />
             </button>
-            <Link className="icon-btn" to="relatorio" ariaLabel="Relatório em PDF">
+            <Link className="icon-btn" to="relatorio" ariaLabel="Relatório em PDF" tour="relatorio">
               <Icon name="report" />
             </Link>
-            <Link className="icon-btn" to="ajustes" ariaLabel="Ajustes">
+            <Link className="icon-btn" to="ajustes" ariaLabel="Ajustes" tour="ajustes">
               <Icon name="settings" />
             </Link>
           </header>
@@ -169,7 +170,7 @@ export function App() {
         {isTab && (
           <>
             {baby && (
-              <button type="button" className="fab" onClick={() => setPicker({ open: true })}>
+              <button type="button" className="fab" data-tour="registrar" onClick={() => setPicker({ open: true })}>
                 <Icon name="add" />
                 Registrar
               </button>
@@ -177,7 +178,7 @@ export function App() {
             <nav className="bottom-nav" aria-label="Principal">
               <div className="inner">
                 {TABS.map((tab) => (
-                  <a key={tab.path} href={`#/${tab.path}`} aria-current={first === tab.path ? 'page' : undefined}>
+                  <a key={tab.path} href={`#/${tab.path}`} aria-current={first === tab.path ? 'page' : undefined} data-tour={`tab-${tab.path}`}>
                     <span className="pill">
                       <Icon name={tab.icon} />
                     </span>
@@ -190,6 +191,7 @@ export function App() {
         )}
       </div>
       <RecordPicker open={picker.open} date={picker.date} onClose={() => setPicker({ open: false })} />
+      <TourHost canAutoStart={!!baby && first === 'hoje'} />
       <ToastHost />
     </BabyContext.Provider>
   );

@@ -10,17 +10,22 @@ export function dayOffset(days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Abre o app com os dados limpos. Todos os dados usados nos testes são fictícios. */
-export async function freshStart(page: Page): Promise<void> {
+/**
+ * Abre o app com os dados limpos. Todos os dados usados nos testes são fictícios.
+ * Por padrão o tour guiado fica como já visto, para não cobrir as telas dos outros testes;
+ * use { tour: true } para ver o app como uma pessoa que acabou de chegar.
+ */
+export async function freshStart(page: Page, opts: { tour?: boolean } = {}): Promise<void> {
   await page.goto('/');
-  await page.evaluate(async () => {
+  await page.evaluate(async (keepTour) => {
     localStorage.clear();
+    if (!keepTour) localStorage.setItem('crescerbem.tour', 'done');
     const dbs = await indexedDB.databases();
     await Promise.all(dbs.map((d) => new Promise<void>((resolve) => {
       const req = indexedDB.deleteDatabase(d.name!);
       req.onsuccess = req.onerror = req.onblocked = () => resolve();
     })));
-  });
+  }, opts.tour === true);
   await page.goto('/#/hoje');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Boas-vindas ao Crescer Bem' })).toBeVisible();

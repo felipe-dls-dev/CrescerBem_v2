@@ -4,15 +4,16 @@ import { BabyAge } from '../../domain/babyAge';
 import { dateOf, now, plusDays, startOfDay, timeOf, today } from '../../domain/dates';
 import { FeedingSummaries } from '../../domain/feedingSummary';
 import { Formats } from '../../domain/formats';
-import { Texts } from '../../domain/texts';
 import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from '../../domain/vaccineRules';
 import type { Appointment, FeedingType, LocalDate, MeasurementType, Vaccine } from '../../domain/types';
 import { Card, DisclaimerCard, EmptyHint, Loading, Row, Section, StatTile, StatusPill, TimelineRow, TypeBadge } from '../components';
+import { FirstStepsCard } from '../firstSteps';
+import { Welcome } from '../welcome';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
 import { Link } from '../link';
 import { formPath, navigate } from '../router';
-import { NoBaby, VACCINE_STATUS_COLOR, VACCINE_STATUS_ICON } from './shared';
+import { VACCINE_STATUS_COLOR, VACCINE_STATUS_ICON } from './shared';
 
 /** Vacinas atrasadas, pendentes ou previstas para os próximos 15 dias. */
 function vaccinesDue(vaccines: Vaccine[], day: LocalDate): Vaccine[] {
@@ -49,17 +50,7 @@ export function TodayScreen() {
     };
   }, [baby?.id, day]);
 
-  if (!baby) {
-    return (
-      <>
-        <NoBaby>{Texts.WELCOME}</NoBaby>
-        <Card>
-          <p>{Texts.PRIVACY_SUMMARY}</p>
-        </Card>
-        <DisclaimerCard />
-      </>
-    );
-  }
+  if (!baby) return <Welcome />;
   if (state.loading || !state.value) return <Loading />;
   const { items, appointments, due, feeding, lastWeight, lastHeight } = state.value;
   const openGrowth = (type: MeasurementType) => navigate(formPath({ type: 'GROWTH', preset: type }));
@@ -68,7 +59,7 @@ export function TodayScreen() {
   return (
     <>
       <h1 className="sr-only">Hoje</h1>
-      <Card tone="primary">
+      <Card tone="primary" tour="resumo">
         <p className="label-text">{Formats.longDate(day)}</p>
         <h2 style={{ fontSize: '1.375rem' }}>{BabyAge.sentence(baby.name, baby.birthDate, day)}</h2>
         <div className="stats">
@@ -86,6 +77,8 @@ export function TodayScreen() {
           />
         </div>
       </Card>
+
+      <FirstStepsCard />
 
       <Section title="Próximos compromissos" subtitle={upcomingCount === 0 ? 'Tudo em dia' : `${upcomingCount} item(ns)`} icon={<Icon name="event" />}>
         {upcomingCount === 0 && <EmptyHint>Nenhuma consulta ou vacina para os próximos dias. Toque em Registrar para agendar uma consulta.</EmptyHint>}

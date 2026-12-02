@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { MIN_PASSWORD_LENGTH, InvalidBackupError, backupFileName, createBackup, isEncrypted, restoreBackup } from '../../backup/backup';
 import { WrongPasswordError } from '../../backup/crypto';
 import { downloadFile, readFileText } from '../../backup/files';
 import { agendaSync, useAgendaPrefs } from '../../calendar/sync';
 import { GoogleAgendaCard } from '../agenda';
-import { Prefs, themeModeLabel, type ThemeMode } from '../../data/prefs';
+import { startTour } from '../tour';
+import { Prefs, subscribePrefs, themeModeLabel, type ThemeMode } from '../../data/prefs';
 import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
 import { Formats } from '../../domain/formats';
@@ -112,6 +113,8 @@ export function SettingsScreen() {
         </Card>
       )}
 
+      <HelpCard />
+
       <Card>
         <h2>Sobre o Crescer Bem</h2>
         <p>Versão web {APP_VERSION}</p>
@@ -182,6 +185,47 @@ export function SettingsScreen() {
 }
 
 // ---------------------------------------------------------------------------
+// Tour e primeiros passos
+// ---------------------------------------------------------------------------
+
+function HelpCard() {
+  const { baby } = useBabyContext();
+  const stepsHidden = useSyncExternalStore(subscribePrefs, Prefs.getFirstStepsHidden);
+  if (!baby) return null;
+  return (
+    <Card>
+      <h2>Tour e primeiros passos</h2>
+      <p>Veja de novo onde fica cada coisa no app, ou volte a mostrar a lista de primeiros passos na tela Hoje.</p>
+      <div className="btn-row">
+        <button
+          type="button"
+          className="btn tonal"
+          onClick={() => {
+            navigate('hoje');
+            startTour();
+          }}
+        >
+          <Icon name="sparkle" size={20} />
+          Ver o tour de novo
+        </button>
+        {stepsHidden && (
+          <button
+            type="button"
+            className="btn outline"
+            onClick={() => {
+              Prefs.setFirstStepsHidden(false);
+              navigate('hoje');
+            }}
+          >
+            Mostrar primeiros passos
+          </button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Proteção contra limpeza automática
 // ---------------------------------------------------------------------------
 
@@ -236,6 +280,7 @@ function BackupSection() {
     try {
       const file = await createBackup(repos.db, password);
       downloadFile(file, backupFileName(today()), 'application/json');
+      Prefs.setLastBackup(today());
       showToast('Cópia de segurança salva. Guarde o arquivo e a senha em lugar seguro.');
       setPassword('');
       setConfirm('');

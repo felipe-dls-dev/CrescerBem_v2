@@ -1,0 +1,119 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { createBaby, dayOffset, freshStart } from './helpers';
+
+// Boas-vindas, tour guiado e "Primeiros passos", vistos como uma pessoa que acabou de chegar.
+// Todos os dados são fictícios.
+
+async function expectAccessible(page: Page, where: string) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  const problems = results.violations.map((v) => `[${where}] ${v.id}: ${v.help} → ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  expect(problems, problems.join('\n')).toEqual([]);
+}
+
+const tourDialog = (page: Page, title: string) => page.getByRole('dialog', { name: title, exact: true });
+/** Botões do tour (Calendário também tem "Próximo mês"). */
+const tourButton = (page: Page, name: string) => page.locator('dialog.tour').getByRole('button', { name, exact: true });
+
+test('boas-vindas, cadastro do primeiro bebê e tour guiado por todas as telas', async ({ page }) => {
+  await freshStart(page, { tour: true });
+  await expect(page.getByRole('heading', { name: 'O que você pode fazer' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Como começar' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Cadastrar bebê' }).first().click();
+  await page.getByLabel(/^Nome ou apelido/).fill('Bebê Tour');
+  await page.getByLabel(/^Data de nascimento/).fill(dayOffset(-20));
+  await page.getByRole('button', { name: 'Salvar' }).click();
+
+  // O tour começa sozinho, com o foco no botão principal.
+  await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
+  await expect(tourButton(page, 'Próximo')).toBeFocused();
+  await expect(page.getByText('Passo 1 de 10')).toBeVisible();
+  await expectAccessible(page, 'tour-inicio');
+
+  const steps: [title: string, screen: RegExp][] = [
+    ['Hoje', /#\/hoje$/],
+    ['Registrar', /#\/hoje$/],
+    ['Calendário', /#\/calendario$/],
+    ['Bebê', /#\/bebe$/],
+    ['Saúde', /#\/saude$/],
+    ['Alimentação', /#\/alimentacao$/],
+    ['Relatório em PDF', /#\/alimentacao$/],
+    ['Ajustes', /#\/alimentacao$/],
+    ['Primeiros passos', /#\/hoje$/],
+  ];
+  for (const [title, screen] of steps) {
+    await tourButton(page, 'Próximo').click();
+    await expect(tourDialog(page, title)).toBeVisible();
+    await expect(page).toHaveURL(screen);
+    // Cada passo destaca o elemento de verdade na tela.
+    await expect(page.locator('.tour-spot')).toBeVisible();
+    if (title === 'Registrar') await expectAccessible(page, 'tour-registrar');
+  }
+
+  // Voltar funciona e não perde o lugar.
+  await tourButton(page, 'Voltar').click();
+  await expect(tourDialog(page, 'Ajustes')).toBeVisible();
+  await tourButton(page, 'Próximo').click();
+  await expect(tourDialog(page, 'Primeiros passos')).toBeVisible();
+
+  await tourButton(page, 'Concluir').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/#\/hoje$/);
+  const tourItem = page.locator('section.first-steps').getByRole('listitem').filter({ hasText: 'Conhecer as telas' });
+  await expect(tourItem).toContainText('Feito');
+
+  // Visto uma vez, o tour não volta sozinho.
+  await page.reload();
+  await expect(page.getByText('Bebê Tour tem')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('Esc fecha o tour, ele não volta sozinho e pode ser refeito em Ajustes', async ({ page }) => {
+  await freshStart(page, { tour: true });
+  await createBaby(page, 'Bebê Esc', dayOffset(-20), { vaccines: false });
+  await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByText('Bebê Esc tem')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.goto('/#/ajustes');
+  await page.getByRole('button', { name: 'Ver o tour de novo' }).click();
+  await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
+  await expect(page).toHaveURL(/#\/hoje$/);
+  await tourButton(page, 'Pular tour').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('primeiros passos se marcam sozinhos e podem ser ocultados e mostrados de novo', async ({ page }) => {
+  await freshStart(page); // tour já visto
+  await createBaby(page, 'Bebê Passos', dayOffset(-20));
+  const card = page.locator('section.first-steps');
+  await expect(card.getByRole('heading', { name: 'Primeiros passos' })).toBeVisible();
+  await expect(card).toContainText('2 de 8 feitos');
+
+  // Atalho da lista leva direto ao formulário certo.
+  await card.getByRole('link', { name: /Registrar peso e altura/ }).click();
+  await page.getByLabel('Valor (kg)').fill('3,900');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(card).toContainText('3 de 8 feitos');
+  await expect(card.getByRole('listitem').filter({ hasText: 'Registrar peso e altura' })).toContainText('Feito');
+
+  // "Primeiro registro do dia" abre a folha Registrar.
+  await card.getByRole('button', { name: /Fazer o primeiro registro do dia/ }).click();
+  await expect(page.getByRole('dialog', { name: 'O que você quer registrar?' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: /^Momento/ }).click();
+  await page.getByLabel('Título').fill('Primeiro banho');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(card).toContainText('4 de 8 feitos');
+
+  await card.getByRole('button', { name: 'Ocultar primeiros passos' }).click();
+  await expect(card).toBeHidden();
+  await page.goto('/#/ajustes');
+  await page.getByRole('button', { name: 'Mostrar primeiros passos' }).click();
+  await expect(page).toHaveURL(/#\/hoje$/);
+  await expect(page.locator('section.first-steps')).toBeVisible();
+});
