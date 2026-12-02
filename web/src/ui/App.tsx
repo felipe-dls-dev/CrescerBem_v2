@@ -37,7 +37,7 @@ const TITLES: Record<string, string> = {
   alimentacao: 'Alimentação',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
-  relatorio: 'Relatório em PDF',
+  relatorio: 'Relatórios',
   sobre: 'Privacidade e ajuda',
   form: 'Registro',
 };
@@ -174,7 +174,7 @@ export function App() {
             >
               <Icon name={effective === 'dark' ? 'sun' : 'moon'} />
             </button>
-            <Link className="icon-btn" to="relatorio" ariaLabel="Relatório em PDF" tour="relatorio">
+            <Link className="icon-btn" to="relatorio" ariaLabel="Relatórios" tour="relatorio">
               <Icon name="report" />
             </Link>
             <Link className="icon-btn" to="ajustes" ariaLabel="Ajustes" tour="ajustes">

@@ -6,15 +6,16 @@ import { minusDays, now, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
 import { recordTypePluralLabel } from '../../domain/labels';
 import { REPORTABLE_TYPES, buildReport, countFor } from '../../domain/report';
-import type { LocalDate, RecordType } from '../../domain/types';
+import type { Baby, LocalDate, RecordType } from '../../domain/types';
 import { pdfPhotoLoader } from '../../report/photoLoader';
 import { reportFileName } from '../../report/reportName';
-import { Card, Loading } from '../components';
+import { Card, Loading, TabPanel, Tabs } from '../components';
 import { useBabyContext } from '../context';
 import { CheckField, ChoiceChips, DateField, SelectField } from '../fields';
 import { ownerLabel } from '../../domain/owner';
 import { Icon } from '../icons';
-import { goBack } from '../router';
+import { goBack, useRoute } from '../router';
+import { EvolutionTab } from './evolution';
 import { NoBaby } from './shared';
 
 type Preset = 'week' | 'month' | 'birth' | 'custom';
@@ -27,10 +28,49 @@ interface Ready {
   end: LocalDate;
 }
 
+type ReportTab = 'evolucao' | 'pdf';
+const REPORT_TABS: { value: ReportTab; label: string }[] = [
+  { value: 'evolucao', label: 'Evolução' },
+  { value: 'pdf', label: 'PDF' },
+];
+
+/** Relatórios: gráficos de evolução e o PDF para levar ao profissional de saúde. */
 export function ReportScreen() {
   const { baby, owners } = useBabyContext();
+  const route = useRoute();
+  const [tab, setTab] = useState<ReportTab>(route.params.get('aba') === 'pdf' ? 'pdf' : 'evolucao');
   const [babyId, setBabyId] = useState<number | null>(null);
   const selected = owners.find((b) => b.id === babyId) ?? baby;
+
+  return (
+    <>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: -8 }}>
+        <button type="button" className="icon-btn" onClick={goBack} aria-label="Voltar">
+          <Icon name="back" />
+        </button>
+        <h1>Relatórios</h1>
+      </header>
+      {!selected ? (
+        <NoBaby>Cadastre a gestação ou o bebê e faça alguns registros para ver os relatórios.</NoBaby>
+      ) : (
+        <>
+          {owners.length > 1 && (
+            <SelectField
+              label="Perfil"
+              value={String(selected.id)}
+              onChange={(v) => setBabyId(Number(v))}
+              options={owners.map((b) => ({ value: String(b.id), label: ownerLabel(b) }))}
+            />
+          )}
+          <Tabs tabs={REPORT_TABS} value={tab} onChange={setTab} label="Tipos de relatório" />
+          <TabPanel id={tab}>{tab === 'evolucao' ? <EvolutionTab key={selected.id} owner={selected} /> : <PdfReport key={selected.id} selected={selected} />}</TabPanel>
+        </>
+      )}
+    </>
+  );
+}
+
+function PdfReport({ selected }: { selected: Baby }) {
   const todayDate = today();
   const [preset, setPreset] = useState<Preset>('month');
   const [customStart, setCustomStart] = useState(minusDays(todayDate, 30));
@@ -58,8 +98,6 @@ export function ReportScreen() {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
   }, []);
 
-  if (!selected) return <NoBaby>Cadastre o bebê e faça alguns registros para gerar um relatório.</NoBaby>;
-
   const generate = async () => {
     setBusy(true);
     setError(null);
@@ -85,25 +123,7 @@ export function ReportScreen() {
 
   return (
     <>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: -8 }}>
-        <button type="button" className="icon-btn" onClick={goBack} aria-label="Voltar">
-          <Icon name="back" />
-        </button>
-        <h1>Relatório em PDF</h1>
-      </header>
       <p className="muted">Escolha o período e o que entra no relatório. O PDF é criado neste aparelho e não é enviado para lugar nenhum.</p>
-
-      {owners.length > 1 && (
-        <SelectField
-          label="Perfil"
-          value={String(selected.id)}
-          onChange={(v) => {
-            setBabyId(Number(v));
-            dropReady();
-          }}
-          options={owners.map((b) => ({ value: String(b.id), label: ownerLabel(b) }))}
-        />
-      )}
 
       <ChoiceChips
         legend="Período"

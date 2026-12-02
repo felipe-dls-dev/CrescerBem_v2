@@ -38,7 +38,7 @@ test('boas-vindas, cadastro do primeiro bebê e tour guiado por todas as telas',
     ['Bebê', /#\/bebe$/],
     ['Saúde', /#\/saude$/],
     ['Alimentação', /#\/alimentacao$/],
-    ['Relatório em PDF', /#\/alimentacao$/],
+    ['Relatórios', /#\/alimentacao$/],
     ['Ajustes', /#\/alimentacao$/],
     ['Primeiros passos', /#\/hoje$/],
   ];

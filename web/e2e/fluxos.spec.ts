@@ -249,7 +249,7 @@ test.describe('Cópia de segurança, relatório e apagar tudo', () => {
   });
 
   test('relatório em PDF é gerado e baixado no aparelho', async ({ page }) => {
-    await page.goto('/#/relatorio');
+    await page.goto('/#/relatorio?aba=pdf');
     await page.getByRole('button', { name: 'Gerar PDF' }).click();
     await expect(page.getByText('Relatório pronto')).toBeVisible();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar' }).click()]);

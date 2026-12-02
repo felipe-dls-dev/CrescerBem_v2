@@ -124,6 +124,11 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
 
     get: (id: number): Promise<Pregnancy | undefined> => db.pregnancies.get(id),
 
+    /** A gestação mais recente (em curso, que virou nascimento ou encerrada), para os relatórios. */
+    async latest(): Promise<Pregnancy | undefined> {
+      return (await db.pregnancies.toArray()).sort((a, b) => (b.id ?? 0) - (a.id ?? 0))[0];
+    },
+
     /** Salva a gestação; uma nova encerra qualquer outra que estivesse em curso. */
     async save(value: Pregnancy): Promise<number> {
       return db.transaction('rw', db.pregnancies, async () => {

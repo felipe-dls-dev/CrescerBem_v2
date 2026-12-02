@@ -687,3 +687,21 @@ dialog.tour::backdrop { background: transparent; }
 
 .legal-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); text-underline-offset: 3px; }
+
+/* ---------- Relatórios de evolução ---------- */
+
+.chart .band-outer { fill: var(--primary); opacity: 0.14; }
+.chart .band-inner { fill: var(--primary); opacity: 0.22; }
+.chart .mid-line { fill: none; stroke: var(--primary); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart .mark { stroke: var(--outline-strong); stroke-width: 1; stroke-dasharray: 2 4; }
+.chart .bar { fill: var(--primary); }
+.chart-figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.chart-figure h3 { font-size: 1rem; margin: 0; }
+.chart-data summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; }
+.chart-data table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.chart-data th, .chart-data td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--outline); font-weight: 400; }
+.chart-data thead th { font-weight: 600; }
+.chart-data tbody th { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8125rem; color: var(--text-muted); }
+.stat-line { display: flex; flex-wrap: wrap; gap: 4px 20px; }

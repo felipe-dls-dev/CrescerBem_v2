@@ -167,9 +167,9 @@ test('a mãe registra consulta, remédio, sintoma e medida, e o perfil dela fica
   await page.getByRole('tab', { name: 'Vacinas' }).click();
   await expect(page.getByRole('button', { name: 'Adicionar calendário sugerido' })).toBeHidden();
   await expectAccessible(page, 'saude-mae');
-  await page.goto('/#/relatorio');
+  await page.goto('/#/relatorio?aba=pdf');
   await expect(page.getByRole('button', { name: 'Desde o nascimento' })).toBeHidden();
-  await expectAccessible(page, 'relatorio-mae');
+  await expectAccessible(page, 'relatorio-pdf-mae');
 
   // O perfil do bebê é separado: cadastrar um bebê e trocar no seletor.
   await page.goto('/#/form/BABY');
