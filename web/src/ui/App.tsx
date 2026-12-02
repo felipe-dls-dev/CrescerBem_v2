@@ -26,7 +26,7 @@ import { ReportScreen } from './screens/report';
 import { SettingsScreen } from './screens/settings';
 import { TodayScreen } from './screens/today';
 import { ownerLabel, motherOwner } from '../domain/owner';
-import { useActiveBabyId, useApplyTheme, useThemeMode } from './theme';
+import { paletteEntry, useActiveBabyId, useApplyTheme, useThemeMode } from './theme';
 import { TourHost } from './tour';
 
 const TITLES: Record<string, string> = {
@@ -145,21 +145,22 @@ export function App() {
               <span className="sr-only">Crescer Bem</span>
             </span>
             {owners.length > 1 ? (
-              <label style={{ flex: 1, minWidth: 0 }}>
-                <span className="sr-only">Perfil ativo</span>
-                <select
-                  className="select"
-                  style={{ border: 0, background: 'transparent', fontWeight: 700, fontSize: '1.0625rem' }}
-                  value={baby?.id ?? ''}
-                  onChange={(e) => Prefs.setActiveBabyId(Number(e.target.value))}
-                >
-                  {owners.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {ownerLabel(b)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="profile-wrap">
+                <label className="profile-switch">
+                  <span className="sr-only">Perfil ativo</span>
+                  <span className="profile-dot" aria-hidden="true" style={{ background: paletteEntry(baby?.colorIndex ?? 0).primary }} />
+                  <select value={baby?.id ?? ''} onChange={(e) => Prefs.setActiveBabyId(Number(e.target.value))}>
+                    {owners.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {ownerLabel(b)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="profile-chevron" aria-hidden="true">
+                    <Icon name="expand" size={22} />
+                  </span>
+                </label>
+              </div>
             ) : (
               <span style={{ flex: 1, fontWeight: 700, fontSize: '1.0625rem', overflowWrap: 'anywhere' }}>{baby ? baby.name : 'Crescer Bem'}</span>
             )}

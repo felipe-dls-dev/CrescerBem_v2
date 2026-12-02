@@ -615,3 +615,48 @@ dialog.tour::backdrop { background: transparent; }
 }
 .tour-card h2 { font-size: 1.25rem; margin-bottom: 4px; }
 .tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+
+/* ---------- Seletor de perfil (mãe e bebês) ---------- */
+
+.profile-wrap { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
+.profile-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--touch);
+  border: 2px solid var(--primary);
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  cursor: pointer;
+}
+.profile-switch:hover { filter: brightness(0.97); }
+.profile-switch:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.profile-switch select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: calc(var(--touch) - 4px);
+  max-width: 100%;
+  padding: 0 40px 0 38px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  outline: none;
+}
+.profile-switch select option { background: var(--bg); color: var(--text); }
+.profile-dot {
+  position: absolute;
+  left: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--on-primary-container);
+  pointer-events: none;
+}
+.profile-chevron { position: absolute; right: 10px; display: grid; place-items: center; pointer-events: none; }
