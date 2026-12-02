@@ -104,3 +104,13 @@ Riscos e mitigações:
 - **Projeto do Google Cloud em modo de teste**: só contas cadastradas usam. Abrir a todos exige verificação do app pelo Google e uma política de privacidade publicada.
 
 Revisão de privacidade pelo QA: pendente (tarefa criada no orquestrador).
+
+## 10. Versão web: mãe e gestação
+
+Dados novos (tarefa 49), guardados só no IndexedDB do navegador, como os demais: nome ou apelido da mãe e tipo sanguíneo (opcionais), apelido do bebê ainda não nascido, quantidade de bebês e as datas usadas no cálculo (última menstruação, ultrassom ou data provável do parto). Não se coleta documento, contato, endereço nem resultado de exame.
+
+- Entram na cópia de segurança (versão 2 do arquivo; cópias antigas continuam restaurando) e em "Apagar todos os dados".
+- "Apagar gestação e meus dados" apaga só a gestação e o perfil da mãe; os bebês já cadastrados continuam.
+- Encerrar o acompanhamento mantém os dados no aparelho; a gestação deixa de aparecer em Hoje.
+- Nenhum dado da gestação é enviado ao Google Agenda nesta versão.
+- Conteúdo clínico (exames, sinais de alerta) só entra depois da revisão profissional. Revisão de privacidade pelo QA: pendente.

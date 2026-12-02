@@ -86,6 +86,45 @@ export interface Baby {
   notes?: string | null;
   /** Índice na paleta BabyPalette (0 = verde-menta padrão). */
   colorIndex: number;
+  /** Semanas completas de gestação ao nascer (vem da gestação cadastrada; opcional). */
+  gestationalWeeksAtBirth?: number | null;
+}
+
+/** Perfil da mãe (um por navegador). Só o necessário; nenhum documento ou contato. */
+export interface Mother {
+  id?: number;
+  /** Como ela quer ser chamada (pode ser apelido). Opcional. */
+  name?: string | null;
+  bloodType?: string | null;
+  notes?: string | null;
+}
+
+export const PREGNANCY_STATUSES = ['ACTIVE', 'BORN', 'ENDED'] as const;
+/** Em curso, terminou com o nascimento (bebê já cadastrado) ou o acompanhamento foi encerrado. */
+export type PregnancyStatus = (typeof PREGNANCY_STATUSES)[number];
+
+export const DATING_METHODS = ['LMP', 'ULTRASOUND', 'DUE_DATE'] as const;
+
+/** Gestação: o bebê (ou bebês) que ainda não nasceu. A idade gestacional sai de [dueDate]. */
+export interface Pregnancy {
+  id?: number;
+  status: PregnancyStatus;
+  /** Apelido do bebê enquanto não nasceu (opcional). */
+  babyName?: string | null;
+  /** 1 = um bebê; 2 = gêmeos... */
+  babiesCount: number;
+  /** Como a data foi calculada, para reabrir o formulário do mesmo jeito. */
+  method: (typeof DATING_METHODS)[number];
+  lmp?: LocalDate | null;
+  ultrasoundDate?: LocalDate | null;
+  ultrasoundWeeks?: number | null;
+  ultrasoundDays?: number | null;
+  /** Data provável do parto (sempre preenchida). */
+  dueDate: LocalDate;
+  notes?: string | null;
+  /** Bebês cadastrados a partir desta gestação (status BORN). */
+  babyIds?: number[];
+  endedAt?: LocalDate | null;
 }
 
 export interface GrowthMeasurement {

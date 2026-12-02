@@ -1,7 +1,8 @@
 // Repositórios: criar, ler, editar e excluir registros. Mesmas regras do app Android
 // (data/repo/*.kt): excluir um registro exclui as fotos dele; excluir o bebê exclui tudo dele.
 
-import { minutesBetween, now, plusDays, plusMinutes, startOfDay } from '../domain/dates';
+import { minutesBetween, now, plusDays, plusMinutes, startOfDay, today } from '../domain/dates';
+import { Gestation } from '../domain/gestation';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
 import {
   appointmentToTimelineItem,
@@ -26,7 +27,9 @@ import type {
   LocalDateTime,
   MedicationDose,
   Moment,
+  Mother,
   Photo,
+  Pregnancy,
   RecordType,
   Vaccine,
 } from '../domain/types';
@@ -34,6 +37,8 @@ import { db as defaultDb, type CrescerBemDB } from './db';
 import { Prefs } from './prefs';
 
 const cmp = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
+const save = async <T extends { id?: number }>(table: { add(i: T): Promise<number>; put(i: T): Promise<number> }, item: T) =>
+  item.id === undefined ? table.add(item) : table.put(item);
 const byDateDescIdDesc = <T extends { id?: number }>(key: (item: T) => string) => (a: T, b: T) =>
   cmp(key(b), key(a)) || (b.id ?? 0) - (a.id ?? 0);
 const byDateAscIdAsc = <T extends { id?: number }>(key: (item: T) => string) => (a: T, b: T) =>
@@ -92,6 +97,85 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
   };
 
+  // --- Mãe e gestação ---
+
+  const mother = {
+    get: (): Promise<Mother | undefined> => db.mother.toCollection().first(),
+
+    /** Um perfil só: salva sempre sobre o mesmo registro. */
+    async save(value: Mother): Promise<void> {
+      const existing = await db.mother.toCollection().first();
+      await db.mother.put({ ...value, id: existing?.id ?? 1 });
+    },
+  };
+
+  const pregnancies = {
+    /** Gestação em curso (a mais recente, se por algum motivo houver mais de uma). */
+    async active(): Promise<Pregnancy | undefined> {
+      const list = await db.pregnancies.where('status').equals('ACTIVE').toArray();
+      return list.sort((a, b) => (b.id ?? 0) - (a.id ?? 0))[0];
+    },
+
+    get: (id: number): Promise<Pregnancy | undefined> => db.pregnancies.get(id),
+
+    /** Salva a gestação; uma nova encerra qualquer outra que estivesse em curso. */
+    async save(value: Pregnancy): Promise<number> {
+      return db.transaction('rw', db.pregnancies, async () => {
+        if (value.id === undefined && value.status === 'ACTIVE') {
+          const open = await db.pregnancies.where('status').equals('ACTIVE').toArray();
+          for (const p of open) await db.pregnancies.put({ ...p, status: 'ENDED', endedAt: today() });
+        }
+        return save(db.pregnancies, value);
+      });
+    },
+
+    /** Encerra o acompanhamento sem apagar nada. */
+    async end(value: Pregnancy): Promise<void> {
+      await db.pregnancies.put({ ...value, status: 'ENDED', endedAt: today() });
+    },
+
+    /** Apaga a gestação e o perfil da mãe (os bebês já cadastrados continuam). */
+    async deleteAll(): Promise<void> {
+      await db.transaction('rw', db.pregnancies, db.mother, async () => {
+        await db.pregnancies.clear();
+        await db.mother.clear();
+      });
+    },
+
+    /**
+     * "O bebê nasceu": cadastra um bebê para cada criança da gestação (com a idade gestacional ao nascer),
+     * encerra a gestação e, se pedido, já adiciona o calendário de vacinas. Retorna os ids dos bebês.
+     */
+    async giveBirth(
+      pregnancy: Pregnancy,
+      births: { name: string; birthDate: string; birthTime?: string | null }[],
+      addVaccines: boolean,
+    ): Promise<number[]> {
+      const ids: number[] = [];
+      await db.transaction('rw', db.babies, db.vaccines, db.pregnancies, async () => {
+        const used = new Set((await db.babies.toArray()).map((b) => b.colorIndex));
+        for (const birth of births) {
+          let colorIndex = 0;
+          while (used.has(colorIndex) && colorIndex < 7) colorIndex++;
+          used.add(colorIndex);
+          const baby: Baby = {
+            name: birth.name,
+            birthDate: birth.birthDate,
+            birthTime: birth.birthTime || null,
+            colorIndex,
+            gestationalWeeksAtBirth: Gestation.weeksAtBirth(pregnancy.dueDate, birth.birthDate),
+          };
+          const id = await db.babies.add(baby);
+          ids.push(id);
+          if (addVaccines) await records.addSuggestedVaccines({ ...baby, id });
+        }
+        await db.pregnancies.put({ ...pregnancy, status: 'BORN', babyIds: ids, endedAt: births[0].birthDate });
+      });
+      Prefs.setActiveBabyId(ids[0]);
+      return ids;
+    },
+  };
+
   // --- Fotos ---
 
   const photos = {
@@ -135,9 +219,6 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
   };
 
   // --- Registros ---
-
-  const save = async <T extends { id?: number }>(table: { add(i: T): Promise<number>; put(i: T): Promise<number> }, item: T) =>
-    item.id === undefined ? table.add(item) : table.put(item);
 
   const records = {
     // Crescimento
@@ -363,7 +444,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, photos, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, photos, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

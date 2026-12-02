@@ -9,6 +9,7 @@ import { Loading, Logo, ToastHost } from './components';
 import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
 import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
+import { BirthForm, PregnancyForm } from './forms/pregnancy';
 import { AppointmentForm, GrowthForm, MomentForm, VaccineForm } from './forms/simple';
 import { Icon } from './icons';
 import { Link } from './link';
@@ -18,6 +19,7 @@ import { BabyScreen } from './screens/baby';
 import { CalendarScreen } from './screens/calendar';
 import { FeedingScreen } from './screens/feeding';
 import { HealthScreen } from './screens/health';
+import { PregnancyScreen } from './screens/pregnancy';
 import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
 import { SettingsScreen } from './screens/settings';
@@ -31,6 +33,7 @@ const TITLES: Record<string, string> = {
   bebe: 'Bebê',
   saude: 'Saúde',
   alimentacao: 'Alimentação',
+  gestacao: 'Gestação',
   ajustes: 'Ajustes',
   relatorio: 'Relatório em PDF',
   sobre: 'Privacidade e ajuda',
@@ -48,6 +51,12 @@ function Screen({ route }: { route: Route }) {
       return <HealthScreen />;
     case 'alimentacao':
       return <FeedingScreen />;
+    case 'gestacao': {
+      const sub = route.path.split('/')[1];
+      if (sub === 'editar') return <PregnancyForm />;
+      if (sub === 'nasceu') return <BirthForm />;
+      return <PregnancyScreen />;
+    }
     case 'ajustes':
       return <SettingsScreen />;
     case 'relatorio':

@@ -247,3 +247,71 @@ describe('apagar tudo', () => {
     expect(store.size).toBe(0);
   });
 });
+
+describe('mãe e gestação', () => {
+  const pregnancy = (over: Partial<import('../domain/types').Pregnancy> = {}): import('../domain/types').Pregnancy => ({
+    status: 'ACTIVE',
+    babiesCount: 1,
+    method: 'LMP',
+    lmp: '2026-06-01',
+    dueDate: '2027-03-08',
+    babyName: 'Bebê Futuro',
+    ...over,
+  });
+
+  it('um só perfil de mãe: salvar de novo atualiza o mesmo registro', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.mother.save({ name: 'Mãe Teste 2', bloodType: 'O+' });
+    expect(await db.mother.count()).toBe(1);
+    expect(await repos.mother.get()).toMatchObject({ name: 'Mãe Teste 2', bloodType: 'O+' });
+  });
+
+  it('uma gestação nova encerra a que estava em curso', async () => {
+    const first = await repos.pregnancies.save(pregnancy());
+    await repos.pregnancies.save(pregnancy({ babyName: 'Outro' }));
+    expect((await repos.pregnancies.active())?.babyName).toBe('Outro');
+    expect((await repos.pregnancies.get(first))?.status).toBe('ENDED');
+    // Editar a gestação em curso não encerra nada.
+    const active = (await repos.pregnancies.active())!;
+    await repos.pregnancies.save({ ...active, babyName: 'Editado' });
+    expect(await db.pregnancies.where('status').equals('ACTIVE').count()).toBe(1);
+  });
+
+  it('o bebê nasceu: cria os bebês com a idade gestacional, vacinas, e encerra a gestação', async () => {
+    await repos.pregnancies.save(pregnancy({ babiesCount: 2, dueDate: '2026-10-08' }));
+    const active = (await repos.pregnancies.active())!;
+    const ids = await repos.pregnancies.giveBirth(
+      active,
+      [
+        { name: 'Gêmeo A', birthDate: '2026-09-10', birthTime: '08:30' },
+        { name: 'Gêmeo B', birthDate: '2026-09-10' },
+      ],
+      true,
+    );
+    expect(ids).toHaveLength(2);
+    const babies = await db.babies.toArray();
+    expect(babies.map((b) => b.name).sort()).toEqual(['Gêmeo A', 'Gêmeo B']);
+    expect(new Set(babies.map((b) => b.colorIndex)).size).toBe(2); // cores diferentes
+    expect(babies[0].gestationalWeeksAtBirth).toBe(36); // 10/09 = 28 dias antes da DPP → 36 semanas
+    expect(await db.vaccines.where('babyId').equals(ids[0]).count()).toBeGreaterThan(10);
+    expect(await repos.pregnancies.active()).toBeUndefined();
+    expect(await db.pregnancies.toArray()).toMatchObject([{ status: 'BORN', babyIds: ids, endedAt: '2026-09-10' }]);
+    expect(Prefs.getActiveBabyId()).toBe(ids[0]);
+  });
+
+  it('apagar gestação e mãe não mexe nos bebês; apagar tudo limpa também as tabelas novas', async () => {
+    await repos.babies.save(baby());
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.pregnancies.save(pregnancy());
+    await repos.pregnancies.deleteAll();
+    expect(await db.mother.count()).toBe(0);
+    expect(await db.pregnancies.count()).toBe(0);
+    expect(await db.babies.count()).toBe(1);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.pregnancies.save(pregnancy());
+    await repos.eraseEverything();
+    expect(await db.mother.count()).toBe(0);
+    expect(await db.pregnancies.count()).toBe(0);
+    expect(await db.babies.count()).toBe(0);
+  });
+});

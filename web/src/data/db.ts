@@ -10,7 +10,9 @@ import type {
   HealthEvent,
   MedicationDose,
   Moment,
+  Mother,
   Photo,
+  Pregnancy,
   Vaccine,
 } from '../domain/types';
 
@@ -26,6 +28,8 @@ export class CrescerBemDB extends Dexie {
   medications!: Table<MedicationDose, number>;
   moments!: Table<Moment, number>;
   photos!: Table<Photo, number>;
+  mother!: Table<Mother, number>;
+  pregnancies!: Table<Pregnancy, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -40,6 +44,8 @@ export class CrescerBemDB extends Dexie {
       moments: '++id, babyId, [babyId+dateTime]',
       photos: '++id, babyId, [ownerType+ownerId]',
     });
+    // Versão 2: perfil da mãe e gestação. As tabelas existentes não mudam.
+    this.version(2).stores({ mother: '++id', pregnancies: '++id, status' });
   }
 
   /** Todas as tabelas de registros que pertencem a um bebê (todas, menos `babies`). */
@@ -56,8 +62,9 @@ export class CrescerBemDB extends Dexie {
     ] as Table<{ babyId: number }, number>[];
   }
 
+  /** Todas as tabelas (inclui mãe e gestação, que não pertencem a nenhum bebê). */
   get allTables(): Table<unknown, number>[] {
-    return [this.babies, ...this.recordTables] as Table<unknown, number>[];
+    return [this.babies, ...this.recordTables, this.mother, this.pregnancies] as Table<unknown, number>[];
   }
 }
 

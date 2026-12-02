@@ -67,6 +67,16 @@ export function SettingsScreen() {
       </Section>
 
       <Card>
+        <h2>Gestação e perfil da mãe</h2>
+        <p>Cadastre a gestação, veja as semanas e a data provável do parto, ou apague esses dados.</p>
+        <div>
+          <Link className="btn tonal" to="gestacao">
+            Abrir gestação
+          </Link>
+        </div>
+      </Card>
+
+      <Card>
         <h2>Aparência</h2>
         <SelectField
           label="Tema"

@@ -13,12 +13,17 @@ export function Welcome() {
         <Logo size={48} />
         <h1 id="boas-vindas-titulo">Boas-vindas ao Crescer Bem</h1>
         <p>{Texts.WELCOME}</p>
-        <div>
-          <Link className="btn" to="form/BABY">
+        <p className="label-text">Por onde você quer começar?</p>
+        <div className="btn-row">
+          <Link className="btn" to="gestacao/editar">
             <Icon name="add" size={20} />
+            Estou grávida
+          </Link>
+          <Link className="btn tonal" to="form/BABY">
             Cadastrar bebê
           </Link>
         </div>
+        <p className="small-text muted">“Cadastrar bebê” é para quem já tem o bebê em casa. Quando o bebê nascer, a gestação vira o cadastro dele.</p>
       </section>
 
       <Card>

@@ -86,7 +86,8 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
-export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report'; title: string; text: string }[] = [
+export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report' | 'baby'; title: string; text: string }[] = [
+  { icon: 'baby', title: 'Gestação', text: 'Semanas, data provável do parto e, quando o bebê nascer, o cadastro dele já pronto.' },
   { icon: 'today', title: 'O dia a dia em poucos toques', text: 'Mamadas, sintomas, remédios e momentos especiais, com fotos.' },
   { icon: 'vaccine', title: 'Vacinas e consultas', text: 'Calendário de vacinas sugerido e, se você quiser, lembretes no Google Agenda.' },
   { icon: 'scale', title: 'Crescimento', text: 'Peso, altura e perímetro cefálico, com gráficos.' },
@@ -94,7 +95,7 @@ export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report';
 ];
 
 export const WELCOME_STEPS: string[] = [
-  'Cadastre o bebê. Nome e data de nascimento bastam.',
+  'Cadastre a gestação (se o bebê ainda não nasceu) ou o bebê. Poucos dados bastam.',
   'Faça o tour de 1 minuto pelas telas.',
   'Siga os “Primeiros passos” na tela Hoje.',
 ];

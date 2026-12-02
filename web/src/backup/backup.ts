@@ -15,6 +15,8 @@ import {
   MEASUREMENT_TYPES,
   MEDICATION_STATUSES,
   RECORD_TYPES,
+  DATING_METHODS,
+  PREGNANCY_STATUSES,
   SEXES,
   SYMPTOMS,
   VACCINE_STATUSES,
@@ -23,7 +25,8 @@ import {
 import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload } from './crypto';
 
 export const BACKUP_FORMAT = 'crescer-bem-backup';
-export const BACKUP_VERSION = 1;
+/** Versão 2 inclui mãe e gestação. Cópias da versão 1 continuam podendo ser restauradas. */
+export const BACKUP_VERSION = 2;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -51,6 +54,9 @@ export interface BackupData {
   medications: Row[];
   moments: Row[];
   photos: Row[];
+  /** Só nas cópias a partir da versão 2. */
+  mother: Row[];
+  pregnancies: Row[];
 }
 
 interface PlainEnvelope {
@@ -97,6 +103,8 @@ async function snapshot(db: CrescerBemDB): Promise<BackupData> {
     medications: rows(await db.medications.toArray()),
     moments: rows(await db.moments.toArray()),
     photos: rows(photoRows),
+    mother: rows(await db.mother.toArray()),
+    pregnancies: rows(await db.pregnancies.toArray()),
   };
 }
 
@@ -198,6 +206,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
     bloodType: optional(isString),
     notes: optional(isString),
     colorIndex: isInt,
+    gestationalWeeksAtBirth: optional(isInt),
   },
   growth: {
     id: isId,
@@ -290,14 +299,39 @@ const SPECS: Record<keyof BackupData, Spec> = {
     mime: (v) => typeof v === 'string' && /^image\/[a-z0-9.+-]+$/i.test(v),
     base64: (v) => typeof v === 'string' && /^[A-Za-z0-9+/]*={0,2}$/.test(v),
   },
+  mother: {
+    id: isId,
+    name: optional(isString),
+    bloodType: optional(isString),
+    notes: optional(isString),
+  },
+  pregnancies: {
+    id: isId,
+    status: oneOf(PREGNANCY_STATUSES),
+    babyName: optional(isString),
+    babiesCount: isInt,
+    method: oneOf(DATING_METHODS),
+    lmp: optional(isDate),
+    ultrasoundDate: optional(isDate),
+    ultrasoundWeeks: optional(isInt),
+    ultrasoundDays: optional(isInt),
+    dueDate: isDate,
+    notes: optional(isString),
+    babyIds: optional(listOf(isId)),
+    endedAt: optional(isDate),
+  },
 };
+
+/** Tabelas que cópias antigas não têm (e que não apontam para um bebê). */
+const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies'];
 
 /** Confere a estrutura e devolve só os campos conhecidos de cada registro. */
 export function validateBackupData(raw: unknown): BackupData {
   if (!raw || typeof raw !== 'object') throw new InvalidBackupError('A cópia de segurança está vazia ou danificada.');
   const out = {} as BackupData;
   for (const table of Object.keys(SPECS) as (keyof BackupData)[]) {
-    const rows = (raw as Record<string, unknown>)[table];
+    const found = (raw as Record<string, unknown>)[table];
+    const rows = found === undefined && NEW_TABLES.includes(table) ? [] : found;
     if (!Array.isArray(rows)) throw new InvalidBackupError(`A cópia de segurança está incompleta (falta "${table}").`);
     const spec = SPECS[table];
     out[table] = rows.map((row, index) => {
@@ -321,7 +355,7 @@ export function validateBackupData(raw: unknown): BackupData {
       const id = row.id as number;
       if (ids.has(id)) throw new InvalidBackupError(`A cópia de segurança tem registros repetidos em "${table}".`);
       ids.add(id);
-      if (table !== 'babies' && !babyIds.has(row.babyId as number)) {
+      if (table !== 'babies' && !NEW_TABLES.includes(table) && !babyIds.has(row.babyId as number)) {
         throw new InvalidBackupError(`A cópia de segurança tem um registro de "${table}" sem bebê correspondente.`);
       }
     }
@@ -377,6 +411,8 @@ export async function restoreBackup(
     await db.medications.bulkAdd(data.medications as never[]);
     await db.moments.bulkAdd(data.moments as never[]);
     await db.photos.bulkAdd(photos);
+    await db.mother.bulkAdd(data.mother as never[]);
+    await db.pregnancies.bulkAdd(data.pregnancies as never[]);
   });
 
   // O bebê ativo salvo pode não existir na cópia.

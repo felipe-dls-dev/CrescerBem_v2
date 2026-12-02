@@ -8,6 +8,7 @@ import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccin
 import type { Appointment, FeedingType, LocalDate, MeasurementType, Vaccine } from '../../domain/types';
 import { Card, DisclaimerCard, EmptyHint, Loading, Row, Section, StatTile, StatusPill, TimelineRow, TypeBadge } from '../components';
 import { FirstStepsCard } from '../firstSteps';
+import { PregnancySummary, PregnancyToday, usePregnancy } from './pregnancy';
 import { Welcome } from '../welcome';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
@@ -29,6 +30,7 @@ function vaccinesDue(vaccines: Vaccine[], day: LocalDate): Vaccine[] {
 
 export function TodayScreen() {
   const { baby } = useBabyContext();
+  const gestation = usePregnancy();
   const day = today();
   const state = useLive(async () => {
     if (!baby) return null;
@@ -50,7 +52,11 @@ export function TodayScreen() {
     };
   }, [baby?.id, day]);
 
-  if (!baby) return <Welcome />;
+  if (!baby) {
+    if (gestation.loading) return <Loading />;
+    const { pregnancy, mother } = gestation.value ?? {};
+    return pregnancy ? <PregnancyToday pregnancy={pregnancy} mother={mother} /> : <Welcome />;
+  }
   if (state.loading || !state.value) return <Loading />;
   const { items, appointments, due, feeding, lastWeight, lastHeight } = state.value;
   const openGrowth = (type: MeasurementType) => navigate(formPath({ type: 'GROWTH', preset: type }));
@@ -59,6 +65,7 @@ export function TodayScreen() {
   return (
     <>
       <h1 className="sr-only">Hoje</h1>
+      {gestation.value?.pregnancy && <PregnancySummary pregnancy={gestation.value.pregnancy} mother={gestation.value.mother} />}
       <Card tone="primary" tour="resumo">
         <p className="label-text">{Formats.longDate(day)}</p>
         <h2 style={{ fontSize: '1.375rem' }}>{BabyAge.sentence(baby.name, baby.birthDate, day)}</h2>

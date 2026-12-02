@@ -6,7 +6,7 @@ export const Texts = {
     'O Crescer Bem ajuda a organizar registros. Ele não substitui a avaliação de um profissional de saúde.',
 
   WELCOME:
-    'O Crescer Bem organiza o dia a dia do seu bebê: momentos, vacinas, consultas, medidas e alimentação. ' +
+    'O Crescer Bem acompanha a gestação e organiza o dia a dia do seu bebê: momentos, vacinas, consultas, medidas e alimentação. ' +
     'Ele não substitui o pediatra.',
 
   ATTENTION_TITLE: 'Sinais que merecem atenção',

@@ -225,3 +225,44 @@ describe('arquivos com problema não alteram os dados atuais', () => {
     expect(data.moments[0]).not.toHaveProperty('script');
   });
 });
+
+describe('mãe e gestação na cópia de segurança', () => {
+  it('ida e volta preserva o perfil da mãe, a gestação em curso e a que virou nascimento', async () => {
+    await repos.mother.save({ name: 'Mãe Teste', bloodType: 'A+' });
+    await repos.pregnancies.save({ status: 'ACTIVE', babiesCount: 2, method: 'ULTRASOUND', ultrasoundDate: '2026-11-01', ultrasoundWeeks: 12, ultrasoundDays: 3, dueDate: '2027-04-15', babyName: 'Futuro' });
+    const file = await createBackup(db, PASSWORD, undefined, FAST);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, file, PASSWORD);
+    expect(await other.mother.toArray()).toEqual(await db.mother.toArray());
+    expect(await other.pregnancies.toArray()).toEqual(await db.pregnancies.toArray());
+    expect((await other.pregnancies.toArray())[0].method).toBe('ULTRASOUND');
+  });
+
+  it('cópia antiga (versão 1, sem mãe nem gestação) continua restaurando e apaga a gestação atual', async () => {
+    await fill(repos);
+    const file = await createBackup(db, null);
+    const envelope = JSON.parse(file);
+    envelope.version = 1;
+    delete envelope.data.mother;
+    delete envelope.data.pregnancies;
+
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    const otherRepos = createRepos(other);
+    await otherRepos.mother.save({ name: 'Será substituída' });
+    await otherRepos.pregnancies.save({ status: 'ACTIVE', babiesCount: 1, method: 'DUE_DATE', dueDate: '2027-01-01' });
+    const summary = await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(summary.babies).toBe(1);
+    expect(await other.mother.count()).toBe(0);
+    expect(await other.pregnancies.count()).toBe(0);
+  });
+
+  it('gestação com dados inválidos na cópia é recusada sem alterar nada', async () => {
+    await repos.pregnancies.save({ status: 'ACTIVE', babiesCount: 1, method: 'DUE_DATE', dueDate: '2027-01-01' });
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.data.pregnancies[0].dueDate = '31/12/2027';
+    await expect(restoreBackup(db, JSON.stringify(envelope), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    expect(await db.pregnancies.count()).toBe(1);
+  });
+});
