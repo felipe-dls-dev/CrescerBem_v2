@@ -102,6 +102,35 @@ test.describe('PWA', () => {
     }
   });
 
+  test('atalhos do ícone: dentro do escopo, com ícone, e cada um abre a tela certa', async ({ page, request }) => {
+    await freshStart(page);
+    await createBaby(page);
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    const manifestUrl = new URL(href!, page.url()).toString();
+    const manifest = await (await request.get(manifestUrl)).json();
+    const scope = new URL(manifest.scope, manifestUrl).toString();
+    expect(manifest.shortcuts.length).toBeGreaterThanOrEqual(4);
+    const expected: Record<string, string> = {
+      'Registrar mamada': 'Registrar alimentação',
+      'Novo medicamento': 'Novo medicamento',
+      'Contador de contrações': 'Contador de contrações',
+      'Nova medida': 'Nova medida',
+      'Novo momento': 'Novo momento',
+    };
+    for (const shortcut of manifest.shortcuts) {
+      expect(shortcut.short_name.length, shortcut.name).toBeLessThanOrEqual(12);
+      const url = new URL(shortcut.url, manifestUrl).toString();
+      expect(url.startsWith(scope), `${shortcut.name} fora do escopo`).toBe(true);
+      expect(url).toContain('#/');
+      const icon = await request.get(new URL(shortcut.icons[0].src, manifestUrl).toString());
+      expect(icon.ok(), shortcut.name).toBe(true);
+      // Abre o atalho como o sistema faz: navegando para o endereço.
+      await page.goto(url);
+      await page.reload();
+      await expect(page.getByRole('heading', { name: expected[shortcut.name] }).first(), shortcut.name).toBeVisible();
+    }
+  });
+
   test('funciona sem internet depois da primeira visita', async ({ page, context }) => {
     await freshStart(page);
     await createBaby(page, 'Bebê Offline');

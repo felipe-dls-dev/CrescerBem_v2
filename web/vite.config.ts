@@ -63,6 +63,15 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Atalhos ao tocar e segurar o ícone do app instalado. A ordem importa: aparelhos mostram só os primeiros.
+        // Cada um abre direto o formulário (a hora e a data já vêm preenchidas); a navegação é por hash.
+        shortcuts: [
+          { name: 'Registrar mamada', short_name: 'Mamada', url: './#/form/FEEDING?preset=BREAST_MILK', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Novo medicamento', short_name: 'Remédio', url: './#/form/MEDICATION', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Contador de contrações', short_name: 'Contrações', url: './#/gestacao/contracoes', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Nova medida', short_name: 'Medida', url: './#/form/GROWTH', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Novo momento', short_name: 'Momento', url: './#/form/MOMENT', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+        ],
       },
     }),
   ],
