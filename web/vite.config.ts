@@ -3,15 +3,21 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Política de segurança: nenhuma conexão de rede é permitida a partir da página.
+// Política de segurança: a página só pode se conectar ao Google, e só para o Google Agenda
+// (opcional, ligado pela mãe em Ajustes). Qualquer outro destino é bloqueado.
+// O script de login do Google só é carregado depois do consentimento (ver src/calendar/auth.ts).
+// Ao carregar, ele tenta aplicar um estilo embutido (usado só pelo botão do Google, que o app não usa):
+// a CSP bloqueia, o console registra o aviso e o login funciona normalmente (verificado em 01/12/2026).
 // Só vale no build (o servidor de desenvolvimento precisa de WebSocket para o HMR).
+const GOOGLE_CONNECT = ['https://www.googleapis.com', 'https://oauth2.googleapis.com', 'https://accounts.google.com/gsi/'];
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
+  "script-src 'self' https://accounts.google.com/gsi/client",
+  "style-src 'self' https://accounts.google.com/gsi/style",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  "connect-src 'none'",
+  `connect-src ${GOOGLE_CONNECT.join(' ')}`,
+  'frame-src https://accounts.google.com/gsi/',
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",
@@ -45,7 +51,7 @@ export default defineConfig({
       manifest: {
         name: 'Crescer Bem',
         short_name: 'Crescer Bem',
-        description: 'Acompanhe a saúde do seu bebê. Tudo fica só neste aparelho.',
+        description: 'Acompanhe a saúde do seu bebê. Seus registros ficam neste aparelho.',
         lang: 'pt-BR',
         start_url: './',
         scope: './',

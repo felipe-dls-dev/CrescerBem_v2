@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { agendaSync } from '../calendar/sync';
 import { repos } from '../data/repo';
 import { Prefs } from '../data/prefs';
 import { useLive } from '../data/live';
 import type { LocalDate } from '../domain/types';
+import { AgendaBanner } from './agenda';
 import { Loading, Logo, ToastHost } from './components';
 import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
@@ -93,6 +95,9 @@ export function App() {
   const first = route.path.split('/')[0] || 'hoje';
   const isTab = TABS.some((t) => t.path === first) || route.path === '';
 
+  // Google Agenda (opcional): só fala com o Google se a mãe tiver ligado em Ajustes.
+  useEffect(() => agendaSync.start(), []);
+
   // Título da aba e foco no conteúdo a cada troca de tela (ajuda leitores de tela e teclado).
   useEffect(() => {
     document.title = `${TITLES[first] ?? 'Crescer Bem'} · Crescer Bem`;
@@ -157,6 +162,7 @@ export function App() {
         )}
 
         <main id="conteudo" ref={main} tabIndex={-1} className={`content ${isTab ? '' : 'no-nav'}`} style={{ outline: 'none' }}>
+          {isTab && <AgendaBanner />}
           <Screen key={`${route.path}?${route.params.toString()}`} route={route} />
         </main>
 

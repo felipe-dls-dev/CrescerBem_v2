@@ -16,7 +16,17 @@ export const PRIVACY_SECTIONS: HelpSection[] = [
     title: 'Onde ficam os seus dados',
     paragraphs: [
       'Tudo o que você registra (bebê, vacinas, consultas, medidas, alimentação, sintomas e fotos) fica guardado só neste navegador, neste aparelho.',
-      'O Crescer Bem não tem conta, não usa nuvem e não envia nada para nenhum servidor. Não há anúncios nem programas de medição de uso.',
+      'O Crescer Bem não tem conta nem servidor próprio. Nada é enviado para fora, a não ser que você ligue os lembretes no Google Agenda (veja abaixo). Não há anúncios nem programas de medição de uso.',
+    ],
+  },
+  {
+    id: 'google-agenda',
+    title: 'Lembretes no Google Agenda (opcional)',
+    paragraphs: [
+      'Se você ligar essa opção em Ajustes, o Crescer Bem cria uma agenda chamada “Crescer Bem” na sua conta Google e coloca nela as consultas, vacinas e horários de remédios que você escolher. Os avisos chegam pelo Google Agenda.',
+      'Esses compromissos vão direto deste aparelho para a sua conta Google e passam a ficar também nos servidores do Google. O Crescer Bem não tem servidor e não vê esses dados. O app só consegue mexer na agenda que ele mesmo cria; seus outros compromissos ficam fora do alcance dele.',
+      'Por padrão, os eventos aparecem só como “Consulta”, “Vacina” ou “Remédio”, sem nomes. Fotos, sintomas, medidas e alimentação nunca são enviados.',
+      'Para parar, toque em “Desligar e apagar a agenda” em Ajustes: a agenda “Crescer Bem” é apagada da sua conta.',
     ],
   },
   {
@@ -92,7 +102,13 @@ export const INSTALL_SECTIONS: HelpSection[] = [
   },
 ];
 
-export const NO_REMINDERS_NOTE =
-  'Esta versão não envia lembretes nem avisos. Confira as consultas e as vacinas na tela Hoje, ou anote os horários na agenda do seu celular.';
+export const REMINDERS_NOTE =
+  'O Crescer Bem não envia avisos sozinho. Para receber lembretes de consultas, vacinas e remédios, ligue o Google Agenda em Ajustes. Sem isso, confira os compromissos na tela Hoje.';
+
+export const AGENDA_INTRO =
+  'O Crescer Bem pode colocar consultas, vacinas e horários de remédios numa agenda chamada “Crescer Bem”, na sua conta Google. Os avisos chegam pelo Google Agenda, mesmo com o Crescer Bem fechado.';
+
+export const AGENDA_CONSENT =
+  'Ao conectar, esses compromissos passam a ficar também nos servidores do Google, conforme a política de privacidade do Google. O Crescer Bem não tem servidor: tudo vai direto deste aparelho para a sua conta, e o app só consegue mexer na agenda que ele mesmo cria. Fotos, sintomas, medidas e alimentação nunca são enviados. Você pode desligar quando quiser; ao desligar, a agenda “Crescer Bem” é apagada.';
 
 export const NO_ALERTS_NOTE = 'O Crescer Bem não substitui o pediatra. Em caso de emergência, ligue 192 (SAMU).';

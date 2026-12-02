@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { MIN_PASSWORD_LENGTH, InvalidBackupError, backupFileName, createBackup, isEncrypted, restoreBackup } from '../../backup/backup';
 import { WrongPasswordError } from '../../backup/crypto';
 import { downloadFile, readFileText } from '../../backup/files';
+import { agendaSync, useAgendaPrefs } from '../../calendar/sync';
+import { GoogleAgendaCard } from '../agenda';
 import { Prefs, themeModeLabel, type ThemeMode } from '../../data/prefs';
 import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
@@ -26,6 +28,7 @@ export function SettingsScreen() {
   const [deleting, setDeleting] = useState<{ baby: Baby; step: 1 | 2 } | null>(null);
   const [erasing, setErasing] = useState<1 | 2 | null>(null);
   const canInstall = useCanInstall();
+  const agendaOn = useAgendaPrefs() !== null;
 
   return (
     <>
@@ -72,6 +75,8 @@ export function SettingsScreen() {
           hint="Automático segue o modo claro ou escuro do aparelho. O botão de sol e lua no topo também alterna."
         />
       </Card>
+
+      <GoogleAgendaCard />
 
       <BackupSection />
 
@@ -147,14 +152,28 @@ export function SettingsScreen() {
       <ConfirmDialog
         open={erasing === 2}
         title="Tem certeza?"
-        message="Essa ação não pode ser desfeita."
+        message={agendaOn ? 'Essa ação não pode ser desfeita. A agenda “Crescer Bem” no Google também será apagada.' : 'Essa ação não pode ser desfeita.'}
         confirmLabel="Apagar tudo"
         danger
         onCancel={() => setErasing(null)}
         onConfirm={async () => {
           setErasing(null);
+          let agendaLeft = false;
+          if (agendaOn) {
+            // Chamado ainda dentro do toque: a janela do Google pode abrir sem bloqueio.
+            try {
+              await agendaSync.disconnect();
+            } catch {
+              agendaLeft = true;
+              agendaSync.forget();
+            }
+          }
           await repos.eraseEverything();
-          showToast('Todos os dados foram apagados deste aparelho.');
+          showToast(
+            agendaLeft
+              ? 'Os dados deste aparelho foram apagados. A agenda “Crescer Bem” não pôde ser apagada: apague-a pelo Google Agenda.'
+              : 'Todos os dados foram apagados deste aparelho.',
+          );
           navigate('hoje');
         }}
       />

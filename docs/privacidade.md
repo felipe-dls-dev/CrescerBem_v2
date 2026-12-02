@@ -79,3 +79,28 @@ O app não declara câmera, armazenamento, localização, contatos nem internet.
 4. Não adicionar a permissão de internet sem nova revisão de privacidade.
 5. Arquivos temporários de foto descartados no formulário devem ser apagados.
 6. Qualquer mudança nesta política exige registro no orquestrador e revisão do QA.
+
+## 9. Versão web: lembretes no Google Agenda (opcional)
+
+Decisão do responsável pelo produto em 01/12/2026 (tarefa 45 no orquestrador): nesta fase o app não precisa ser 100% offline. Vale só para a versão web; o app Android continua sem permissão de internet.
+
+| Item | Como funciona |
+| --- | --- |
+| Padrão | Desligado. Sem ligar, a página não faz nenhuma requisição externa (teste e2e) |
+| Consentimento | Explícito em Ajustes, com texto do que vai e para onde. Só depois dele o script de login do Google é carregado |
+| O que vai | Consultas, vacinas previstas e horários de remédios que a mãe escolher: data, hora e título. Fotos, sintomas, medidas, alimentação e momentos nunca vão |
+| Títulos | Discretos por padrão ("Consulta", "Vacina", "Remédio"). Nomes do bebê, da consulta, da vacina ou do remédio só se a mãe ligar "Mostrar detalhes" |
+| Para onde | Uma agenda "Crescer Bem" criada na conta Google da mãe. Os dados vão direto do navegador para o Google: o Crescer Bem não tem servidor e não vê nada |
+| Permissão pedida | `calendar.app.created`: criar a própria agenda e mexer só nela. O app não lê os outros compromissos da conta |
+| Acesso | Token de cerca de 1 hora, só na memória da página. Sem token de renovação e sem nada guardado no Google Cloud do projeto |
+| Guardado no aparelho | Em `localStorage`: id da agenda, opções e uma lista de chaves do tipo `VACCINE:12` com hash e horário. Nenhum dado de saúde |
+| Exclusão | "Desligar e apagar a agenda" e "Apagar todos os dados" apagam a agenda inteira na conta Google e desfazem a autorização. Se o Google não responder, o app avisa e a mãe pode apagar pelo próprio Google Agenda |
+| Rede | CSP limitada a `www.googleapis.com`, `oauth2.googleapis.com` e `accounts.google.com/gsi/` |
+
+Riscos e mitigações:
+
+- **Evento visível na tela de bloqueio ou em aparelhos ligados à conta**: títulos discretos por padrão.
+- **Dados de saúde passam a ficar também com o Google**: consentimento explícito (LGPD, art. 11, I), lista fechada do que vai e desligamento que apaga a agenda.
+- **Projeto do Google Cloud em modo de teste**: só contas cadastradas usam. Abrir a todos exige verificação do app pelo Google e uma política de privacidade publicada.
+
+Revisão de privacidade pelo QA: pendente (tarefa criada no orquestrador).

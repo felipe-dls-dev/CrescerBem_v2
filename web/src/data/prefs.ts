@@ -1,5 +1,5 @@
-// Preferências do aparelho (tema e bebê ativo) em localStorage.
-// Guardam só o id do bebê e o modo do tema: nenhum dado de saúde.
+// Preferências do aparelho em localStorage: tema, bebê ativo e a configuração do Google Agenda.
+// Nenhum dado de saúde: só ids, opções, horários de sincronia e chaves do tipo "VACCINE:12".
 // Todo acesso é protegido: em janela privada ou com dados de site bloqueados o app continua funcionando.
 
 export type ThemeMode = 'SYSTEM' | 'LIGHT' | 'DARK';
@@ -14,7 +14,44 @@ export const PREF_KEYS = {
   activeBaby: 'crescerbem.bebeAtivo',
   theme: 'crescerbem.tema',
   welcomeSeen: 'crescerbem.boasVindasVistas',
+  agenda: 'crescerbem.googleAgenda',
+  agendaSent: 'crescerbem.googleAgenda.enviados',
 } as const;
+
+/** Google Agenda ligado: agenda criada na conta da mãe e o que ela escolheu enviar. */
+export interface AgendaPrefs {
+  calendarId: string;
+  appointments: boolean;
+  vaccines: boolean;
+  medications: boolean;
+  details: boolean;
+  /** Última sincronia completa (data e hora local). */
+  lastSyncAt: string | null;
+}
+
+let agendaCache: { raw: string | null; value: AgendaPrefs | null } = { raw: null, value: null };
+
+function parseAgenda(raw: string | null): AgendaPrefs | null {
+  if (raw === agendaCache.raw) return agendaCache.value;
+  let value: AgendaPrefs | null = null;
+  try {
+    const p = raw ? (JSON.parse(raw) as Partial<AgendaPrefs>) : null;
+    if (p && typeof p.calendarId === 'string' && p.calendarId !== '') {
+      value = {
+        calendarId: p.calendarId,
+        appointments: p.appointments !== false,
+        vaccines: p.vaccines !== false,
+        medications: p.medications !== false,
+        details: p.details === true,
+        lastSyncAt: typeof p.lastSyncAt === 'string' ? p.lastSyncAt : null,
+      };
+    }
+  } catch {
+    value = null;
+  }
+  agendaCache = { raw, value };
+  return value;
+}
 
 function read(key: string): string | null {
   try {
@@ -63,6 +100,26 @@ export const Prefs = {
   setTheme(mode: ThemeMode): void {
     write(PREF_KEYS.theme, mode);
     notify();
+  },
+
+  /** Configuração do Google Agenda; null quando está desligado. Mesmo objeto enquanto nada muda. */
+  getAgenda(): AgendaPrefs | null {
+    return parseAgenda(read(PREF_KEYS.agenda));
+  },
+
+  setAgenda(value: AgendaPrefs | null): void {
+    write(PREF_KEYS.agenda, value === null ? null : JSON.stringify(value));
+    if (value === null) write(PREF_KEYS.agendaSent, null);
+    notify();
+  },
+
+  /** O que já foi enviado à agenda (uma linha "chave|hash|início" por evento). */
+  getAgendaSent(): string | null {
+    return read(PREF_KEYS.agendaSent);
+  },
+
+  setAgendaSent(text: string): void {
+    write(PREF_KEYS.agendaSent, text);
   },
 
   /** Remove todas as preferências (parte do "apagar tudo"). */

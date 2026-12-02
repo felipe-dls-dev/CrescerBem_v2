@@ -14,7 +14,7 @@ function watch(page: Page) {
 }
 
 test.describe('Privacidade: nada sai do aparelho', () => {
-  test('um uso completo do app não faz nenhuma requisição para fora', async ({ page, baseURL }) => {
+  test('um uso completo do app (Google Agenda desligado, o padrão) não faz nenhuma requisição para fora', async ({ page, baseURL }) => {
     const { requests, cspErrors } = watch(page);
     await freshStart(page);
     await createBaby(page, 'Bebê Rede', dayOffset(-40));
@@ -35,10 +35,18 @@ test.describe('Privacidade: nada sai do aparelho', () => {
     expect(cspErrors).toEqual([]);
   });
 
-  test('a política de segurança bloqueia qualquer conexão de rede da página', async ({ page }) => {
+  test('a política de segurança só permite conexão com o Google (Google Agenda opcional) e bloqueia o resto', async ({ page }) => {
     await page.goto('/');
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    expect(csp).toContain("connect-src 'none'");
+    const directive = (name: string) =>
+      csp!
+        .split(';')
+        .map((d) => d.trim().split(/\s+/))
+        .find(([n]) => n === name)
+        ?.slice(1)
+        .sort();
+    expect(directive('connect-src')).toEqual(['https://accounts.google.com/gsi/', 'https://oauth2.googleapis.com', 'https://www.googleapis.com']);
+    expect(directive('script-src')).toEqual(["'self'", 'https://accounts.google.com/gsi/client']);
     expect(csp).toContain("default-src 'self'");
     // Tentativa real de enviar dados: precisa falhar por causa da política.
     const result = await page.evaluate(async () => {

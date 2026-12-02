@@ -24,8 +24,8 @@ export const Texts = {
   REPORT_FOOTER: 'Registro feito pela família no Crescer Bem. Não substitui documentos médicos.',
 
   PRIVACY_SUMMARY:
-    'Seus registros e fotos ficam só neste navegador, neste aparelho. O app não tem conta, ' +
-    'não usa nuvem e não envia dados para nenhum servidor.',
+    'Seus registros e fotos ficam só neste navegador, neste aparelho. O app não tem conta nem servidor próprio ' +
+    'e só envia algo para fora se você ligar os lembretes no Google Agenda.',
 
   DATA_LOSS_WARNING:
     'Como tudo fica só neste navegador, limpar os dados do site ou trocar de aparelho apaga os registros. ' +
