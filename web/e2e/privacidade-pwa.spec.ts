@@ -114,7 +114,7 @@ test.describe('PWA', () => {
       'Registrar mamada': 'Registrar alimentação',
       'Novo medicamento': 'Novo medicamento',
       'Contador de contrações': 'Contador de contrações',
-      'Nova medida': 'Nova medida',
+      'Nova medida': 'Novas medidas', // para o bebê: peso, altura e perímetro no mesmo formulário
       'Novo momento': 'Novo momento',
     };
     for (const shortcut of manifest.shortcuts) {

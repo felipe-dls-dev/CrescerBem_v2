@@ -23,7 +23,7 @@ async function babyWithRecords(page: Page) {
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('Momento salvo.')).toBeVisible();
   await page.goto(`/#/form/GROWTH?preset=WEIGHT&date=${dayOffset(-30)}`);
-  await page.getByLabel('Valor (kg)').fill('5,2');
+  await page.getByLabel('Peso (kg)').fill('5,2');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('Medida salva.')).toBeVisible();
   await page.goto('/#/bebe/marcos');

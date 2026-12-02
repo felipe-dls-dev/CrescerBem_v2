@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { repos } from '../../data/repo';
+import { bodyMeasureWarnings, EMPTY_BODY_TEXTS, readBodyMeasures, savedMeasuresMessage, type BodyMeasureTexts } from '../../domain/bodyMeasures';
 import { atTime, dateOf, now, timeOf, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
 import { appointmentStatusLabel, measurementDecimals, measurementLabel, measurementUnit } from '../../domain/labels';
@@ -9,6 +10,7 @@ import { Texts } from '../../domain/texts';
 import {
   ALL_MEASUREMENT_TYPES,
   APPOINTMENT_STATUSES,
+  MEASUREMENT_TYPES,
   PRENATAL_MEASUREMENT_TYPES,
   type Appointment,
   type AppointmentStatus,
@@ -107,7 +109,102 @@ export function GrowthForm({ target }: { target: FormTarget }) {
   return <NeedsBaby>{(babyId) => <GrowthBody babyId={babyId} target={target} initial={value} />}</NeedsBaby>;
 }
 
+/**
+ * Medida nova do bebê: peso, altura e perímetro cefálico no mesmo formulário (a mãe preenche o que mediu).
+ * Editar uma medida, e as medidas da mãe, seguem pelo formulário de uma medida só.
+ */
 function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormTarget; initial?: GrowthMeasurement }) {
+  const { baby } = useBabyContext();
+  if (!initial && baby && !baby.isMother) return <BodyMeasuresBody babyId={babyId} target={target} />;
+  return <SingleMeasureBody babyId={babyId} target={target} initial={initial} />;
+}
+
+function BodyMeasuresBody({ babyId, target }: { babyId: number; target: FormTarget }) {
+  // Se a tela abre direto (ex.: atalho do ícone), o cursor já fica no campo da medida pedida. Ao navegar dentro
+  // do app o foco vai para o conteúdo da tela (leitores de tela), como em todos os formulários. Os outros campos são opcionais.
+  const first = MEASUREMENT_TYPES.find((t) => t === target.preset) ?? 'WEIGHT';
+  const [texts, setTexts] = useState<BodyMeasureTexts>(EMPTY_BODY_TEXTS);
+  const [date, setDate] = useState(target.date ?? today());
+  const [place, setPlace] = useState('');
+  const [notes, setNotes] = useState('');
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const photos = usePhotoDraft('GROWTH', undefined);
+
+  const { entries, problems } = readBodyMeasures(texts);
+  const errors = [...problems, !date && 'Informe a data da medida.', date > today() && 'A data da medida não pode estar no futuro.'].filter(Boolean) as string[];
+
+  const persist = async () => {
+    const ids = await repos.records.saveGrowthMany(
+      entries.map((e) => ({ babyId, type: e.type, value: e.value, date, place: nz(place), notes: nz(notes) })),
+    );
+    // As fotos (balança, caderneta) ficam na primeira medida salva.
+    await photos.commit(babyId, ids[0]);
+    showToast(savedMeasuresMessage(ids.length));
+    goBack();
+  };
+
+  return (
+    <>
+      <FormPage
+        title="Novas medidas"
+        errors={errors}
+        onSave={() => {
+          // Valor improvável (ex.: peso em gramas): pede confirmação uma vez para todos, mas respeita a decisão.
+          const found = bodyMeasureWarnings(entries);
+          if (found.length > 0) {
+            setWarnings(found);
+            return;
+          }
+          return persist();
+        }}
+      >
+        <p className="small-text muted">Preencha o que você mediu. As medidas são salvas juntas, com a mesma data.</p>
+        {MEASUREMENT_TYPES.map((t) => (
+          <TextField
+            key={t}
+            label={`${measurementLabel[t]} (${measurementUnit[t]})`}
+            value={texts[t]}
+            onChange={(v) => setTexts((old) => ({ ...old, [t]: v }))}
+            inputMode="decimal"
+            hint={MEASUREMENT_HINT[t]}
+            autoFocus={t === first}
+          />
+        ))}
+        <DateField label="Data" value={date} onChange={setDate} max={today()} required />
+        <ChoiceChips
+          legend="Onde foi medido (opcional)"
+          value={PLACES.includes(place) ? place : null}
+          onChange={(v) => setPlace(v ?? '')}
+          options={PLACES.map((p) => ({ value: p, label: p }))}
+          allowNone
+        />
+        <TextField label="Outro local (opcional)" value={PLACES.includes(place) ? '' : place} onChange={setPlace} />
+        <TextField label="Observações (opcional)" value={notes} onChange={setNotes} multiline />
+        <PhotoAttachments draft={photos} hint="Ex.: foto da balança ou da caderneta. Fica só neste aparelho, junto da primeira medida salva." />
+      </FormPage>
+      <ConfirmDialog
+        open={warnings.length > 0}
+        title="Confira os números"
+        message={
+          <>
+            {warnings.map((m) => (
+              <p key={m}>{m}</p>
+            ))}
+          </>
+        }
+        confirmLabel="Salvar mesmo assim"
+        cancelLabel="Corrigir"
+        onCancel={() => setWarnings([])}
+        onConfirm={() => {
+          setWarnings([]);
+          void persist();
+        }}
+      />
+    </>
+  );
+}
+
+function SingleMeasureBody({ babyId, target, initial }: { babyId: number; target: FormTarget; initial?: GrowthMeasurement }) {
   const { baby } = useBabyContext();
   const isMother = !!baby?.isMother;
   const preset = ALL_MEASUREMENT_TYPES.find((t) => t === target.preset);

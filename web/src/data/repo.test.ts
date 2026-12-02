@@ -86,6 +86,27 @@ describe('registros', () => {
     expect((await repos.records.getGrowth(id))!.value).toBe(4.2);
   });
 
+  it('várias medidas de uma vez: salva todas, na ordem, ou nenhuma', async () => {
+    const ids = await repos.records.saveGrowthMany([
+      { babyId, date: '2026-11-01', type: 'WEIGHT', value: 4.25 },
+      { babyId, date: '2026-11-01', type: 'HEIGHT', value: 54.5 },
+      { babyId, date: '2026-11-01', type: 'HEAD_CIRCUMFERENCE', value: 36 },
+    ]);
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+    expect((await Promise.all(ids.map((id) => repos.records.getGrowth(id)))).map((g) => g!.type)).toEqual(['WEIGHT', 'HEIGHT', 'HEAD_CIRCUMFERENCE']);
+
+    // Se uma falhar (aqui, a data não pode ser gravada), nada do lote fica salvo.
+    const before = await db.growth.count();
+    await expect(
+      repos.records.saveGrowthMany([
+        { babyId, date: '2026-11-02', type: 'WEIGHT', value: 4.3 },
+        { babyId, date: Symbol('x') as unknown as string, type: 'HEIGHT', value: 55 },
+      ]),
+    ).rejects.toBeDefined();
+    expect(await db.growth.count()).toBe(before);
+  });
+
   it('medidas listadas da mais recente para a mais antiga', async () => {
     await repos.records.saveGrowth({ babyId, date: '2026-11-01', type: 'WEIGHT', value: 4.0 });
     await repos.records.saveGrowth({ babyId, date: '2026-11-20', type: 'WEIGHT', value: 4.6 });

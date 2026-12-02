@@ -12,7 +12,7 @@ async function expectAccessible(page: Page, where: string) {
 
 async function weight(page: Page, daysAgo: number, kg: string) {
   await page.goto(`/#/form/GROWTH?preset=WEIGHT&date=${dayOffset(-daysAgo)}`);
-  await page.getByLabel('Valor (kg)').fill(kg);
+  await page.getByLabel(/^(Peso|Valor) \(kg\)/).fill(kg);
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('Medida salva.')).toBeVisible();
 }

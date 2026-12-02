@@ -97,7 +97,7 @@ test('primeiros passos se marcam sozinhos e podem ser ocultados e mostrados de n
 
   // Atalho da lista leva direto ao formulário certo.
   await card.getByRole('link', { name: /Registrar peso e altura/ }).click();
-  await page.getByLabel('Valor (kg)').fill('3,900');
+  await page.getByLabel('Peso (kg)').fill('3,900');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(card).toContainText('3 de 8 feitos');
   await expect(card.getByRole('listitem').filter({ hasText: 'Registrar peso e altura' })).toContainText('Feito');

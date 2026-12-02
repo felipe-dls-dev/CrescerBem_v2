@@ -357,6 +357,13 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       (await db.growth.where('babyId').equals(babyId).toArray()).sort(byDateDescIdDesc((g) => g.date)),
     getGrowth: (id: number) => db.growth.get(id),
     saveGrowth: (item: GrowthMeasurement) => save(db.growth, item),
+    /** Salva várias medidas de uma vez (todas ou nenhuma). Retorna os ids, na mesma ordem. */
+    saveGrowthMany: (items: GrowthMeasurement[]): Promise<number[]> =>
+      db.transaction('rw', db.growth, async () => {
+        const ids: number[] = [];
+        for (const item of items) ids.push(await save(db.growth, item));
+        return ids;
+      }),
 
     // Vacinas
     async listVaccines(babyId: number): Promise<Vaccine[]> {

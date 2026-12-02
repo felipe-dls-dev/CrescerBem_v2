@@ -36,12 +36,12 @@ test.describe('Fluxos principais', () => {
   test('medida de peso atualiza o resumo e valores improváveis pedem confirmação', async ({ page }) => {
     await createBaby(page);
     await register(page, /^Medida/);
-    await page.getByLabel('Valor (kg)').fill('3450');
+    await page.getByLabel('Peso (kg)').fill('3450');
     await page.getByRole('button', { name: 'Salvar' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Confira se o valor está em quilos');
     await dialog.getByRole('button', { name: 'Corrigir' }).click();
-    await page.getByLabel('Valor (kg)').fill('4,250');
+    await page.getByLabel('Peso (kg)').fill('4,250');
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.locator('.stat .value', { hasText: '4,250 kg' })).toBeVisible();
   });

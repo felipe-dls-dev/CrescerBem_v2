@@ -81,6 +81,12 @@ export function BabyScreen() {
       </Card>
 
       <h2>Crescimento</h2>
+      <div>
+        <Link className="btn tonal small" to={formPath({ type: 'GROWTH' })}>
+          <Icon name="add" size={18} />
+          Registrar peso, altura e perímetro
+        </Link>
+      </div>
       {MEASUREMENT_TYPES.map((type) => (
         <GrowthSection key={type} type={type} items={growth.filter((g) => g.type === type)} />
       ))}

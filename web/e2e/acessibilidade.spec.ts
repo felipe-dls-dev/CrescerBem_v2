@@ -12,7 +12,7 @@ async function seed(page: Page) {
   await page.getByLabel('Descrição (opcional)').fill('Sorriu para a avó.');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await register(page, /^Medida/);
-  await page.getByLabel('Valor (kg)').fill('4,250');
+  await page.getByLabel('Peso (kg)').fill('4,250');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await register(page, /^Sintoma/);
   await page.getByRole('button', { name: 'Cólica', exact: true }).click();
