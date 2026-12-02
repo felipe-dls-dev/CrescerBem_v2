@@ -144,6 +144,21 @@ describe('eventos desejados', () => {
   });
 });
 
+describe('mãe na agenda', () => {
+  it('consulta da mãe vai para a agenda com o nome dela (só nos detalhes)', () => {
+    const mother = { id: 1, name: 'Mãe Teste' };
+    const base = inputs({ mother, appointments: [appointment({ id: 40, babyId: -1, title: 'Pré-natal' })], vaccines: [], medications: [] });
+    const [discreet] = buildDesired(base, DEFAULT_AGENDA_OPTIONS, ctx);
+    expect(discreet.body.summary).toBe('Consulta');
+    expect(JSON.stringify(discreet.body)).not.toContain('Mãe Teste');
+    const [detailed] = buildDesired(base, { ...DEFAULT_AGENDA_OPTIONS, details: true }, ctx);
+    expect(detailed.body.summary).toBe('Consulta de Mãe Teste: Pré-natal');
+    expect(detailed.body.description).toContain('Mãe: Mãe Teste');
+    // Sem o perfil da mãe, o registro dela não vai.
+    expect(buildDesired({ ...base, mother: null }, DEFAULT_AGENDA_OPTIONS, ctx)).toEqual([]);
+  });
+});
+
 describe('diferença com a agenda', () => {
   const desired = buildDesired(inputs(), DEFAULT_AGENDA_OPTIONS, ctx);
   const from = windowStart(TODAY);

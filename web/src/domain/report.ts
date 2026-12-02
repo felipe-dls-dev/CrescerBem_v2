@@ -200,9 +200,13 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
   const filtered = filterReportData(request, data);
   const baby = request.baby;
   const header = [
-    `Bebê: ${baby.name}`,
-    `Nascimento: ${Formats.date(baby.birthDate)}`,
-    `Idade no fim do período: ${BabyAge.describe(baby.birthDate, request.end)}`,
+    ...(baby.isMother
+      ? [`Mãe: ${baby.name}`]
+      : [
+          `Bebê: ${baby.name}`,
+          `Nascimento: ${Formats.date(baby.birthDate)}`,
+          `Idade no fim do período: ${BabyAge.describe(baby.birthDate, request.end)}`,
+        ]),
     `Período: ${Formats.date(request.start)} a ${Formats.date(request.end)}`,
     `Gerado em: ${Formats.dateTime(generatedAt)}`,
   ];

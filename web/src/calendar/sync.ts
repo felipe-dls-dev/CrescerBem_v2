@@ -104,13 +104,14 @@ export function createAgendaSync(deps: AgendaSyncDeps) {
   }
 
   async function loadInputs(): Promise<AgendaInputs> {
-    const [babies, appointments, vaccines, medications] = await Promise.all([
+    const [babies, mother, appointments, vaccines, medications] = await Promise.all([
       db.babies.toArray(),
+      db.mother.toCollection().first(),
       db.appointments.toArray(),
       db.vaccines.toArray(),
       db.medications.toArray(),
     ]);
-    return { babies, appointments, vaccines, medications };
+    return { babies, mother, appointments, vaccines, medications };
   }
 
   const context = () => ({ today: clock.today(), timeZone: timeZone(), appUrl: appUrl() });

@@ -3,6 +3,7 @@
 
 import { minutesBetween, now, plusDays, plusMinutes, startOfDay, today } from '../domain/dates';
 import { Gestation } from '../domain/gestation';
+import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
 import {
   appointmentToTimelineItem,
@@ -33,6 +34,7 @@ import type {
   RecordType,
   Vaccine,
 } from '../domain/types';
+import { MOTHER_OWNER } from '../domain/types';
 import { db as defaultDb, type CrescerBemDB } from './db';
 import { Prefs } from './prefs';
 
@@ -61,8 +63,12 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
 
     get: (id: number): Promise<Baby | undefined> => db.babies.get(id),
 
-    /** Bebê selecionado; se nenhum foi escolhido (ou foi excluído), usa o primeiro da lista. */
-    resolveActive(list: Baby[], activeId: number | null): Baby | null {
+    /**
+     * Perfil selecionado: um bebê ou, se a mãe escolheu "Você" (ou ainda não há bebês), o perfil da mãe.
+     * Se o escolhido não existe mais, usa o primeiro bebê.
+     */
+    resolveActive(list: Baby[], activeId: number | null, mother?: Mother | null): Baby | null {
+      if (mother && (activeId === MOTHER_OWNER || list.length === 0)) return motherOwner(mother);
       return list.find((b) => b.id === activeId) ?? list[0] ?? null;
     },
 
@@ -134,12 +140,14 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       await db.pregnancies.put({ ...value, status: 'ENDED', endedAt: today() });
     },
 
-    /** Apaga a gestação e o perfil da mãe (os bebês já cadastrados continuam). */
+    /** Apaga a gestação, o perfil da mãe e os registros e fotos dela (os bebês já cadastrados continuam). */
     async deleteAll(): Promise<void> {
-      await db.transaction('rw', db.pregnancies, db.mother, async () => {
+      await db.transaction('rw', db.allTables, async () => {
+        for (const table of db.recordTables) await table.where('babyId').equals(MOTHER_OWNER).delete();
         await db.pregnancies.clear();
         await db.mother.clear();
       });
+      if (Prefs.getActiveBabyId() === MOTHER_OWNER) Prefs.setActiveBabyId(null);
     },
 
     /**

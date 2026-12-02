@@ -315,3 +315,32 @@ describe('mãe e gestação', () => {
     expect(await db.babies.count()).toBe(0);
   });
 });
+
+describe('registros da mãe', () => {
+  it('a mãe é um dono à parte: consultas e remédios dela não aparecem para o bebê e somem ao apagar o perfil', async () => {
+    const babyId = await repos.babies.save(baby());
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveAppointment({ babyId: -1, title: 'Pré-natal', dateTime: '2026-12-10T09:00', status: 'SCHEDULED' });
+    await repos.records.saveAppointment({ babyId, title: 'Pediatra', dateTime: '2026-12-11T09:00', status: 'SCHEDULED' });
+    await repos.records.saveMedicationDoses([{ babyId: -1, name: 'Ácido fólico', scheduledAt: '2026-12-02T08:00', status: 'SCHEDULED' }]);
+    expect((await repos.records.listAppointments(-1)).map((a) => a.title)).toEqual(['Pré-natal']);
+    expect((await repos.records.listAppointments(babyId)).map((a) => a.title)).toEqual(['Pediatra']);
+    const { Prefs: P } = await import('./prefs');
+    P.setActiveBabyId(-1);
+    await repos.pregnancies.deleteAll();
+    expect(await repos.records.listAppointments(-1)).toEqual([]);
+    expect(await db.medications.count()).toBe(0);
+    expect((await repos.records.listAppointments(babyId)).length).toBe(1); // do bebê continua
+    expect(P.getActiveBabyId()).toBeNull();
+  });
+
+  it('perfil ativo: sem bebês a mãe é o perfil; com bebês vale a escolha', async () => {
+    const mother = { id: 1, name: 'Ana' };
+    expect(repos.babies.resolveActive([], null, mother)).toMatchObject({ id: -1, name: 'Ana', isMother: true });
+    expect(repos.babies.resolveActive([], null, null)).toBeNull();
+    const b = baby({ id: 7 });
+    expect(repos.babies.resolveActive([b], null, mother)?.id).toBe(7);
+    expect(repos.babies.resolveActive([b], -1, mother)?.isMother).toBe(true);
+    expect(repos.babies.resolveActive([b], -1, null)?.id).toBe(7);
+  });
+});

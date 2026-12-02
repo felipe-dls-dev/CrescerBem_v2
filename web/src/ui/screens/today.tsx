@@ -68,7 +68,8 @@ export function TodayScreen() {
       {gestation.value?.pregnancy && <PregnancySummary pregnancy={gestation.value.pregnancy} mother={gestation.value.mother} />}
       <Card tone="primary" tour="resumo">
         <p className="label-text">{Formats.longDate(day)}</p>
-        <h2 style={{ fontSize: '1.375rem' }}>{BabyAge.sentence(baby.name, baby.birthDate, day)}</h2>
+        <h2 style={{ fontSize: '1.375rem' }}>{baby.isMother ? 'Seus compromissos e registros' : BabyAge.sentence(baby.name, baby.birthDate, day)}</h2>
+        {!baby.isMother && (
         <div className="stats">
           <StatTile
             value={lastWeight ? Formats.measurement(lastWeight.type, lastWeight.value) : '—'}
@@ -83,6 +84,7 @@ export function TodayScreen() {
             onClickLabel="Registrar altura"
           />
         </div>
+        )}
       </Card>
 
       <FirstStepsCard />
@@ -104,6 +106,7 @@ export function TodayScreen() {
         ))}
       </Section>
 
+      {!baby.isMother && (
       <Section title="Alimentação de hoje" subtitle={feeding.total === 0 ? 'Nenhum registro' : `${feeding.total} registro(s)`} icon={<Icon name="food" />}>
         <div className="stats" style={{ padding: '0 8px' }}>
           <StatTile value={String(feeding.breastfeedings)} label={`mamadas (${feeding.breastMinutes} min)`} />
@@ -124,6 +127,7 @@ export function TodayScreen() {
           ))}
         </div>
       </Section>
+      )}
 
       <DisclaimerCard />
     </>

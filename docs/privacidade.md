@@ -114,3 +114,13 @@ Dados novos (tarefa 49), guardados só no IndexedDB do navegador, como os demais
 - Encerrar o acompanhamento mantém os dados no aparelho; a gestação deixa de aparecer em Hoje.
 - Nenhum dado da gestação é enviado ao Google Agenda nesta versão.
 - Conteúdo clínico (exames, sinais de alerta) só entra depois da revisão profissional. Revisão de privacidade pelo QA: pendente.
+
+## 11. Versão web: registros da mãe
+
+Decisão do responsável pelo produto (01/12/2026, tarefa 50): a mãe também mantém consultas, vacinas, remédios, sintomas, medidas (peso e altura), momentos e fotos, como o bebê.
+
+- Os registros dela ficam no mesmo IndexedDB, com o dono "mãe" (`babyId = -1`). Não se mistura com o bebê: cada perfil só vê os seus.
+- Entram na cópia de segurança, no relatório em PDF (escolhendo o perfil) e no Google Agenda, com as mesmas regras: títulos discretos por padrão, e "Mostrar detalhes" põe o nome dela e o tipo de compromisso.
+- "Apagar gestação e meus dados" apaga também esses registros e fotos. Os do bebê continuam.
+- Sinais de atenção e calendário de vacinas sugerido são só do bebê e não valem para a mãe.
+- Dados de saúde da mulher e de gestação são sensíveis: notificações e eventos de agenda continuam neutros por padrão. Revisão do QA: pendente.

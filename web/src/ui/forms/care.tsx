@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { repos } from '../../data/repo';
 import { AttentionSigns } from '../../domain/attentionSigns';
+import { symptomsFor } from '../../domain/owner';
 import { atTime, dateOf, minutesBetween, now, timeOf, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
 import {
@@ -23,7 +24,6 @@ import {
   FOOD_TEXTURES,
   INTENSITIES,
   MEDICATION_STATUSES,
-  SYMPTOMS,
   type Feeding,
   type FeedingType,
   type HealthEvent,
@@ -89,7 +89,8 @@ function HealthBody({ babyId, target, initial }: { babyId: number; target: FormT
     const id = await repos.records.saveHealthEvent(event);
     await photos.commit(babyId, id);
     // Depois de salvar, mostra os sinais de atenção (se houver), sempre com o aviso educativo.
-    const found = baby ? AttentionSigns.evaluate(event, baby.birthDate) : [];
+    // Os sinais de atenção são para bebês (idade em dias); para a mãe não se aplicam.
+    const found = baby && !baby.isMother ? AttentionSigns.evaluate(event, baby.birthDate) : [];
     if (found.length > 0) setSigns(found);
     else {
       showToast('Registro salvo.');
@@ -128,7 +129,7 @@ function HealthBody({ babyId, target, initial }: { babyId: number; target: FormT
           legend="O que você observou?"
           values={symptoms}
           onChange={setSymptoms}
-          options={SYMPTOMS.map((s) => ({ value: s, label: symptomLabel[s] }))}
+          options={symptomsFor(!!baby?.isMother).map((s) => ({ value: s, label: symptomLabel[s] }))}
         />
         <TextField label="Outro sintoma (opcional)" value={other} onChange={setOther} />
         <ChoiceChips legend="Intensidade" value={intensity} onChange={(v) => v && setIntensity(v)} options={INTENSITIES.map((i) => ({ value: i, label: intensityLabel[i] }))} />

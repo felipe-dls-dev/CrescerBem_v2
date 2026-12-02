@@ -20,6 +20,7 @@ import { Card, ConfirmDialog, Loading, showToast } from '../components';
 import { ChoiceChips, DateField, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { goBack, type FormTarget } from '../router';
+import { useBabyContext } from '../context';
 import { FormPage, nz, NeedsBaby, useLoaded } from './common';
 
 // ---------------------------------------------------------------------------
@@ -84,6 +85,8 @@ function MomentBody({ babyId, target, initial }: { babyId: number; target: FormT
 
 const PLACES = ['Posto de saúde', 'Consultório', 'Farmácia'];
 const MEASUREMENT_OPTIONS = MEASUREMENT_TYPES.map((t) => ({ value: t, label: measurementLabel[t] }));
+/** Para a mãe: só peso e altura (perímetro cefálico é medida de bebê). */
+const MOTHER_MEASUREMENT_OPTIONS = MEASUREMENT_OPTIONS.filter((o) => o.value !== 'HEAD_CIRCUMFERENCE');
 const MEASUREMENT_HINT: Record<MeasurementType, string> = {
   WEIGHT: 'Em quilos, ex.: 4,250',
   HEIGHT: 'Em centímetros, ex.: 54,5',
@@ -97,6 +100,8 @@ export function GrowthForm({ target }: { target: FormTarget }) {
 }
 
 function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormTarget; initial?: GrowthMeasurement }) {
+  const { baby } = useBabyContext();
+  const isMother = !!baby?.isMother;
   const preset = MEASUREMENT_TYPES.find((t) => t === target.preset);
   const [type, setType] = useState<MeasurementType>(initial?.type ?? preset ?? 'WEIGHT');
   const [valueText, setValueText] = useState(initial ? Formats.decimal(initial.value, type === 'WEIGHT' ? 3 : 1) : '');
@@ -136,7 +141,7 @@ function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormT
         errors={errors}
         onSave={() => {
           // Valor improvável (ex.: peso em gramas): pede confirmação, mas respeita a decisão.
-          const w = parsed !== null ? Plausibility.measurementWarning(type, parsed) : null;
+          const w = parsed !== null && !isMother ? Plausibility.measurementWarning(type, parsed) : null;
           if (w) {
             setWarning(w);
             return;
@@ -153,7 +158,7 @@ function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormT
             : undefined
         }
       >
-        <ChoiceChips legend="O que você mediu?" value={type} onChange={(v) => v && setType(v)} options={MEASUREMENT_OPTIONS} />
+        <ChoiceChips legend="O que você mediu?" value={type} onChange={(v) => v && setType(v)} options={isMother ? MOTHER_MEASUREMENT_OPTIONS : MEASUREMENT_OPTIONS} />
         <TextField label={`Valor (${measurementUnit[type]})`} value={valueText} onChange={setValueText} inputMode="decimal" hint={MEASUREMENT_HINT[type]} required />
         <DateField label="Data" value={date} onChange={setDate} max={today()} required />
         <ChoiceChips

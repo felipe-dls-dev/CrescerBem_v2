@@ -177,7 +177,7 @@ test.describe('Fluxos principais', () => {
     await page.getByLabel(/^Data de nascimento/).fill(dayOffset(-10));
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByText('Segundo Teste tem 1 semana', { exact: false }).or(page.getByText('Segundo Teste tem 10 dias'))).toBeVisible();
-    await page.getByLabel('Bebê ativo').selectOption({ label: 'Primeiro Teste' });
+    await page.getByLabel('Perfil ativo').selectOption({ label: 'Primeiro Teste' });
     await expect(page.getByText('Primeiro Teste tem')).toBeVisible();
   });
 

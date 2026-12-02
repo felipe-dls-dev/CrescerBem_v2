@@ -20,6 +20,7 @@ import {
   SEXES,
   SYMPTOMS,
   VACCINE_STATUSES,
+  MOTHER_OWNER,
   type Photo,
 } from '../domain/types';
 import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload } from './crypto';
@@ -173,6 +174,8 @@ const isNum: Check = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt: Check = (v) => typeof v === 'number' && Number.isInteger(v);
 const isId: Check = (v) => typeof v === 'number' && Number.isInteger(v) && v > 0;
 const isBool: Check = (v) => typeof v === 'boolean';
+/** Dono de um registro: id de um bebê ou o perfil da mãe (-1). */
+const isOwnerId: Check = (v) => isId(v) || v === MOTHER_OWNER;
 const oneOf =
   (options: readonly string[]): Check =>
   (v) =>
@@ -210,7 +213,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   growth: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     date: isDate,
     type: oneOf(MEASUREMENT_TYPES),
     value: isNum,
@@ -219,7 +222,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   vaccines: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     name: isString,
     dose: optional(isString),
     recommendedAgeMonths: optional(isInt),
@@ -233,7 +236,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   appointments: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     title: isString,
     dateTime: isDateTime,
     status: oneOf(APPOINTMENT_STATUSES),
@@ -245,7 +248,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   healthEvents: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     dateTime: isDateTime,
     symptoms: listOf(oneOf(SYMPTOMS)),
     otherSymptom: optional(isString),
@@ -258,7 +261,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   feedings: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     dateTime: isDateTime,
     type: oneOf(FEEDING_TYPES),
     breastSide: optional(oneOf(BREAST_SIDES)),
@@ -273,7 +276,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   medications: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     name: isString,
     dosage: optional(isString),
     scheduledAt: isDateTime,
@@ -284,14 +287,14 @@ const SPECS: Record<keyof BackupData, Spec> = {
   },
   moments: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     dateTime: isDateTime,
     title: isString,
     description: optional(isString),
   },
   photos: {
     id: isId,
-    babyId: isId,
+    babyId: isOwnerId,
     ownerType: oneOf(RECORD_TYPES),
     ownerId: isId,
     addedAt: isDateTime,
@@ -349,6 +352,7 @@ export function validateBackupData(raw: unknown): BackupData {
   }
   // Integridade: todo registro aponta para um bebê que existe, e ids não se repetem.
   const babyIds = new Set(out.babies.map((b) => b.id as number));
+  if (out.mother.length > 0) babyIds.add(MOTHER_OWNER); // registros da mãe só valem com o perfil dela
   for (const table of Object.keys(SPECS) as (keyof BackupData)[]) {
     const ids = new Set<number>();
     for (const row of out[table]) {

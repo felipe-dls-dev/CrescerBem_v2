@@ -94,7 +94,8 @@ export const Prefs = {
   getActiveBabyId(): number | null {
     const raw = read(PREF_KEYS.activeBaby);
     const id = raw === null ? NaN : Number(raw);
-    return Number.isInteger(id) && id > 0 ? id : null;
+    // -1 = perfil da mãe (MOTHER_OWNER).
+    return Number.isInteger(id) && (id > 0 || id === -1) ? id : null;
   },
 
   setActiveBabyId(id: number | null): void {

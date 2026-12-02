@@ -201,7 +201,8 @@ export function SettingsScreen() {
 function HelpCard() {
   const { baby } = useBabyContext();
   const stepsHidden = useSyncExternalStore(subscribePrefs, Prefs.getFirstStepsHidden);
-  if (!baby) return null;
+  // O tour e a lista passam pelas telas do bebê: ficam no perfil de um bebê.
+  if (!baby || baby.isMother) return null;
   return (
     <Card>
       <h2>Tour e primeiros passos</h2>

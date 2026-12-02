@@ -10,7 +10,9 @@
 import { atTime, minusDays, plusDays, plusMinutes, startOfDay } from '../domain/dates';
 import { recordKey } from '../domain/report';
 import { vaccineReferenceDate } from '../domain/vaccineRules';
-import type { Appointment, Baby, LocalDate, LocalDateTime, MedicationDose, RecordType, Vaccine } from '../domain/types';
+import { motherOwner } from '../domain/owner';
+import { MOTHER_OWNER } from '../domain/types';
+import type { Appointment, Baby, LocalDate, LocalDateTime, MedicationDose, Mother, RecordType, Vaccine } from '../domain/types';
 
 export const CALENDAR_NAME = 'Crescer Bem';
 export const CALENDAR_DESCRIPTION = 'Compromissos enviados pelo app Crescer Bem. Para mudar, use o app.';
@@ -38,6 +40,8 @@ const MEDICATION_MINUTES = 15;
 
 export interface AgendaInputs {
   babies: Baby[];
+  /** Perfil da mãe: seus compromissos também vão para a agenda. */
+  mother?: Mother | null;
   appointments: Appointment[];
   vaccines: Vaccine[];
   medications: MedicationDose[];
@@ -130,7 +134,9 @@ function finish(
 export function buildDesired(inputs: AgendaInputs, options: AgendaOptions, ctx: AgendaContext): DesiredEvent[] {
   const from = windowStart(ctx.today);
   const fromDate = from.slice(0, 10);
-  const names = new Map(inputs.babies.map((b) => [b.id, b.name]));
+  const owners = inputs.mother ? [...inputs.babies, motherOwner(inputs.mother)] : inputs.babies;
+  const names = new Map(owners.map((b) => [b.id, b.name]));
+  const who = (id: number) => (id === MOTHER_OWNER ? 'Mãe' : 'Bebê');
   const result: DesiredEvent[] = [];
 
   if (options.appointments) {
@@ -145,7 +151,7 @@ export function buildDesired(inputs: AgendaInputs, options: AgendaOptions, ctx: 
           {
             summary: options.details ? `Consulta de ${baby}: ${a.title}` : 'Consulta',
             lines: options.details
-              ? [`Bebê: ${baby}`, a.professional && `Profissional: ${a.professional}`, a.reason && `Motivo: ${a.reason}`].filter((l): l is string => !!l)
+              ? [`${who(a.babyId)}: ${baby}`, a.professional && `Profissional: ${a.professional}`, a.reason && `Motivo: ${a.reason}`].filter((l): l is string => !!l)
               : [],
             location: options.details ? (a.place ?? undefined) : undefined,
             start: timed(a.dateTime, ctx.timeZone),
@@ -172,7 +178,7 @@ export function buildDesired(inputs: AgendaInputs, options: AgendaOptions, ctx: 
           atTime(date),
           {
             summary: options.details ? `Vacina de ${baby}: ${name}` : 'Vacina',
-            lines: options.details ? [`Bebê: ${baby}`, `Vacina: ${name}`] : [],
+            lines: options.details ? [`${who(v.babyId)}: ${baby}`, `Vacina: ${name}`] : [],
             start: { date },
             end: { date: plusDays(date, 1) },
             transparency: 'transparent',
@@ -196,7 +202,7 @@ export function buildDesired(inputs: AgendaInputs, options: AgendaOptions, ctx: 
           m.scheduledAt,
           {
             summary: options.details ? `Remédio de ${baby}: ${name}` : 'Remédio',
-            lines: options.details ? [`Bebê: ${baby}`, `Remédio: ${name}`] : [],
+            lines: options.details ? [`${who(m.babyId)}: ${baby}`, `Remédio: ${name}`] : [],
             start: timed(m.scheduledAt, ctx.timeZone),
             end: timed(plusMinutes(m.scheduledAt, MEDICATION_MINUTES), ctx.timeZone),
             transparency: 'transparent',

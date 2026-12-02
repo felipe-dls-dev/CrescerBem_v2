@@ -40,7 +40,7 @@ export function FirstStepsCard() {
     };
   }, [baby?.id]);
 
-  if (hidden || !baby || !counts.value) return null;
+  if (hidden || !baby || baby.isMother || !counts.value) return null;
   const steps = firstSteps({
     ...counts.value,
     tourDone: tour === 'done',

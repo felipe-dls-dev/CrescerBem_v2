@@ -6,6 +6,7 @@ import { useLive } from '../data/live';
 import type { LocalDate } from '../domain/types';
 import { AgendaBanner } from './agenda';
 import { Loading, Logo, ToastHost } from './components';
+import { useBabyContext } from './context';
 import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
 import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
@@ -13,7 +14,7 @@ import { BirthForm, PregnancyForm } from './forms/pregnancy';
 import { AppointmentForm, GrowthForm, MomentForm, VaccineForm } from './forms/simple';
 import { Icon } from './icons';
 import { Link } from './link';
-import { parseFormRoute, TABS, useRoute, type Route } from './router';
+import { MOTHER_TABS, parseFormRoute, TABS, useRoute, type Route } from './router';
 import { AboutScreen } from './screens/about';
 import { BabyScreen } from './screens/baby';
 import { CalendarScreen } from './screens/calendar';
@@ -24,6 +25,7 @@ import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
 import { SettingsScreen } from './screens/settings';
 import { TodayScreen } from './screens/today';
+import { ownerLabel, motherOwner } from '../domain/owner';
 import { useActiveBabyId, useApplyTheme, useThemeMode } from './theme';
 import { TourHost } from './tour';
 
@@ -42,6 +44,9 @@ const TITLES: Record<string, string> = {
 
 function Screen({ route }: { route: Route }) {
   const first = route.path.split('/')[0];
+  const { baby } = useBabyContext();
+  // Telas só de bebê não existem para o perfil da mãe (um link antigo cai em Hoje).
+  if (baby?.isMother && (first === 'bebe' || first === 'alimentacao')) return <TodayScreen />;
   switch (first) {
     case 'calendario':
       return <CalendarScreen />;
@@ -93,9 +98,13 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = useRoute();
   const babiesState = useLive(() => repos.babies.list(), []);
+  const motherState = useLive(() => repos.mother.get(), []);
   const activeId = useActiveBabyId();
   const babies = useMemo(() => babiesState.value ?? [], [babiesState.value]);
-  const baby = repos.babies.resolveActive(babies, activeId);
+  const mother = motherState.value ?? null;
+  const baby = repos.babies.resolveActive(babies, activeId, mother);
+  const owners = useMemo(() => (mother ? [...babies, motherOwner(mother)] : babies), [babies, mother]);
+  const tabs = baby?.isMother ? MOTHER_TABS : TABS;
   const effective = useApplyTheme(baby?.colorIndex ?? 0);
   const mode = useThemeMode();
   const [picker, setPicker] = useState<{ open: boolean; date?: LocalDate }>({ open: false });
@@ -103,7 +112,8 @@ export function App() {
   const firstRender = useRef(true);
 
   const first = route.path.split('/')[0] || 'hoje';
-  const isTab = TABS.some((t) => t.path === first) || route.path === '';
+  // "gestacao" é aba só da mãe, e só a tela principal (os formulários não têm barra).
+  const isTab = (tabs.some((t) => t.path === first) && (first !== 'gestacao' || route.path === 'gestacao')) || route.path === '';
 
   // Google Agenda (opcional): só fala com o Google se a mãe tiver ligado em Ajustes.
   useEffect(() => agendaSync.start(), []);
@@ -118,9 +128,9 @@ export function App() {
     main.current?.focus({ preventScroll: true });
   }, [route.path, first]);
 
-  const ctx = useMemo(() => ({ baby, babies, openPicker: (date?: LocalDate) => setPicker({ open: true, date }) }), [baby, babies]);
+  const ctx = useMemo(() => ({ baby, babies, owners, openPicker: (date?: LocalDate) => setPicker({ open: true, date }) }), [baby, babies, owners]);
 
-  if (babiesState.loading) return <Loading />;
+  if (babiesState.loading || motherState.loading) return <Loading />;
 
   return (
     <BabyContext.Provider value={ctx}>
@@ -134,18 +144,18 @@ export function App() {
               <Logo />
               <span className="sr-only">Crescer Bem</span>
             </span>
-            {babies.length > 1 ? (
+            {owners.length > 1 ? (
               <label style={{ flex: 1, minWidth: 0 }}>
-                <span className="sr-only">Bebê ativo</span>
+                <span className="sr-only">Perfil ativo</span>
                 <select
                   className="select"
                   style={{ border: 0, background: 'transparent', fontWeight: 700, fontSize: '1.0625rem' }}
                   value={baby?.id ?? ''}
                   onChange={(e) => Prefs.setActiveBabyId(Number(e.target.value))}
                 >
-                  {babies.map((b) => (
+                  {owners.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.name}
+                      {ownerLabel(b)}
                     </option>
                   ))}
                 </select>
@@ -186,7 +196,7 @@ export function App() {
             )}
             <nav className="bottom-nav" aria-label="Principal">
               <div className="inner">
-                {TABS.map((tab) => (
+                {tabs.map((tab) => (
                   <a key={tab.path} href={`#/${tab.path}`} aria-current={first === tab.path ? 'page' : undefined} data-tour={`tab-${tab.path}`}>
                     <span className="pill">
                       <Icon name={tab.icon} />
@@ -200,7 +210,7 @@ export function App() {
         )}
       </div>
       <RecordPicker open={picker.open} date={picker.date} onClose={() => setPicker({ open: false })} />
-      <TourHost canAutoStart={!!baby && first === 'hoje'} />
+      <TourHost canAutoStart={!!baby && !baby.isMother && first === 'hoje'} />
       <ToastHost />
     </BabyContext.Provider>
   );

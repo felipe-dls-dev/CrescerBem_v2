@@ -12,6 +12,14 @@ export const TABS = [
   { path: 'alimentacao', label: 'Alimentação', icon: 'food' },
 ] as const;
 
+/** Abas quando o perfil ativo é a mãe: sem Bebê e Alimentação, com Gestação. */
+export const MOTHER_TABS = [
+  { path: 'hoje', label: 'Hoje', icon: 'today' },
+  { path: 'calendario', label: 'Calendário', icon: 'calendar' },
+  { path: 'saude', label: 'Saúde', icon: 'health' },
+  { path: 'gestacao', label: 'Gestação', icon: 'baby' },
+] as const;
+
 export type TabPath = (typeof TABS)[number]['path'];
 
 export interface Route {

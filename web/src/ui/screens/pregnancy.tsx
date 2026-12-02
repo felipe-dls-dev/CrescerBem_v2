@@ -156,7 +156,7 @@ export function PregnancyScreen() {
       <ConfirmDialog
         open={deleting}
         title="Apagar a gestação e os seus dados?"
-        message="A gestação e o seu perfil serão apagados deste aparelho. Os bebês já cadastrados continuam. Essa ação não pode ser desfeita."
+        message="A gestação, o seu perfil e os seus registros (consultas, vacinas, remédios, sintomas, medidas, momentos e fotos) serão apagados deste aparelho. Os bebês já cadastrados continuam. Essa ação não pode ser desfeita."
         confirmLabel="Apagar"
         danger
         onCancel={() => setDeleting(false)}

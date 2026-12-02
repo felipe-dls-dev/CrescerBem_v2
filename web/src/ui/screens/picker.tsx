@@ -1,6 +1,7 @@
 import { recordTypeLabel } from '../../domain/labels';
 import type { LocalDate, RecordType } from '../../domain/types';
 import { Dialog, Row, TypeBadge } from '../components';
+import { useBabyContext } from '../context';
 import { RECORD_HINT } from '../icons';
 import { formPath, navigate } from '../router';
 
@@ -24,10 +25,13 @@ const CHOICES: Choice[] = [
 
 /** Folha "Registrar": escolhe o tipo de registro e abre o formulário (já com a data, se houver). */
 export function RecordPicker({ open, date, onClose }: { open: boolean; date?: LocalDate; onClose: () => void }) {
+  const { baby } = useBabyContext();
+  // Alimentação do bebê não se aplica à mãe.
+  const choices = baby?.isMother ? CHOICES.filter((c) => c.type !== 'FEEDING') : CHOICES;
   return (
     <Dialog open={open} onClose={onClose} title="O que você quer registrar?" sheet>
       <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '60dvh', overflowY: 'auto' }}>
-        {CHOICES.map((c) => (
+        {choices.map((c) => (
           <Row
             key={c.label}
             onClick={() => {

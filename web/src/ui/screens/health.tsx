@@ -7,7 +7,8 @@ import { appointmentStatusLabel, symptomLabel } from '../../domain/labels';
 import { Texts } from '../../domain/texts';
 import { healthToTimelineItem, medicationReferenceTime, medicationStatusText, medicationToTimelineItem } from '../../domain/timeline';
 import { VaccineSchedule, vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from '../../domain/vaccineRules';
-import { SYMPTOMS, type Appointment, type MedicationDose, type Symptom, type Vaccine } from '../../domain/types';
+import { symptomsFor } from '../../domain/owner';
+import { type Appointment, type MedicationDose, type Symptom, type Vaccine } from '../../domain/types';
 import { Card, EmptyHint, Loading, Row, Section, StatusPill, TabPanel, Tabs, TypeBadge, showToast } from '../components';
 import { useBabyContext } from '../context';
 import { SelectField } from '../fields';
@@ -66,6 +67,7 @@ function Vaccines({ babyId }: { babyId: number }) {
           <Icon name="add" size={20} />
           Nova vacina
         </Link>
+        {!baby?.isMother && (
         <button
           type="button"
           className="btn outline"
@@ -76,8 +78,13 @@ function Vaccines({ babyId }: { babyId: number }) {
         >
           Adicionar calendário sugerido
         </button>
+        )}
       </div>
-      {list.length === 0 && <EmptyHint>Nenhuma vacina registrada. Adicione o calendário sugerido para ver as próximas doses.</EmptyHint>}
+      {list.length === 0 && (
+        <EmptyHint>
+          {baby?.isMother ? 'Nenhuma vacina registrada. Toque em Nova vacina para registrar as suas, com a data prevista ou aplicada.' : 'Nenhuma vacina registrada. Adicione o calendário sugerido para ver as próximas doses.'}
+        </EmptyHint>
+      )}
       {[...groups].map(([months, vaccines]) => {
         const applied = vaccines.filter((v) => v.status === 'APPLIED').length;
         const overdue = vaccines.filter((v) => vaccineDisplayStatus(v, day) === 'OVERDUE').length;
@@ -107,7 +114,7 @@ function Vaccines({ babyId }: { babyId: number }) {
           </Section>
         );
       })}
-      <p className="small-text muted">{Texts.VACCINE_NOTE}</p>
+      <p className="small-text muted">{baby?.isMother ? 'Confira a sua caderneta de vacinação e as orientações da sua equipe de saúde.' : Texts.VACCINE_NOTE}</p>
     </>
   );
 }
@@ -228,6 +235,7 @@ function Medications({ babyId }: { babyId: number }) {
 // ---------------------------------------------------------------------------
 
 function Symptoms({ babyId }: { babyId: number }) {
+  const { baby } = useBabyContext();
   const [filter, setFilter] = useState<Symptom | 'ALL'>('ALL');
   const list = useLive(() => repos.records.listHealthEvents(babyId), [babyId]).value;
   if (!list) return <Loading />;
@@ -244,10 +252,10 @@ function Symptoms({ babyId }: { babyId: number }) {
         label="Filtrar por sintoma"
         value={filter}
         onChange={setFilter}
-        options={[{ value: 'ALL', label: 'Todos os sintomas' }, ...SYMPTOMS.map((s) => ({ value: s, label: symptomLabel[s] }))]}
+        options={[{ value: 'ALL', label: 'Todos os sintomas' }, ...symptomsFor(!!baby?.isMother).map((s) => ({ value: s, label: symptomLabel[s] }))]}
       />
       {shown.length === 0 ? (
-        <EmptyHint>Nenhum sintoma registrado. Se notar algum sinal no bebê, toque em Registrar sintoma.</EmptyHint>
+        <EmptyHint>Nenhum sintoma registrado. Se notar algum sinal, toque em Registrar sintoma.</EmptyHint>
       ) : (
         shown.map((e) => {
           const item = healthToTimelineItem(e);

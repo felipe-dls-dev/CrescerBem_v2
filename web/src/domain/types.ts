@@ -88,7 +88,12 @@ export interface Baby {
   colorIndex: number;
   /** Semanas completas de gestação ao nascer (vem da gestação cadastrada; opcional). */
   gestationalWeeksAtBirth?: number | null;
+  /** Só em memória: o "bebê" é o perfil da mãe (veja domain/owner.ts). Nunca é gravado em `babies`. */
+  isMother?: boolean;
 }
+
+/** Dono dos registros da mãe: no lugar do id de um bebê, as tabelas guardam este valor. */
+export const MOTHER_OWNER = -1;
 
 /** Perfil da mãe (um por navegador). Só o necessário; nenhum documento ou contato. */
 export interface Mother {

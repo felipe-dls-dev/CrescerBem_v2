@@ -266,3 +266,21 @@ describe('mãe e gestação na cópia de segurança', () => {
     expect(await db.pregnancies.count()).toBe(1);
   });
 });
+
+describe('registros da mãe na cópia de segurança', () => {
+  it('ida e volta preserva consultas, remédios e fotos da mãe; sem o perfil dela a cópia é recusada', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    const id = await repos.records.saveAppointment({ babyId: -1, title: 'Pré-natal', dateTime: '2026-12-10T09:00', status: 'SCHEDULED' });
+    await repos.photos.sync(-1, 'APPOINTMENT', id, [], [new Blob([new Uint8Array([9, 8, 7])], { type: 'image/jpeg' })]);
+    const file = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, file, null);
+    expect((await other.appointments.toArray())[0]).toMatchObject({ babyId: -1, title: 'Pré-natal' });
+    expect(await other.photos.count()).toBe(1);
+
+    const broken = JSON.parse(file);
+    broken.data.mother = [];
+    await expect(restoreBackup(other, JSON.stringify(broken), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

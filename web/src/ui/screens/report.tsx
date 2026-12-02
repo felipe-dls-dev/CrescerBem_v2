@@ -12,6 +12,7 @@ import { reportFileName } from '../../report/reportName';
 import { Card, Loading } from '../components';
 import { useBabyContext } from '../context';
 import { CheckField, ChoiceChips, DateField, SelectField } from '../fields';
+import { ownerLabel } from '../../domain/owner';
 import { Icon } from '../icons';
 import { goBack } from '../router';
 import { NoBaby } from './shared';
@@ -27,9 +28,9 @@ interface Ready {
 }
 
 export function ReportScreen() {
-  const { baby, babies } = useBabyContext();
+  const { baby, owners } = useBabyContext();
   const [babyId, setBabyId] = useState<number | null>(null);
-  const selected = babies.find((b) => b.id === babyId) ?? baby;
+  const selected = owners.find((b) => b.id === babyId) ?? baby;
   const todayDate = today();
   const [preset, setPreset] = useState<Preset>('month');
   const [customStart, setCustomStart] = useState(minusDays(todayDate, 30));
@@ -41,7 +42,7 @@ export function ReportScreen() {
   const [ready, setReady] = useState<Ready | null>(null);
   const urlRef = useRef<string | null>(null);
 
-  const start = preset === 'week' ? minusDays(todayDate, 6) : preset === 'month' ? minusDays(todayDate, 29) : preset === 'birth' ? (selected?.birthDate ?? todayDate) : customStart;
+  const start = preset === 'week' ? minusDays(todayDate, 6) : preset === 'month' ? minusDays(todayDate, 29) : preset === 'birth' ? (selected?.isMother ? minusDays(todayDate, 29) : (selected?.birthDate ?? todayDate)) : customStart;
   const end = preset === 'custom' ? customEnd : todayDate;
   const periodError = !start || !end ? 'Informe as duas datas.' : end < start ? 'O fim precisa ser depois do início.' : null;
 
@@ -92,15 +93,15 @@ export function ReportScreen() {
       </header>
       <p className="muted">Escolha o período e o que entra no relatório. O PDF é criado neste aparelho e não é enviado para lugar nenhum.</p>
 
-      {babies.length > 1 && (
+      {owners.length > 1 && (
         <SelectField
-          label="Bebê"
+          label="Perfil"
           value={String(selected.id)}
           onChange={(v) => {
             setBabyId(Number(v));
             dropReady();
           }}
-          options={babies.map((b) => ({ value: String(b.id), label: b.name }))}
+          options={owners.map((b) => ({ value: String(b.id), label: ownerLabel(b) }))}
         />
       )}
 
@@ -116,7 +117,7 @@ export function ReportScreen() {
         options={[
           { value: 'week', label: 'Últimos 7 dias' },
           { value: 'month', label: 'Últimos 30 dias' },
-          { value: 'birth', label: 'Desde o nascimento' },
+          ...(selected.isMother ? [] : [{ value: 'birth' as const, label: 'Desde o nascimento' }]),
           { value: 'custom', label: 'Personalizado' },
         ]}
       />
