@@ -236,7 +236,7 @@ export function App() {
         )}
       </div>
       <RecordPicker open={picker.open} date={picker.date} onClose={() => setPicker({ open: false })} />
-      <TourHost canAutoStart={!!baby && !baby.isMother && first === 'hoje'} />
+      <TourHost kind={baby ? (baby.isMother ? 'gestacao' : 'bebe') : null} canAutoStart={!!baby && first === 'hoje'} />
       <ToastHost />
     </BabyContext.Provider>
   );

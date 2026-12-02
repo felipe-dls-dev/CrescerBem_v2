@@ -629,7 +629,24 @@ dialog.tour::backdrop { background: transparent; }
   overflow-y: auto;
 }
 .tour-card h2 { font-size: 1.25rem; margin-bottom: 4px; }
-.tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+/* Os botões ficam sempre à vista no rodapé do cartão: em telas pequenas, com texto longo, só o texto rola. */
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  margin: 4px -16px -16px;
+  padding: 8px 16px 16px;
+  background: var(--bg);
+  border-radius: 0 0 20px 20px;
+}
+/* Telas bem estreitas: os três botões cabem numa linha só e sobra mais espaço para o texto. */
+@media (max-width: 340px) {
+  .tour-actions { gap: 4px; }
+  .tour-actions .btn.small { padding: 0 10px; font-size: 0.85rem; }
+}
 
 /* ---------- Seletor de perfil (mãe e bebês) ---------- */
 

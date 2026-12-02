@@ -16,17 +16,22 @@ export const PREF_KEYS = {
   welcomeSeen: 'crescerbem.boasVindasVistas',
   agenda: 'crescerbem.googleAgenda',
   agendaSent: 'crescerbem.googleAgenda.enviados',
-  /** Tour guiado: "pending" = mostrar ao chegar em Hoje; "done" = já visto ou pulado. */
+  /** Tour guiado do bebê: "pending" = mostrar ao chegar em Hoje; "done" = já visto ou pulado. */
   tour: 'crescerbem.tour',
+  /** Tour guiado da gestação (perfil da mãe), com os mesmos valores. */
+  tourPregnancy: 'crescerbem.tour.gestacao',
   firstStepsHidden: 'crescerbem.primeirosPassosOcultos',
   /** Data da última cópia de segurança salva (só a data, para os "Primeiros passos"). */
   lastBackup: 'crescerbem.ultimaCopia',
 } as const;
 
 /** Preferências que sobrevivem ao "Apagar todos os dados": não são dados, só o que a pessoa já viu. */
-const KEEP_ON_ERASE: string[] = [PREF_KEYS.tour];
+const KEEP_ON_ERASE: string[] = [PREF_KEYS.tour, PREF_KEYS.tourPregnancy];
 
 export type TourState = 'pending' | 'done';
+/** Cada perfil tem o seu tour: o do bebê e o da gestação (perfil da mãe) são vistos separadamente. */
+export type TourKind = 'bebe' | 'gestacao';
+const tourKey = (kind: TourKind) => (kind === 'gestacao' ? PREF_KEYS.tourPregnancy : PREF_KEYS.tour);
 
 /** Google Agenda ligado: agenda criada na conta da mãe e o que ela escolheu enviar. */
 export interface AgendaPrefs {
@@ -133,13 +138,13 @@ export const Prefs = {
     write(PREF_KEYS.agendaSent, text);
   },
 
-  getTour(): TourState | null {
-    const raw = read(PREF_KEYS.tour);
+  getTour(kind: TourKind): TourState | null {
+    const raw = read(tourKey(kind));
     return raw === 'pending' || raw === 'done' ? raw : null;
   },
 
-  setTour(state: TourState | null): void {
-    write(PREF_KEYS.tour, state);
+  setTour(state: TourState | null, kind: TourKind): void {
+    write(tourKey(kind), state);
     notify();
   },
 

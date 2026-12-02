@@ -89,7 +89,7 @@ function BabyBody({ initial }: { initial?: Baby }) {
       if (addVaccines) await repos.records.addSuggestedVaccines({ ...saved, id });
     }
     // Primeiro bebê de quem ainda não viu o tour: ele começa ao chegar em Hoje.
-    if (firstBaby && Prefs.getTour() !== 'done') Prefs.setTour('pending');
+    if (firstBaby && Prefs.getTour('bebe') !== 'done') Prefs.setTour('pending', 'bebe');
     showToast(initial ? 'Dados salvos.' : `${saved.name} foi cadastrado(a).`);
     if (initial) goBack();
     else navigate('hoje');

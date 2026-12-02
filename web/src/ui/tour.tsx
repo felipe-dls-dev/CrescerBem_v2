@@ -6,10 +6,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { TOUR_STEPS } from '../content/tour';
-import { Prefs, subscribePrefs } from '../data/prefs';
+import { Prefs, subscribePrefs, type TourKind } from '../data/prefs';
 import { navigate } from './router';
 
-let running = false;
+/** Qual tour está aberto agora (null = nenhum). */
+let running: TourKind | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (listener: () => void) => {
@@ -17,28 +18,31 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** Abre o tour (por Ajustes, pelos "Primeiros passos" ou sozinho depois do primeiro cadastro). */
-export function startTour(): void {
+/** Abre o tour do bebê ou o da gestação (por Ajustes, pelos "Primeiros passos" ou sozinho depois do primeiro cadastro). */
+export function startTour(kind: TourKind): void {
   if (running) return;
-  running = true;
+  running = kind;
   emit();
 }
 
-function finishTour(): void {
-  running = false;
-  Prefs.setTour('done');
+function finishTour(kind: TourKind): void {
+  running = null;
+  Prefs.setTour('done', kind);
   emit();
   navigate('hoje');
 }
 
-/** Fica no App. Começa sozinho quando há um tour pendente e a pessoa chega em Hoje com um bebê. */
-export function TourHost({ canAutoStart }: { canAutoStart: boolean }) {
-  const isRunning = useSyncExternalStore(subscribe, () => running);
-  const pref = useSyncExternalStore(subscribePrefs, Prefs.getTour);
+/**
+ * Fica no App. [kind] é o tour do perfil ativo (bebê ou mãe; null se não há perfil). Começa sozinho quando
+ * esse tour está pendente e a pessoa chega em Hoje.
+ */
+export function TourHost({ kind, canAutoStart }: { kind: TourKind | null; canAutoStart: boolean }) {
+  const open = useSyncExternalStore(subscribe, () => running);
+  const pending = useSyncExternalStore(subscribePrefs, () => kind !== null && Prefs.getTour(kind) === 'pending');
   useEffect(() => {
-    if (canAutoStart && pref === 'pending') startTour();
-  }, [canAutoStart, pref]);
-  return isRunning ? <Tour onFinish={finishTour} /> : null;
+    if (kind && canAutoStart && pending) startTour(kind);
+  }, [kind, canAutoStart, pending]);
+  return open ? <Tour kind={open} onFinish={() => finishTour(open)} /> : null;
 }
 
 interface Box {
@@ -59,7 +63,8 @@ const EDGE = 16;
 
 const currentTab = () => window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')[0] || 'hoje';
 
-function Tour({ onFinish }: { onFinish: () => void }) {
+function Tour({ kind, onFinish }: { kind: TourKind; onFinish: () => void }) {
+  const steps = TOUR_STEPS[kind];
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [ready, setReady] = useState(false);
@@ -67,12 +72,12 @@ function Tour({ onFinish }: { onFinish: () => void }) {
   const direction = useRef<1 | -1>(1);
   const dialog = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
-  const step = TOUR_STEPS[index];
-  const last = index === TOUR_STEPS.length - 1;
+  const step = steps[index];
+  const last = index === steps.length - 1;
 
   const go = (delta: 1 | -1) => {
     direction.current = delta;
-    setIndex((i) => Math.min(Math.max(i + delta, 0), TOUR_STEPS.length - 1));
+    setIndex((i) => Math.min(Math.max(i + delta, 0), steps.length - 1));
   };
 
   useEffect(() => {
@@ -174,7 +179,7 @@ function Tour({ onFinish }: { onFinish: () => void }) {
       {ready && (
         <div className="tour-card" style={cardStyle}>
           <p className="label-text muted">
-            Passo {index + 1} de {TOUR_STEPS.length}
+            Passo {index + 1} de {steps.length}
           </p>
           <div aria-live="polite">
             <h2 id="tour-titulo">{step.title}</h2>

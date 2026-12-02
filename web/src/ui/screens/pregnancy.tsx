@@ -59,7 +59,7 @@ export function PregnancySummary({ pregnancy, mother, withLinks = true }: { preg
 /** Atalhos das ferramentas da gestação (contrações e movimentos do bebê). */
 export function ToolsCard() {
   return (
-    <Card>
+    <Card tour="ferramentas">
       <h2>Ferramentas</h2>
       <Row href="#/gestacao/contracoes" headline="Contador de contrações" support="Duração, intervalo e quando procurar a maternidade" actionLabel="Abrir" />
       <Row href="#/gestacao/movimentos" headline="Movimentos do bebê" support="Conta os movimentos e o tempo desde o último" actionLabel="Abrir" />

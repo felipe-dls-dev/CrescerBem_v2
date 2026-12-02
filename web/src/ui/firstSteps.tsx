@@ -16,7 +16,7 @@ import { startTour } from './tour';
 export function FirstStepsCard() {
   const { baby, openPicker } = useBabyContext();
   const hidden = useSyncExternalStore(subscribePrefs, Prefs.getFirstStepsHidden);
-  const tour = useSyncExternalStore(subscribePrefs, Prefs.getTour);
+  const tour = useSyncExternalStore(subscribePrefs, () => Prefs.getTour('bebe'));
   const lastBackup = useSyncExternalStore(subscribePrefs, Prefs.getLastBackup);
   const agendaOn = useAgendaPrefs() !== null;
   const counts = useLive(async () => {
@@ -53,7 +53,7 @@ export function FirstStepsCard() {
   const action = (id: FirstStepId): { href?: string; onClick?: () => void } => {
     switch (id) {
       case 'tour':
-        return { onClick: startTour };
+        return { onClick: () => startTour('bebe') };
       case 'medidas':
         return { href: `#/${formPath({ type: 'GROWTH', preset: 'WEIGHT' })}` };
       case 'vacinas':

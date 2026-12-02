@@ -58,6 +58,8 @@ function PregnancyBody({ initial, initialName, initialBlood }: { initial?: Pregn
           ultrasoundDays: method === 'ULTRASOUND' ? Number(usDays || 0) : null,
           dueDate: due!,
         });
+        // Gestação nova: o tour da gestação começa ao chegar em Hoje (para quem ainda não o viu).
+        if (wasNew && Prefs.getTour('gestacao') !== 'done') Prefs.setTour('pending', 'gestacao');
         showToast(wasNew ? 'Gestação cadastrada.' : 'Dados salvos.');
         navigate('hoje');
       }}
@@ -155,8 +157,8 @@ function BirthBody({ pregnancy }: { pregnancy: Pregnancy }) {
           names.map((n) => ({ name: n.trim(), birthDate, birthTime: birthTime || null })),
           addVaccines,
         );
-        // O tour guiado começa para quem ainda não o viu.
-        if (Prefs.getTour() !== 'done') Prefs.setTour('pending');
+        // O tour do bebê começa para quem ainda não o viu.
+        if (Prefs.getTour('bebe') !== 'done') Prefs.setTour('pending', 'bebe');
         showToast('Parabéns! O cadastro do bebê foi criado.');
         navigate('hoje');
       }}

@@ -203,25 +203,30 @@ export function SettingsScreen() {
 function HelpCard() {
   const { baby } = useBabyContext();
   const stepsHidden = useSyncExternalStore(subscribePrefs, Prefs.getFirstStepsHidden);
-  // O tour e a lista passam pelas telas do bebê: ficam no perfil de um bebê.
-  if (!baby || baby.isMother) return null;
+  if (!baby) return null;
+  // Cada perfil tem o seu tour. A lista de primeiros passos é só do bebê.
+  const mother = !!baby.isMother;
   return (
     <Card>
-      <h2>Tour e primeiros passos</h2>
-      <p>Veja de novo onde fica cada coisa no app, ou volte a mostrar a lista de primeiros passos na tela Hoje.</p>
+      <h2>{mother ? 'Tour da gestação' : 'Tour e primeiros passos'}</h2>
+      <p>
+        {mother
+          ? 'Veja de novo onde fica cada coisa na parte da gestação.'
+          : 'Veja de novo onde fica cada coisa no app, ou volte a mostrar a lista de primeiros passos na tela Hoje.'}
+      </p>
       <div className="btn-row">
         <button
           type="button"
           className="btn tonal"
           onClick={() => {
             navigate('hoje');
-            startTour();
+            startTour(mother ? 'gestacao' : 'bebe');
           }}
         >
           <Icon name="sparkle" size={20} />
           Ver o tour de novo
         </button>
-        {stepsHidden && (
+        {!mother && stepsHidden && (
           <button
             type="button"
             className="btn outline"

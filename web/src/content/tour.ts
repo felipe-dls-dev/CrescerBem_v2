@@ -1,5 +1,7 @@
 // Textos do tour guiado e da tela de boas-vindas. Linguagem simples, para revisão de linguagem.
 
+import type { TourKind } from '../data/prefs';
+
 export interface TourStep {
   id: string;
   /** Tela que precisa estar aberta neste passo; null = fica onde está. */
@@ -12,7 +14,8 @@ export interface TourStep {
   optional?: boolean;
 }
 
-export const TOUR_STEPS: TourStep[] = [
+/** Tour do perfil de um bebê. */
+const BABY_TOUR_STEPS: TourStep[] = [
   {
     id: 'inicio',
     route: 'hoje',
@@ -99,6 +102,75 @@ export const TOUR_STEPS: TourStep[] = [
     optional: true,
   },
 ];
+
+/** Tour do perfil da mãe, durante a gestação (antes de o bebê nascer). */
+const PREGNANCY_TOUR_STEPS: TourStep[] = [
+  {
+    id: 'inicio',
+    route: 'hoje',
+    target: null,
+    title: 'Vamos conhecer a gestação no Crescer Bem?',
+    text: 'Em 1 minuto você vê onde fica cada coisa. Dá para pular quando quiser e ver de novo depois, em Ajustes.',
+  },
+  {
+    id: 'gestacao-hoje',
+    route: 'hoje',
+    target: 'gestacao',
+    title: 'Sua gestação',
+    text: 'A semana em que você está, o trimestre e quanto falta para o parto. Quando o bebê nascer, toque em “O bebê nasceu”.',
+  },
+  {
+    id: 'ferramentas',
+    route: 'hoje',
+    target: 'ferramentas',
+    title: 'Ferramentas da gestação',
+    text: 'Contador de contrações, movimentos do bebê e lista da maternidade. Não substituem a orientação da sua equipe de saúde.',
+  },
+  {
+    id: 'registrar',
+    route: 'hoje',
+    target: 'registrar',
+    title: 'Registrar',
+    text: 'Use este botão para registrar consulta, remédio, sintoma, vacina, um momento especial ou uma medida: peso, pressão, altura uterina e batimentos do bebê.',
+  },
+  {
+    id: 'calendario',
+    route: 'calendario',
+    target: 'tab-calendario',
+    title: 'Calendário',
+    text: 'O mês inteiro, com marcadores coloridos. Toque num dia para ver o que aconteceu ou registrar algo naquela data, como uma consulta de pré-natal.',
+  },
+  {
+    id: 'saude',
+    route: 'saude',
+    target: 'tab-saude',
+    title: 'Saúde',
+    text: 'Consultas, vacinas, remédios com horários e sintomas, tudo seu e só neste aparelho.',
+  },
+  {
+    id: 'gestacao',
+    route: 'gestacao',
+    target: 'tab-gestacao',
+    title: 'Gestação',
+    text: 'Os dados da gestação, a data provável do parto e como ela foi calculada, o seu perfil, a jornada e as ferramentas. Aqui você também encerra o acompanhamento ou apaga os dados.',
+  },
+  {
+    id: 'relatorio',
+    route: 'relatorio',
+    target: 'tab-relatorio',
+    title: 'Relatórios',
+    text: 'Gráficos do seu peso por semana de gestação e das medidas das consultas, a jornada da gestação e o PDF para levar ao pré-natal. Você pode compartilhar a jornada (link só de leitura) ou o PDF. Nada sai do aparelho se você não escolher.',
+  },
+  {
+    id: 'ajustes',
+    route: null,
+    target: 'ajustes',
+    title: 'Ajustes',
+    text: 'Lembretes no Google Agenda, cópia de segurança, tema e privacidade. O tour também fica aqui.',
+  },
+];
+
+export const TOUR_STEPS: Record<TourKind, TourStep[]> = { bebe: BABY_TOUR_STEPS, gestacao: PREGNANCY_TOUR_STEPS };
 
 export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report' | 'baby'; title: string; text: string }[] = [
   { icon: 'baby', title: 'Gestação', text: 'Semanas, data provável do parto, contador de contrações, lista da maternidade e, quando o bebê nascer, o cadastro dele já pronto.' },

@@ -119,3 +119,98 @@ test('primeiros passos se marcam sozinhos e podem ser ocultados e mostrados de n
   await expect(page).toHaveURL(/#\/hoje$/);
   await expect(page.locator('section.first-steps')).toBeVisible();
 });
+
+// ---------------------------------------------------------------------------
+// Tour da gestação (perfil da mãe)
+// ---------------------------------------------------------------------------
+
+async function registerPregnancyWithTour(page: Page) {
+  await page.getByRole('link', { name: 'Estou grávida' }).click();
+  await page.getByLabel(/^Primeiro dia da última menstruação/).fill(dayOffset(-120));
+  await page.getByRole('button', { name: 'Salvar' }).click();
+}
+
+test('tour da gestação: começa ao cadastrar, passa pelas telas da mãe e não atrapalha o tour do bebê', async ({ page }) => {
+  await freshStart(page, { tour: true });
+  await registerPregnancyWithTour(page);
+
+  // Começa sozinho, em Hoje, com o foco no botão principal.
+  await expect(tourDialog(page, 'Vamos conhecer a gestação no Crescer Bem?')).toBeVisible();
+  await expect(tourButton(page, 'Próximo')).toBeFocused();
+  await expect(page.getByText('Passo 1 de 9')).toBeVisible();
+  await expectAccessible(page, 'tour-gestacao-inicio');
+
+  const steps: [title: string, screen: RegExp][] = [
+    ['Sua gestação', /#\/hoje$/],
+    ['Ferramentas da gestação', /#\/hoje$/],
+    ['Registrar', /#\/hoje$/],
+    ['Calendário', /#\/calendario$/],
+    ['Saúde', /#\/saude$/],
+    ['Gestação', /#\/gestacao$/],
+    ['Relatórios', /#\/relatorio$/],
+    ['Ajustes', /#\/relatorio$/],
+  ];
+  for (const [title, screen] of steps) {
+    await tourButton(page, 'Próximo').click();
+    await expect(tourDialog(page, title)).toBeVisible();
+    await expect(page).toHaveURL(screen);
+    // Cada passo destaca o elemento de verdade na tela.
+    await expect(page.locator('.tour-spot')).toBeVisible();
+    if (title === 'Ferramentas da gestação') await expectAccessible(page, 'tour-gestacao-ferramentas');
+  }
+
+  await tourButton(page, 'Concluir').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/#\/hoje$/);
+
+  // Visto uma vez, não volta sozinho.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /você está com/i })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  // Ter visto o tour da gestação não gasta o do bebê: ele começa quando o bebê nasce.
+  await page.getByRole('link', { name: 'O bebê nasceu' }).click();
+  await page.getByLabel(/^Nome ou apelido do bebê/).fill('Bebê Depois');
+  await page.getByRole('button', { name: 'Cadastrar e começar' }).click();
+  await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
+  await expect(page.getByText('Passo 1 de 12')).toBeVisible();
+});
+
+test('tour da gestação: Esc fecha, não volta sozinho e pode ser refeito em Ajustes (sem os primeiros passos do bebê)', async ({ page }) => {
+  await freshStart(page, { tour: true });
+  await registerPregnancyWithTour(page);
+  await expect(tourDialog(page, 'Vamos conhecer a gestação no Crescer Bem?')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /você está com/i })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.goto('/#/ajustes');
+  await expect(page.getByRole('heading', { name: 'Tour da gestação' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mostrar primeiros passos' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver o tour de novo' }).click();
+  await expect(tourDialog(page, 'Vamos conhecer a gestação no Crescer Bem?')).toBeVisible();
+  await expect(page).toHaveURL(/#\/hoje$/);
+  await tourButton(page, 'Pular tour').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('quem já tem bebê e cadastra uma gestação vê o tour da gestação ao passar para o perfil da mãe', async ({ page }) => {
+  await freshStart(page, { tour: true });
+  await createBaby(page, 'Bebê Primeiro', dayOffset(-20), { vaccines: false });
+  await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  // O perfil ativo continua sendo o do bebê: o tour da gestação espera.
+  await page.goto('/#/gestacao/editar');
+  await page.getByLabel(/^Primeiro dia da última menstruação/).fill(dayOffset(-100));
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Gestação cadastrada.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  // Ao abrir o perfil da mãe em Hoje, o tour da gestação começa.
+  await page.getByLabel('Perfil ativo').selectOption({ label: 'Você (mãe)' });
+  await expect(tourDialog(page, 'Vamos conhecer a gestação no Crescer Bem?')).toBeVisible();
+});
