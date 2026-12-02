@@ -618,15 +618,11 @@ dialog.tour::backdrop { background: transparent; }
 
 /* ---------- Seletor de perfil (mãe e bebês) ---------- */
 
-/* Com mais de um perfil, o seletor ocupa uma linha própria, centralizado na página,
-   abaixo do logo (esquerda) e dos ícones (direita). */
-.topbar:has(.profile-wrap) { flex-wrap: wrap; row-gap: 0; padding-bottom: 10px; }
-.topbar:has(.profile-wrap) > * { order: 2; }
-.topbar:has(.profile-wrap) .brand { order: 1; margin-right: auto; }
-.profile-wrap { order: 3 !important; flex: 0 0 100%; min-width: 0; display: flex; justify-content: center; padding-right: 8px; }
+/* Na mesma linha do logo e dos ícones, centralizado no espaço entre o logo e o botão de tema. */
+.profile-wrap { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .profile-switch {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   max-width: 100%;
   min-height: var(--touch);
@@ -665,3 +661,9 @@ dialog.tour::backdrop { background: transparent; }
   pointer-events: none;
 }
 .profile-chevron { position: absolute; right: 10px; display: grid; place-items: center; pointer-events: none; }
+
+@media (max-width: 420px) {
+  .profile-switch select { padding: 0 32px 0 32px; font-size: 1rem; }
+  .profile-dot { left: 11px; width: 12px; height: 12px; }
+  .profile-chevron { right: 6px; }
+}
