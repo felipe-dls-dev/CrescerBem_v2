@@ -36,12 +36,23 @@ Os papéis orientam a divisão inicial; qualquer agente pode assumir uma tarefa 
 - Projetar para uso rápido por responsáveis cansados: linguagem simples, acessibilidade e poucos passos.
 - Manter segredos fora do repositório e fornecer apenas arquivos `.example` para configuração.
 
+## Entrega: commit e envio ao GitHub
+
+Decisão do responsável pelo produto (01/12/2026): **toda atualização da aplicação vai para o GitHub assim que estiver pronta**, sem esperar pedido.
+
+1. Valide antes de enviar. Web (`web/`): `npm test`, `npm run build` e `npx playwright test`. Android: `gradlew testDebugUnitTest assembleDebug`.
+2. Faça o commit só dos arquivos da alteração, com uma mensagem que diga o que mudou.
+3. Envie para `origin main` (`git push origin main`). Nunca envie para o remoto `v1`: ele aponta para a versão 1, que está congelada.
+4. Se a alteração tocar `web/`, acompanhe o fluxo "Publicar versão web" no GitHub Actions, que testa e publica no GitHub Pages. Se ele falhar, corrija antes de passar para outra tarefa.
+5. Não envie alteração com teste falhando, nem arquivos com segredos (chave secreta do cliente OAuth, keystores, `local.properties`, `keystore.properties`).
+
 ## Padrão de handoff
 
 Ao encerrar uma tarefa, informar no resumo:
 
 - o que mudou;
 - como foi validado;
+- o commit enviado ao GitHub e o resultado da publicação;
 - decisões que afetam outras partes;
 - pendências, riscos ou próximos passos.
 
