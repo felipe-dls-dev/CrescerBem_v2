@@ -15,6 +15,7 @@ import {
   recordTypePluralLabel,
   yesNo,
 } from './labels';
+import { developmentReportBlocks } from './development';
 import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
 import { Texts } from './texts';
 import { medicationReferenceTime, medicationStatusText, symptomsText } from './timeline';
@@ -29,6 +30,7 @@ import {
   type LocalDate,
   type LocalDateTime,
   type MedicationDose,
+  type MilestoneRecord,
   type Moment,
   type RecordType,
   type Vaccine,
@@ -65,6 +67,8 @@ export interface ReportData {
   growthHistory?: GrowthMeasurement[];
   /** Data provável do parto da gestação atual (só no relatório da mãe). */
   dueDate?: LocalDate | null;
+  /** Marcos do desenvolvimento marcados para o bebê (só no relatório do bebê). */
+  milestones?: MilestoneRecord[];
 }
 
 export const emptyReportData = (): ReportData => ({
@@ -222,6 +226,11 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
     switch (type) {
       case 'GROWTH':
         sections.push(growthSection(filtered, request.includePhotos, request.baby, data));
+        if (!baby.isMother) {
+          const own = (data.milestones ?? []).filter((m) => m.babyId === baby.id);
+          const blocks = developmentReportBlocks(baby, own, request.end);
+          if (blocks.length > 0) sections.push({ title: 'Marcos do desenvolvimento', blocks });
+        }
         break;
       case 'VACCINE':
         sections.push(vaccineSection(filtered, request.end, request.includePhotos));

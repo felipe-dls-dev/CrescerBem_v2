@@ -73,6 +73,10 @@ export function BabyScreen() {
             <Icon name="calendar" size={18} />
             Ver a jornada
           </Link>
+          <Link className="btn tonal small" to="bebe/marcos">
+            <Icon name="checkCircle" size={18} />
+            Marcos do desenvolvimento
+          </Link>
         </div>
       </Card>
 

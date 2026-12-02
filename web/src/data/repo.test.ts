@@ -424,3 +424,30 @@ describe('contadores de contrações e de movimentos', () => {
   });
 });
 
+describe('marcos do desenvolvimento', () => {
+  it('marca, troca a data sem duplicar e desmarca; cada bebê tem os seus', async () => {
+    const a = await repos.babies.save(baby({ name: 'A' }));
+    const b = await repos.babies.save(baby({ name: 'B' }));
+    await repos.milestones.set(a, 'n-rosto', '2026-09-03');
+    await repos.milestones.set(a, '1-sorri', '2026-10-10');
+    await repos.milestones.set(b, 'n-rosto', '2026-09-05');
+    await repos.milestones.set(a, 'n-rosto', '2026-09-04');
+    const forA = await repos.milestones.list(a);
+    expect(forA.map((m) => [m.key, m.achievedDate]).sort()).toEqual([['1-sorri', '2026-10-10'], ['n-rosto', '2026-09-04']]);
+    expect(await repos.milestones.list(b)).toHaveLength(1);
+    await repos.milestones.clear(a, 'n-rosto');
+    expect((await repos.milestones.list(a)).map((m) => m.key)).toEqual(['1-sorri']);
+    expect(await repos.milestones.list(b)).toHaveLength(1);
+    await repos.milestones.clear(a, 'nao-existe');
+    expect(await db.milestones.count()).toBe(2);
+  });
+
+  it('os dados do relatório trazem os marcos do bebê e nenhum para a mãe', async () => {
+    const a = await repos.babies.save(baby({ name: 'A' }));
+    await repos.milestones.set(a, 'n-rosto', '2026-09-03');
+    const data = await repos.timeline.loadReportData(a, '2026-11-01', '2026-11-30', false);
+    expect(data.milestones?.map((m) => m.key)).toEqual(['n-rosto']);
+    expect((await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false)).milestones).toEqual([]);
+  });
+});
+

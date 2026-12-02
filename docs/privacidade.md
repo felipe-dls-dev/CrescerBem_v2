@@ -169,3 +169,15 @@ Só medem e mostram. Os textos vêm do Ministério da Saúde, lidos nos document
 
 Aguardam revisão do profissional de saúde: a folga de 30 s, a frase de antes de 37 semanas e os textos dos avisos.
 
+## 17. Marcos do desenvolvimento
+
+Lista do nascimento a 1 ano e meio, para a mãe marcar "já aconteceu" com a data (tarefa 57). Fica na tabela `milestones` do IndexedDB (só a chave do marco e a data, por bebê), entra na cópia de segurança (versão 3), sai junto com o bebê ao excluí-lo, aparece na Jornada e, se houver marcos marcados, numa seção do PDF ("Crescimento" marcado). Nada é enviado.
+
+Fonte: **Caderneta da Criança**, Ministério da Saúde, 7ª edição (2024), "Acompanhando o desenvolvimento", p. 81 e 82 (`web/src/content/milestones.ts`). Os 32 marcos e o "como observar" seguem o texto da caderneta (só foram corrigidas crases). Conferi o texto e as faixas de idade nas páginas do PDF oficial: 0-1, 1-2, 2-4, 4-6, 6-9, 9-12, 12-15 e 15-18 meses. A caderneta não separa por área (motor, linguagem...); o app também não.
+
+- **O que a caderneta diz e o app repete:** "ao final da faixa etária, a criança deve ter atingido todos os marcos previstos"; se faltar algum, quem classifica é o profissional. O app não classifica nada: só mostra "N sem registro" nas faixas já concluídas e manda conversar com o pediatra. Nunca usa "atraso".
+- **Prematuros:** a faixa atual usa a idade corrigida, como a caderneta orienta (mesma conta das curvas da OMS).
+- **PDF:** tabela dos marcos marcados e, das faixas concluídas, os que estão sem registro, com a frase de que podem já ter acontecido e não terem sido marcados.
+
+Aguardam revisão do profissional de saúde: os textos de apoio e a forma de mostrar os marcos sem registro.
+

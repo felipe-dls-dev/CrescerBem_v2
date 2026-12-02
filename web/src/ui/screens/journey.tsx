@@ -7,7 +7,7 @@ import { today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
 import { buildJourney, type JourneyEvent, type JourneyPhase } from '../../domain/journey';
 import type { ReportData } from '../../domain/report';
-import type { Baby, Pregnancy } from '../../domain/types';
+import type { Baby, MilestoneRecord, Pregnancy } from '../../domain/types';
 import { Card, EmptyHint, Loading, Section } from '../components';
 import { Link } from '../link';
 import { formPath } from '../router';
@@ -16,6 +16,7 @@ interface Loaded {
   data: ReportData;
   pregnancy?: Pregnancy;
   born: Baby[];
+  milestones: MilestoneRecord[];
 }
 
 export function JourneyTab({ owner }: { owner: Baby }) {
@@ -24,19 +25,20 @@ export function JourneyTab({ owner }: { owner: Baby }) {
     const pregnancy = owner.isMother ? await repos.pregnancies.latest() : await repos.pregnancies.forBaby(owner.id!);
     const ids = pregnancy?.babyIds ?? [];
     const born = ids.length > 0 ? (await repos.babies.list()).filter((b) => ids.includes(b.id!)) : [];
-    return { data, pregnancy, born };
+    const milestones = owner.isMother ? [] : await repos.milestones.list(owner.id!);
+    return { data, pregnancy, born, milestones };
   }, [owner.id]);
 
   if (state.loading || !state.value) return <Loading />;
-  const { data, pregnancy, born } = state.value;
-  const phases = buildJourney({ owner, today: today(), data, pregnancy, born });
+  const { data, pregnancy, born, milestones } = state.value;
+  const phases = buildJourney({ owner, today: today(), data, pregnancy, born, milestones });
 
   return (
     <>
       <p className="muted">
         {owner.isMother
           ? 'A sua história, da gestação ao primeiro ano depois do nascimento, em ordem. Aparecem os marcos da gestação e o que você registrou: consultas, medidas, vacinas e momentos.'
-          : `A história de ${owner.name}, em ordem. Aparecem o nascimento e o que foi registrado: medidas, vacinas, consultas, alimentos novos e momentos.`}
+          : `A história de ${owner.name}, em ordem. Aparecem o nascimento e o que foi registrado: medidas, vacinas, consultas, alimentos novos, marcos do desenvolvimento e momentos.`}
       </p>
       {phases.length === 0 ? (
         <Card>
@@ -85,7 +87,7 @@ function Event({ event: e }: { event: JourneyEvent }) {
       </p>
       <p className="journey-title">
         {e.kind === 'MILESTONE' && <span className="sr-only">Marco: </span>}
-        {e.record ? <a href={`#/${formPath({ type: e.record.type, id: e.record.id })}`}>{e.title}</a> : e.title}
+        {e.href ? <a href={e.href}>{e.title}</a> : e.record ? <a href={`#/${formPath({ type: e.record.type, id: e.record.id })}`}>{e.title}</a> : e.title}
       </p>
       {e.detail && <p className="journey-detail small-text muted">{e.detail}</p>}
     </li>

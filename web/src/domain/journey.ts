@@ -12,7 +12,8 @@ import { foodsIntroduced } from './insights';
 import { measurementLabel } from './labels';
 import type { ReportData } from './report';
 import { vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from './vaccineRules';
-import type { Baby, LocalDate, LocalTime, Pregnancy, RecordType } from './types';
+import { ALL_MILESTONES } from '../content/milestones';
+import type { Baby, LocalDate, LocalTime, MilestoneRecord, Pregnancy, RecordType } from './types';
 
 export type JourneyWhen = 'PAST' | 'TODAY' | 'FUTURE';
 
@@ -29,6 +30,8 @@ export interface JourneyEvent {
   when: JourneyWhen;
   /** Registro que abre ao tocar. */
   record?: { type: RecordType; id: number };
+  /** Ou um endereço interno (ex.: a lista de marcos do desenvolvimento). */
+  href?: string;
 }
 
 export interface JourneyPhase {
@@ -50,6 +53,8 @@ export interface JourneyInput {
   pregnancy?: Pregnancy | null;
   /** Bebês cadastrados a partir da gestação (para os nascimentos no perfil da mãe). */
   born?: Baby[];
+  /** Marcos do desenvolvimento marcados para o bebê. */
+  milestones?: MilestoneRecord[];
 }
 
 /** Vacinas ainda não aplicadas só entram se forem para os próximos dias. */
@@ -283,7 +288,7 @@ function motherJourney({ today, data, pregnancy, born }: JourneyInput): JourneyP
 // Bebê
 // ---------------------------------------------------------------------------
 
-function babyJourney({ owner, today, data, pregnancy }: JourneyInput): JourneyPhase[] {
+function babyJourney({ owner, today, data, pregnancy, milestones }: JourneyInput): JourneyPhase[] {
   const birth = owner.birthDate;
   const start = pregnancy ? plusDays(pregnancy.dueDate, -FULL_TERM_DAYS) : null;
 
@@ -306,6 +311,12 @@ function babyJourney({ owner, today, data, pregnancy }: JourneyInput): JourneyPh
     }),
   ];
   for (const e of recordEvents(data, today)) events.push({ ...e, age: babyAgeLabel(birth, e.date) });
+  const defs = new Map(ALL_MILESTONES.map((m) => [m.key, m.text]));
+  for (const m of milestones ?? []) {
+    const text = defs.get(m.key);
+    if (!text) continue;
+    events.push(make(today, { key: `DEV:${m.key}`, kind: 'RECORD', date: m.achievedDate, title: `Marco: ${text}`, age: babyAgeLabel(birth, m.achievedDate), href: '#/bebe/marcos' }));
+  }
 
   const todayId = classify(today);
   const currentId = todayId === 'before' ? (start ? 'gestation' : 'm0') : todayId;

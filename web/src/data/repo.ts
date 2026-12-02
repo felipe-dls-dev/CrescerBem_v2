@@ -28,6 +28,7 @@ import type {
   LocalDateTime,
   MedicationDose,
   Moment,
+  MilestoneRecord,
   Mother,
   Photo,
   Pregnancy,
@@ -196,6 +197,23 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       });
       Prefs.setActiveBabyId(ids[0]);
       return ids;
+    },
+  };
+
+  // --- Marcos do desenvolvimento (do bebê) ---
+
+  const milestones = {
+    list: (babyId: number): Promise<MilestoneRecord[]> => db.milestones.where('babyId').equals(babyId).toArray(),
+
+    /** Marca o marco como acontecido em [achievedDate]; marcar de novo só troca a data. */
+    async set(babyId: number, key: string, achievedDate: LocalDate): Promise<void> {
+      const same = (await db.milestones.where('babyId').equals(babyId).toArray()).filter((m) => m.key === key);
+      if (same.length > 0) await db.milestones.put({ ...same[0], achievedDate });
+      else await db.milestones.add({ babyId, key, achievedDate });
+    },
+
+    async clear(babyId: number, key: string): Promise<void> {
+      await db.milestones.where('babyId').equals(babyId).filter((m) => m.key === key).delete();
     },
   };
 
@@ -508,7 +526,8 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const data = await timeline.loadData(babyId, start, end);
       const growthHistory = await db.growth.where('babyId').equals(babyId).toArray();
       const dueDate = babyId === MOTHER_OWNER ? ((await pregnancies.latest())?.dueDate ?? null) : null;
-      return { ...data, growthHistory, dueDate, photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
+      const marks = babyId === MOTHER_OWNER ? [] : await milestones.list(babyId);
+      return { ...data, growthHistory, dueDate, milestones: marks, photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
     },
   };
 
@@ -522,7 +541,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, trackers, photos, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, trackers, photos, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

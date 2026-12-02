@@ -21,6 +21,7 @@ import { CalendarScreen } from './screens/calendar';
 import { FeedingScreen } from './screens/feeding';
 import { HealthScreen } from './screens/health';
 import { PregnancyScreen } from './screens/pregnancy';
+import { MilestonesScreen } from './screens/milestones';
 import { ContractionsScreen, MovementsScreen } from './screens/trackers';
 import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
@@ -52,7 +53,7 @@ function Screen({ route }: { route: Route }) {
     case 'calendario':
       return <CalendarScreen />;
     case 'bebe':
-      return <BabyScreen />;
+      return route.path.split('/')[1] === 'marcos' ? <MilestonesScreen /> : <BabyScreen />;
     case 'saude':
       return <HealthScreen />;
     case 'alimentacao':
@@ -132,7 +133,7 @@ export function App() {
 
   const first = route.path.split('/')[0] || 'hoje';
   // "gestacao" é aba só da mãe, e só a tela principal (os formulários não têm barra).
-  const isTab = (tabs.some((t) => t.path === first) && (first !== 'gestacao' || route.path === 'gestacao')) || route.path === '';
+  const isTab = (tabs.some((t) => t.path === first) && ((first !== 'gestacao' && first !== 'bebe') || route.path === first)) || route.path === '';
 
   // Google Agenda (opcional): só fala com o Google se a mãe tiver ligado em Ajustes.
   useEffect(() => agendaSync.start(), []);
