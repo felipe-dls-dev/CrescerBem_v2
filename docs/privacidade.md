@@ -124,3 +124,7 @@ Decisão do responsável pelo produto (01/12/2026, tarefa 50): a mãe também ma
 - "Apagar gestação e meus dados" apaga também esses registros e fotos. Os do bebê continuam.
 - Sinais de atenção e calendário de vacinas sugerido são só do bebê e não valem para a mãe.
 - Dados de saúde da mulher e de gestação são sensíveis: notificações e eventos de agenda continuam neutros por padrão. Revisão do QA: pendente.
+
+## 12. Páginas públicas de privacidade e termos
+
+Exigidas pelo Google para publicar o app OAuth (tarefa 51). São HTML estático, sem JavaScript, em `web/public/`: `privacidade.html` e `termos.html`, publicadas em `https://felipe-dls-dev.github.io/CrescerBem_v2/privacidade.html` e `.../termos.html`. O contato é o e-mail informado pelo responsável pelo produto (autorizado em 02/12/2026). Os links ficam na tela de boas-vindas (a página inicial), em Ajustes e em Privacidade e ajuda. Qualquer mudança nos dados tratados ou no Google Agenda exige atualizar essas páginas e a data delas. Revisão jurídica: pendente.

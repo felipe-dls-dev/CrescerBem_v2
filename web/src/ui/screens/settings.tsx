@@ -5,6 +5,7 @@ import { downloadFile, readFileText } from '../../backup/files';
 import { agendaSync, useAgendaPrefs } from '../../calendar/sync';
 import { GoogleAgendaCard } from '../agenda';
 import { startTour } from '../tour';
+import { LegalLinks } from '../welcome';
 import { Prefs, subscribePrefs, themeModeLabel, type ThemeMode } from '../../data/prefs';
 import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
@@ -96,6 +97,7 @@ export function SettingsScreen() {
         <p>{Texts.PRIVACY_SUMMARY}</p>
         <p className="muted">{Texts.DATA_LOSS_WARNING}</p>
         <StorageProtection />
+        <LegalLinks />
         <div className="btn-row">
           <Link className="btn outline" to="sobre">
             Privacidade e ajuda

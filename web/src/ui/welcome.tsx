@@ -6,6 +6,16 @@ import { Card, DisclaimerCard, Logo } from './components';
 import { Icon } from './icons';
 import { Link } from './link';
 
+/** Links para a política de privacidade e os termos de uso (páginas públicas, que abrem sem o app). */
+export function LegalLinks() {
+  return (
+    <p className="small-text legal-links">
+      <a href="./privacidade.html">Política de privacidade</a>
+      <a href="./termos.html">Termos de uso</a>
+    </p>
+  );
+}
+
 export function Welcome() {
   return (
     <>
@@ -56,6 +66,7 @@ export function Welcome() {
         <p className="small-text">
           <Icon name="lock" size={16} /> {Texts.PRIVACY_SUMMARY}
         </p>
+        <LegalLinks />
       </Card>
       <DisclaimerCard />
     </>

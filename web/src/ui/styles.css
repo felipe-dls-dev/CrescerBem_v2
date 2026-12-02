@@ -684,3 +684,6 @@ dialog.tour::backdrop { background: transparent; }
   .profile-dot { left: 11px; width: 12px; height: 12px; }
   .profile-chevron { right: 6px; }
 }
+
+.legal-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); text-underline-offset: 3px; }

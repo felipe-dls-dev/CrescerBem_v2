@@ -1,6 +1,7 @@
 import { BACKUP_STEPS, INSTALL_SECTIONS, NO_ALERTS_NOTE, REMINDERS_NOTE, PRIVACY_SECTIONS, type HelpSection } from '../../content';
 import { Card } from '../components';
 import { Icon } from '../icons';
+import { LegalLinks } from '../welcome';
 import { goBack } from '../router';
 
 function Block({ section }: { section: HelpSection }) {
@@ -42,6 +43,10 @@ export function AboutScreen() {
       <Card>
         <h2>Lembretes</h2>
         <p>{REMINDERS_NOTE}</p>
+      </Card>
+      <Card>
+        <h2>Documentos</h2>
+        <LegalLinks />
       </Card>
       <Card tone="warn">
         <p>{NO_ALERTS_NOTE}</p>
