@@ -199,6 +199,11 @@ button { cursor: pointer; }
 /* Seis abas (bebê): letras e pílula um pouco menores para caber em telas de 320 a 360 px. */
 .bottom-nav.dense a { font-size: 0.6875rem; letter-spacing: -0.01em; }
 .bottom-nav.dense a .pill { width: 48px; }
+/* Telas de 340 px ou menos (celulares bem pequenos): cada aba tem pouco mais de 50 px. */
+@media (max-width: 340px) {
+  .bottom-nav.dense a { font-size: 0.625rem; }
+  .bottom-nav.dense a .pill { width: 44px; }
+}
 .bottom-nav a[aria-current='page'] { color: var(--text); font-weight: 700; }
 .bottom-nav a[aria-current='page'] .pill { background: var(--primary-container); color: var(--on-primary-container); }
 

@@ -3,19 +3,30 @@ import { createBaby, freshStart } from './helpers';
 
 // Menu inferior: Relatórios é uma aba (com a pílula de aba atual) e cabe em telas estreitas.
 
+const KNOWN_FONT = 'Arial, "Liberation Sans", Helvetica, sans-serif';
+const WIDE_FONT = 'Verdana, "DejaVu Sans", sans-serif';
+
+/**
+ * Mede com uma fonte conhecida (Arial; no Linux, a Liberation Sans, de mesma medida), porque a fonte padrão do
+ * sistema muda de máquina para máquina: o texto precisa caber inteiro. Com uma fonte bem larga (Verdana) o texto
+ * da aba pode virar reticências (veja .nav-label), mas nunca invadir a aba vizinha nem criar rolagem horizontal.
+ */
 async function expectTabsFit(page: Page) {
   const nav = page.getByRole('navigation', { name: 'Principal' });
-  const boxes = await nav.getByRole('link').evaluateAll((links) =>
-    links.map((a) => {
-      const r = a.getBoundingClientRect();
-      const label = a.querySelector('.nav-label') as HTMLElement;
-      return { name: a.textContent ?? '', left: r.left, right: r.right, clipped: label.scrollWidth > label.clientWidth };
-    }),
-  );
-  for (const b of boxes) expect(b.clipped, `texto de "${b.name}" cortado`).toBe(false);
-  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left, `"${boxes[i].name}" sobrepõe a aba anterior`).toBeGreaterThanOrEqual(boxes[i - 1].right - 1);
-  const width = await page.evaluate(() => document.documentElement.clientWidth);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  for (const [font, strict] of [[KNOWN_FONT, true], [WIDE_FONT, false]] as const) {
+    await nav.evaluate((el, f) => el.style.setProperty('font-family', f, 'important'), font);
+    const boxes = await nav.getByRole('link').evaluateAll((links) =>
+      links.map((a) => {
+        const r = a.getBoundingClientRect();
+        const label = a.querySelector('.nav-label') as HTMLElement;
+        return { name: a.textContent ?? '', left: r.left, right: r.right, clipped: label.scrollWidth > label.clientWidth };
+      }),
+    );
+    if (strict) for (const b of boxes) expect(b.clipped, `texto de "${b.name}" cortado`).toBe(false);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left, `"${boxes[i].name}" sobrepõe a aba anterior (${font})`).toBeGreaterThanOrEqual(boxes[i - 1].right - 1);
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), font).toBeLessThanOrEqual(width);
+  }
 }
 
 test('Relatórios fica no menu inferior, com a pílula, e não sobra ícone no topo', async ({ page }) => {
