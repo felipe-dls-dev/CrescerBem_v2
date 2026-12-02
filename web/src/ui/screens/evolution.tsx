@@ -2,14 +2,19 @@
 // Só descreve os números registrados. Nada aqui diagnostica; sempre orienta conversar com a equipe de saúde.
 
 import { useState } from 'react';
+import { BabyAge } from '../../domain/babyAge';
 import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
-import { dateOf, daysBetween, now, today } from '../../domain/dates';
+import { dateOf, daysBetween, minusDays, now, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
+import { growthChart, positionBand, type PositionBand } from '../../domain/growthCurves';
 import {
   PRENATAL_TARGET,
   adherenceByMedication,
+  averageOfActiveDays,
   countPerWeek,
+  feedingDaily,
+  foodsIntroduced,
   inRange,
   medicationAdherence,
   periodLabel,
@@ -19,16 +24,20 @@ import {
   recordDates,
   symptomsByTrimester,
   topSymptoms,
+  vaccineCoverage,
+  weeklyGainGrams,
   weeksFor,
   weightChange,
   type Period,
 } from '../../domain/insights';
-import { symptomLabel } from '../../domain/labels';
+import { measurementLabel, measurementUnit, symptomLabel } from '../../domain/labels';
 import type { ReportData } from '../../domain/report';
-import type { Baby, LocalDate, Pregnancy } from '../../domain/types';
+import { MEASUREMENT_TYPES, type Baby, type LocalDate, type MeasurementType, type Pregnancy } from '../../domain/types';
 import { Card, EmptyHint, Loading, Row } from '../components';
 import { BarChart, ChartFigure, Meter, SeriesChart } from '../charts';
 import { ChoiceChips } from '../fields';
+import { Link } from '../link';
+import { formPath } from '../router';
 
 const PERIODS: Period[] = [7, 30, 90, 'ALL'];
 
@@ -69,6 +78,7 @@ export function EvolutionTab({ owner }: { owner: Baby }) {
       {empty && <EmptyHint>Ainda não há registros. Use o botão Registrar para começar: os gráficos aparecem aqui conforme você anota.</EmptyHint>}
 
       {owner.isMother && <MotherSections data={data} pregnancy={pregnancy} start={start} day={day} />}
+      {!owner.isMother && <BabySections baby={owner} data={data} start={start} day={day} period={period} />}
       <SharedSections data={data} start={start} day={day} period={period} mother={!!owner.isMother} pregnancy={pregnancy} />
     </>
   );
@@ -243,7 +253,8 @@ function SharedSections({ data, start, day, period, mother, pregnancy }: { data:
             {top.map((t) => (
               <Row key={t.symptom} headline={symptomLabel[t.symptom]} support={`${t.count} vez(es)`} />
             ))}
-            <p className="small-text muted">Se um sintoma preocupar ou se repetir, converse com a sua equipe de saúde. Em emergência, ligue 192 (SAMU).</p>
+            {!mother && <BabyHealthExtras events={events} />}
+            <p className="small-text muted">Se um sintoma preocupar ou se repetir, converse com {mother ? 'a sua equipe' : 'o pediatra ou a equipe'} de saúde. Em emergência, ligue 192 (SAMU).</p>
           </>
         )}
       </Card>
@@ -259,5 +270,216 @@ function SharedSections({ data, start, day, period, mother, pregnancy }: { data:
         </ChartFigure>
       </Card>
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bebê
+// ---------------------------------------------------------------------------
+
+function BabySections({ baby, data, start, day, period }: { baby: Baby; data: ReportData; start: LocalDate; day: LocalDate; period: Period }) {
+  void start;
+  return (
+    <>
+      <GrowthSection baby={baby} data={data} />
+      <FeedingSection data={data} day={day} period={period} />
+      <VaccinesSection data={data} day={day} />
+    </>
+  );
+}
+
+const POSITION_TEXT: Record<PositionBand, string> = {
+  BELOW: 'Fica abaixo da faixa mais comum (menor que o percentil 3). Vale conversar com o pediatra.',
+  LOW: 'Fica na parte de baixo da faixa de referência.',
+  MIDDLE: 'Fica na parte central da faixa de referência.',
+  HIGH: 'Fica na parte de cima da faixa de referência.',
+  ABOVE: 'Fica acima da faixa mais comum (maior que o percentil 97). Vale conversar com o pediatra.',
+};
+
+function GrowthSection({ baby, data }: { baby: Baby; data: ReportData }) {
+  const [type, setType] = useState<MeasurementType>('WEIGHT');
+  const decimals = type === 'WEIGHT' ? 2 : 1;
+  const unit = measurementUnit[type];
+  const sex = baby.sex ?? null;
+
+  if (!sex) {
+    return (
+      <Card>
+        <h2>Crescimento</h2>
+        <p>As curvas de referência da OMS são diferentes para meninos e meninas. Informe o sexo do bebê para ver o gráfico.</p>
+        <div>
+          <Link className="btn tonal" to={formPath({ type: 'BABY', id: baby.id })}>
+            Informar o sexo do bebê
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  const chart = growthChart(baby, sex, type, data.measurements);
+  const points = chart.points;
+  const last = points[points.length - 1];
+  const maxX = Math.max(0, ...points.map((p) => p.x));
+  const domainMax = Math.min(24, Math.max(6, Math.ceil(maxX) + 2));
+  const step = domainMax <= 6 ? 1 : domainMax <= 12 ? 2 : 4;
+  const xTicks = Array.from({ length: Math.floor(domainMax / step) + 1 }, (_, i) => i * step);
+  const gain = type === 'WEIGHT' ? weeklyGainGrams(points.map((p) => ({ date: p.date, value: p.y }))) : null;
+
+  return (
+    <Card>
+      <h2>Crescimento</h2>
+      <ChoiceChips
+        legend="O que ver"
+        value={type}
+        onChange={(v) => v && setType(v)}
+        options={MEASUREMENT_TYPES.map((t) => ({ value: t, label: measurementLabel[t] }))}
+      />
+      {points.length === 0 ? (
+        <EmptyHint>Nenhuma medida de {measurementLabel[type].toLowerCase()} registrada. Use Registrar, Medida.</EmptyHint>
+      ) : (
+        <ChartFigure
+          title={`${measurementLabel[type]} para a idade`}
+          subtitle={`Eixo horizontal: idade em meses${chart.corrected ? ' (idade corrigida)' : ''}. Eixo vertical: ${unit}.`}
+          table={{
+            headers: ['Data', 'Idade (meses)', `Valor (${unit})`, 'Percentil (OMS)'],
+            rows: points.map((p) => [Formats.date(p.date), fmt(p.x, 1), fmt(p.y, decimals), p.percentile === null ? '' : String(Math.round(p.percentile))]),
+          }}
+        >
+          <SeriesChart
+            description={`Curva de ${measurementLabel[type].toLowerCase()} do bebê com ${points.length} medida(s), de ${fmt(points[0].y, decimals)} a ${fmt(last.y, decimals)} ${unit}, sobre as faixas de referência da OMS.`}
+            points={points.map((p) => ({ x: p.x, y: p.y }))}
+            bands={chart.bands}
+            xDomain={[0, domainMax]}
+            xTicks={xTicks}
+            xFormat={(x) => String(x)}
+            yFormat={(y) => fmt(y, type === 'WEIGHT' ? 1 : 0)}
+          />
+          <p className="legend">
+            <span>Faixa clara: percentis 3 a 97, onde está a maioria dos bebês.</span>
+            <span>Faixa escura: percentis 15 a 85.</span>
+            <span>Linha tracejada: mediana.</span>
+          </p>
+        </ChartFigure>
+      )}
+      {last && last.percentile !== null && (
+        <>
+          <p>
+            <strong>
+              Última medida ({Formats.date(last.date)}): {fmt(last.y, decimals)} {unit}
+            </strong>{' '}
+            aos {BabyAge.describe(baby.birthDate, last.date)}. Na referência da OMS, fica perto do percentil {Math.min(99, Math.max(1, Math.round(last.percentile)))}. {POSITION_TEXT[positionBand(last.percentile)]}
+          </p>
+          {gain && (
+            <p>
+              Entre {Formats.date(gain.from)} e {Formats.date(gain.to)}, o peso variou {signed(gain.grams, 0)} g por semana.
+            </p>
+          )}
+        </>
+      )}
+      {chart.corrected && <p className="small-text muted">Como o bebê nasceu com menos de 37 semanas ({baby.gestationalWeeksAtBirth}), a curva usa a idade corrigida.</p>}
+      <p className="small-text muted">
+        Referência educativa dos padrões de crescimento da OMS (de 0 a 24 meses). Cada bebê cresce no seu ritmo: o que importa é a tendência ao longo do tempo, e quem avalia é o pediatra.
+      </p>
+    </Card>
+  );
+}
+
+function FeedingSection({ data, day, period }: { data: ReportData; day: LocalDate; period: Period }) {
+  const span = period === 7 ? 7 : 30;
+  const start = minusDays(day, span - 1);
+  const days = feedingDaily(data.feedings, start, day);
+  const any = data.feedings.length > 0;
+  const every = Math.max(1, Math.ceil(days.length / 6));
+  const label = (d: { date: LocalDate }) => Formats.shortDate(d.date);
+  const hasBreast = days.some((d) => d.breastfeedings > 0);
+  const hasFormula = days.some((d) => d.formulaMl > 0);
+  const avgBreast = averageOfActiveDays(days, (d) => d.breastfeedings);
+  const avgMinutes = averageOfActiveDays(days, (d) => d.breastMinutes);
+  const avgFormula = averageOfActiveDays(days, (d) => d.formulaMl);
+  const foods = foodsIntroduced(data.feedings);
+
+  return (
+    <Card>
+      <h2>Alimentação</h2>
+      {!any ? (
+        <EmptyHint>Nenhuma alimentação registrada. Use a aba Alimentação para anotar mamadas, fórmula e comidinhas.</EmptyHint>
+      ) : (
+        <>
+          <p className="small-text muted">
+            {span === 30 && (period === 90 || period === 'ALL') ? 'Mostrando os últimos 30 dias. ' : ''}
+            {Formats.date(start)} a {Formats.date(day)}
+          </p>
+          {hasBreast && (
+            <ChartFigure
+              title="Mamadas por dia"
+              table={{ headers: ['Dia', 'Mamadas', 'Minutos'], rows: days.map((d) => [Formats.date(d.date), d.breastfeedings, d.breastMinutes]) }}
+            >
+              <BarChart description="Número de mamadas por dia no período." bars={days.map((d) => ({ label: label(d), value: d.breastfeedings }))} labelEvery={every} />
+            </ChartFigure>
+          )}
+          {hasFormula && (
+            <ChartFigure title="Fórmula por dia (ml)" table={{ headers: ['Dia', 'Fórmula (ml)'], rows: days.map((d) => [Formats.date(d.date), d.formulaMl]) }}>
+              <BarChart description="Quantidade de fórmula em ml por dia no período." bars={days.map((d) => ({ label: label(d), value: d.formulaMl }))} labelEvery={every} integer={false} />
+            </ChartFigure>
+          )}
+          {!hasBreast && !hasFormula && <EmptyHint>Nenhuma mamada ou fórmula registrada neste período.</EmptyHint>}
+          <p className="small-text muted">
+            Média nos dias com registro:
+            {avgBreast !== null && ` ${fmt(avgBreast, 1)} mamada(s) por dia (${fmt(avgMinutes ?? 0, 0)} min no total)`}
+            {avgFormula !== null && avgFormula > 0 && ` · ${fmt(avgFormula, 0)} ml de fórmula por dia`}
+            {avgBreast === null && ' sem dados.'}
+          </p>
+        </>
+      )}
+      {foods.length > 0 && (
+        <>
+          <p className="label-text">Alimentos já oferecidos</p>
+          {foods.slice(0, 10).map((f) => (
+            <Row key={f.food} headline={f.food} support={`Primeira vez em ${Formats.date(f.first)} · ${f.times} vez(es)`} />
+          ))}
+          {foods.length > 10 && <p className="small-text muted">E mais {foods.length - 10} alimento(s) na aba Alimentação.</p>}
+        </>
+      )}
+      <p className="small-text muted">Quantidades e horários da alimentação são orientação do pediatra: o app só mostra o que foi anotado.</p>
+    </Card>
+  );
+}
+
+function VaccinesSection({ data, day }: { data: ReportData; day: LocalDate }) {
+  const c = vaccineCoverage(data.vaccines, day);
+  return (
+    <Card>
+      <h2>Vacinas</h2>
+      {c.total === 0 ? (
+        <EmptyHint>Nenhuma vacina cadastrada. Em Saúde, adicione o calendário sugerido ou cadastre uma por uma.</EmptyHint>
+      ) : (
+        <>
+          <p>
+            <strong>
+              {c.applied} de {c.total}
+            </strong>{' '}
+            vacinas já aplicadas
+          </p>
+          <Meter value={c.applied} max={c.total} label={`${c.applied} de ${c.total} vacinas aplicadas`} />
+          <p className="small-text muted">
+            {c.overdue} atrasada(s) · {c.pending} pendente(s) · {c.planned} prevista(s) para depois
+          </p>
+          {c.overdue > 0 && <p>Há vacina atrasada. Confira a caderneta e converse com o pediatra ou a unidade de saúde.</p>}
+        </>
+      )}
+      <p className="small-text muted">{'Sugestão baseada no calendário nacional. A caderneta e o pediatra são a referência oficial.'}</p>
+    </Card>
+  );
+}
+
+function BabyHealthExtras({ events }: { events: ReportData['healthEvents'] }) {
+  const withTemp = events.filter((e) => e.temperatureCelsius != null);
+  const hottest = withTemp.sort((a, b) => b.temperatureCelsius! - a.temperatureCelsius!)[0];
+  const sought = events.filter((e) => e.soughtCare).length;
+  return (
+    <p className="small-text">
+      {hottest ? <>Maior temperatura registrada: <strong>{Formats.temperature(hottest.temperatureCelsius!)}</strong> em {Formats.date(dateOf(hottest.dateTime))}. </> : null}
+      Procurou atendimento em {sought} registro(s).
+    </p>
   );
 }

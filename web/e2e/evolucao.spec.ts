@@ -85,3 +85,91 @@ test('evolução do bebê: seções comuns aparecem e o perfil escolhido muda os
   await expect(page.getByRole('heading', { name: 'Seus registros por semana' })).toBeVisible();
   await expectAccessible(page, 'evolucao-bebe');
 });
+
+async function babyWithSex(page: Page, name: string, daysOld: number, sex: 'Feminino' | 'Masculino' | null) {
+  await page.goto('/#/form/BABY');
+  await page.getByLabel(/^Nome ou apelido/).fill(name);
+  await page.getByLabel(/^Data de nascimento/).fill(dayOffset(-daysOld));
+  if (sex) await page.getByRole('button', { name: sex, exact: true }).click();
+  await page.getByLabel('Adicionar calendário de vacinas sugerido').check();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText(`${name} tem`)).toBeVisible();
+}
+
+test('evolução do bebê: curva da OMS com percentil, alimentação, vacinas e extras de saúde', async ({ page }) => {
+  await freshStart(page);
+  await babyWithSex(page, 'Bebê Curva', 70, 'Masculino');
+  await weight(page, 70, '3,4');
+  await weight(page, 40, '4,6');
+  await weight(page, 7, '5,9');
+  // Alimentação: duas mamadas e uma fórmula hoje, uma fruta ontem.
+  for (const [preset, extra] of [['BREAST_MILK', '15'], ['BREAST_MILK', '10'], ['FORMULA', '90']] as const) {
+    await page.goto(`/#/form/FEEDING?preset=${preset}`);
+    if (preset === 'FORMULA') await page.getByLabel(/^Quantidade em ml/).fill(extra);
+    else await page.getByLabel(/^Duração em minutos/).fill(extra);
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByText('Alimentação salva.')).toBeVisible();
+  }
+  await page.goto('/#/form/FEEDING?preset=FRUIT');
+  await page.getByLabel(/^Qual fruta/).fill('Banana');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Alimentação salva.')).toBeVisible();
+  // Sintoma com febre e atendimento.
+  await page.goto('/#/form/HEALTH_EVENT');
+  await page.getByRole('button', { name: 'Febre', exact: true }).click();
+  await page.getByLabel('Temperatura (opcional)').fill('38,2');
+  await page.getByLabel('Procurou atendimento').check();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('button', { name: /Entendi|Concluir|Fechar|Ok/i }).first().click().catch(() => undefined);
+
+  await page.goto('/#/relatorio');
+  await expect(page.getByRole('heading', { name: 'Crescimento' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Curva de peso do bebê com 3 medida\(s\), de 3,40 a 5,90 kg, sobre as faixas de referência da OMS/ })).toBeVisible();
+  await expect(page.getByText(/Na referência da OMS, fica perto do percentil \d+/)).toBeVisible();
+  await expect(page.getByText(/o peso variou \+\d+ g por semana/)).toBeVisible();
+  await expect(page.getByText('Faixa clara: percentis 3 a 97')).toBeVisible();
+  await expect(page.getByText(/Referência educativa dos padrões de crescimento da OMS/)).toBeVisible();
+
+  // Muda para altura: sem medidas, a tela orienta.
+  await page.getByRole('button', { name: 'Altura', exact: true }).click();
+  await expect(page.getByText(/Nenhuma medida de altura registrada/)).toBeVisible();
+  await page.getByRole('button', { name: 'Peso', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Alimentação' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Número de mamadas por dia no período.' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Quantidade de fórmula em ml por dia no período.' })).toBeVisible();
+  await expect(page.getByText(/Média nos dias com registro: 2,0 mamada\(s\) por dia \(25 min no total\)/)).toBeVisible();
+  await expect(page.getByText('Banana', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vacinas' })).toBeVisible();
+  await expect(page.getByText(/vacinas já aplicadas/)).toBeVisible();
+  await expect(page.getByText(/Maior temperatura registrada: 38,2 °C/)).toBeVisible();
+  await expect(page.getByText('Procurou atendimento em 1 registro(s).')).toBeVisible();
+  await expectAccessible(page, 'evolucao-bebe-completa');
+});
+
+test('sem o sexo do bebê a tela pede a informação; prematuro vê o aviso de idade corrigida', async ({ page }) => {
+  await freshStart(page);
+  await babyWithSex(page, 'Bebê Sem Sexo', 30, null);
+  await page.goto('/#/relatorio');
+  await expect(page.getByText(/curvas de referência da OMS são diferentes para meninos e meninas/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Informar o sexo do bebê' })).toBeVisible();
+  await expectAccessible(page, 'evolucao-sem-sexo');
+
+  // Gestação de 36 semanas e nascimento hoje: o bebê é prematuro.
+  await page.goto('/#/gestacao/editar');
+  await page.getByRole('button', { name: 'Data provável do parto', exact: true }).click();
+  await page.getByLabel(/^Data provável do parto/).fill(dayOffset(28));
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.goto('/#/gestacao/nasceu');
+  await page.getByLabel(/^Nome ou apelido do bebê/).fill('Bebê Prematuro');
+  await page.getByRole('button', { name: 'Cadastrar e começar' }).click();
+  await expect(page.getByText('Bebê Prematuro nasceu hoje')).toBeVisible();
+  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('link', { name: 'Editar dados de Bebê Prematuro' }).click();
+  await page.getByRole('button', { name: 'Feminino', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await weight(page, 0, '2,6');
+  await page.goto('/#/relatorio');
+  await expect(page.getByText('Como o bebê nasceu com menos de 37 semanas (36), a curva usa a idade corrigida.')).toBeVisible();
+  await expect(page.getByText(/Eixo horizontal: idade em meses \(idade corrigida\)/)).toBeVisible();
+});

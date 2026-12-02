@@ -207,6 +207,33 @@ export function averageOfActiveDays(days: FeedingDay[], pick: (d: FeedingDay) =>
   return active.reduce((sum, d) => sum + pick(d), 0) / active.length;
 }
 
+export interface FoodIntroduced {
+  food: string;
+  first: LocalDate;
+  times: number;
+}
+
+/** Alimentos já oferecidos, com a data da primeira vez; o mais recente primeiro. */
+export function foodsIntroduced(feedings: Feeding[]): FoodIntroduced[] {
+  const groups = new Map<string, FoodIntroduced>();
+  for (const f of feedings) {
+    const food = f.food?.trim();
+    if (!food) continue;
+    const key = food.toLowerCase();
+    const day = dateOf(f.dateTime);
+    const g = groups.get(key);
+    if (!g) groups.set(key, { food, first: day, times: 1 });
+    else {
+      g.times++;
+      if (day < g.first) {
+        g.first = day;
+        g.food = food;
+      }
+    }
+  }
+  return [...groups.values()].sort((a, b) => (a.first < b.first ? 1 : a.first > b.first ? -1 : a.food.localeCompare(b.food)));
+}
+
 export interface VaccineCoverage {
   applied: number;
   overdue: number;

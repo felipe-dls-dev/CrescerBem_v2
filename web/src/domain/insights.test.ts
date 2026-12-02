@@ -3,6 +3,7 @@ import { PRETERM_BELOW_WEEKS, bandsFor, curveAgeMonths, growthChart, lmsAt, curv
 import {
   adherenceByMedication,
   averageOfActiveDays,
+  foodsIntroduced,
   countPerWeek,
   feedingDaily,
   medicationAdherence,
@@ -210,6 +211,14 @@ describe('bebê', () => {
     ]);
     expect(averageOfActiveDays(days, (d) => d.breastfeedings)).toBe(1); // (2 + 0) / 2 dias com registro
     expect(averageOfActiveDays(days.slice(1, 2), (d) => d.breastfeedings)).toBeNull();
+  });
+
+  it('alimentos introduzidos: primeira data, quantas vezes, mais recente primeiro', () => {
+    const f = (dateTime: string, food?: string): Feeding => ({ babyId: 1, dateTime, type: 'FRUIT', food, firstTime: false });
+    expect(foodsIntroduced([f('2026-12-05T10:00', 'Banana'), f('2026-12-01T10:00', 'banana'), f('2026-12-03T10:00', 'Maçã'), f('2026-12-04T10:00'), f('2026-12-04T11:00', '  ')])).toEqual([
+      { food: 'Maçã', first: '2026-12-03', times: 1 },
+      { food: 'banana', first: '2026-12-01', times: 2 },
+    ]);
   });
 
   it('cobertura de vacinas ignora as que não se aplicam', () => {
