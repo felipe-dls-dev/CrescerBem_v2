@@ -618,8 +618,25 @@ dialog.tour::backdrop { background: transparent; }
 
 /* ---------- Seletor de perfil (mãe e bebês) ---------- */
 
-/* Na mesma linha do logo e dos ícones, centralizado no espaço entre o logo e o botão de tema. */
-.profile-wrap { flex: 1; min-width: 0; display: flex; justify-content: center; }
+/* Os ícones ficam juntos à direita. */
+.topbar-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+/* Com mais de um perfil, a pílula fica no centro da tela inteira (telas a partir de 600 px). As duas colunas
+   laterais dividem o espaço por igual (logo à esquerda, ícones à direita). No celular não cabe centralizar na
+   tela, porque os três ícones ocupam um lado inteiro: lá a pílula fica no centro do espaço entre o logo e os ícones. */
+.profile-wrap { flex: 1; }
+@media (min-width: 600px) {
+  .topbar.has-profiles {
+    display: grid;
+    grid-template-columns: minmax(auto, 1fr) minmax(0, auto) minmax(auto, 1fr);
+    align-items: center;
+    padding: 8px 12px;
+  }
+  .topbar.has-profiles .brand { justify-self: start; }
+  .topbar.has-profiles .topbar-actions { justify-self: end; margin-left: 0; }
+  .profile-wrap { flex: none; }
+}
+.profile-wrap { min-width: 0; display: flex; justify-content: center; }
 .profile-switch {
   position: relative;
   display: inline-flex;

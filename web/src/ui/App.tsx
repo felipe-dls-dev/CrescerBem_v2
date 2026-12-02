@@ -139,7 +139,7 @@ export function App() {
       </a>
       <div className="app">
         {isTab && (
-          <header className="topbar">
+          <header className={`topbar${owners.length > 1 ? ' has-profiles' : ''}`}>
             <span className="brand">
               <Logo />
               <span className="sr-only">Crescer Bem</span>
@@ -164,6 +164,7 @@ export function App() {
             ) : (
               <span style={{ flex: 1, fontWeight: 700, fontSize: '1.0625rem', overflowWrap: 'anywhere' }}>{baby ? baby.name : 'Crescer Bem'}</span>
             )}
+            <div className="topbar-actions">
             <button
               type="button"
               className="icon-btn"
@@ -179,6 +180,7 @@ export function App() {
             <Link className="icon-btn" to="ajustes" ariaLabel="Ajustes" tour="ajustes">
               <Icon name="settings" />
             </Link>
+            </div>
           </header>
         )}
 
