@@ -44,6 +44,9 @@ Decisão do responsável pelo produto (01/12/2026): **toda atualização da apli
 2. Faça o commit só dos arquivos da alteração, com uma mensagem que diga o que mudou.
 3. Envie para `origin main` (`git push origin main`). Nunca envie para o remoto `v1`: ele aponta para a versão 1, que está congelada.
 4. Se a alteração tocar `web/`, acompanhe o fluxo "Publicar versão web" no GitHub Actions, que testa e publica no GitHub Pages. Se ele falhar, corrija antes de passar para outra tarefa.
+   - Confira o resultado de **cada** push (o run e o job `publicar`), não só do último: em 02/12/2026 seis pushes seguidos ficaram sem publicar porque o e2e falhava só no servidor.
+   - O CI roda em Linux, com uma fonte padrão mais larga que a do Windows. Teste e2e que mede largura ou corte de texto deve fixar a fonte (veja `web/e2e/navegacao.spec.ts`).
+   - Sem `gh` instalado, use a API pública: `https://api.github.com/repos/felipe-dls-dev/CrescerBem_v2/actions/runs` e, para o erro do Playwright, `.../check-runs/<id do job>/annotations`.
 5. Não envie alteração com teste falhando, nem arquivos com segredos (chave secreta do cliente OAuth, keystores, `local.properties`, `keystore.properties`).
 
 ## Padrão de handoff
