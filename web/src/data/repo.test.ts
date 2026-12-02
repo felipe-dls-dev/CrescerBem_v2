@@ -332,6 +332,17 @@ describe('mãe e gestação', () => {
     expect(await db.pregnancies.count()).toBe(0);
     expect(await db.babies.count()).toBe(0);
   });
+
+  it('acha a gestação de onde o bebê nasceu (gêmeos incluídos) e não inventa para os outros', async () => {
+    const luna = await repos.babies.save(baby({ name: 'Luna' }));
+    const sol = await repos.babies.save(baby({ name: 'Sol' }));
+    const outra = await repos.babies.save(baby({ name: 'Outra' }));
+    expect(await repos.pregnancies.forBaby(luna)).toBeUndefined();
+    const id = await repos.pregnancies.save({ ...pregnancy(), status: 'BORN', babiesCount: 2, babyIds: [luna, sol], endedAt: '2026-09-01' });
+    expect((await repos.pregnancies.forBaby(luna))?.id).toBe(id);
+    expect((await repos.pregnancies.forBaby(sol))?.id).toBe(id);
+    expect(await repos.pregnancies.forBaby(outra)).toBeUndefined();
+  });
 });
 
 describe('registros da mãe', () => {
