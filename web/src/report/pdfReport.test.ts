@@ -63,6 +63,38 @@ describe('PDF do relatório', () => {
   it('caracteres fora do alfabeto latino viram texto seguro', () => {
     expect(toPdfText('Olá, açaí ª º ° · ok')).toBe('Olá, açaí ª º ° · ok');
     expect(toPdfText('Bebê 😀 “aspas” – traço…')).toBe('Bebê ? "aspas" - traço...');
+    expect(toPdfText('variou −120 g')).toBe('variou -120 g');
+  });
+
+  it('desenha os gráficos de crescimento (bebê) e o peso da gestação (mãe)', async () => {
+    const girl = { ...baby, sex: 'FEMALE' as const };
+    const history = [
+      { id: 1, babyId: 1, date: '2026-09-01', type: 'WEIGHT' as const, value: 3.2 },
+      { id: 2, babyId: 1, date: '2026-10-15', type: 'WEIGHT' as const, value: 4.9 },
+      { id: 3, babyId: 1, date: '2026-11-20', type: 'WEIGHT' as const, value: 5.8 },
+      { id: 4, babyId: 1, date: '2026-11-20', type: 'HEIGHT' as const, value: 58 },
+    ];
+    const plain = emptyReportData();
+    const withCharts = { ...emptyReportData(), growthHistory: history };
+    const only = { ...request, baby: girl, types: ['GROWTH' as const] };
+    const a = await renderReportPdf(buildReport(only, plain, '2026-12-01T10:00'));
+    const b = await renderReportPdf(buildReport(only, withCharts, '2026-12-01T10:00'));
+    expect(b.pdf.output('arraybuffer').byteLength).toBeGreaterThan(a.pdf.output('arraybuffer').byteLength + 1500);
+    expect(b.pageCount).toBeLessThanOrEqual(2);
+
+    const mother = { id: -1, name: 'Ana', birthDate: '2000-01-01', colorIndex: 5, isMother: true };
+    const weights = [62, 64, 66.5].map((value, i) => ({ id: i + 1, babyId: -1, date: ['2026-09-01', '2026-10-15', '2026-11-20'][i], type: 'WEIGHT' as const, value }));
+    const m = await renderReportPdf(buildReport({ ...only, baby: mother }, { ...emptyReportData(), growthHistory: weights, dueDate: '2027-03-01' }, '2026-12-01T10:00'));
+    expect(new TextDecoder().decode(new Uint8Array(m.pdf.output('arraybuffer')).slice(0, 5))).toBe('%PDF-');
+  });
+
+  it('gráfico não fica cortado entre páginas', async () => {
+    const history = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, babyId: 1, date: '2026-09-01', type: 'WEIGHT' as const, value: 3 + i / 20 }));
+    const data = { ...bigData(), growthHistory: history };
+    const doc = buildReport({ ...request, baby: { ...baby, sex: 'MALE' as const }, types: ['GROWTH' as const] }, data, '2026-12-01T10:00');
+    const { pageCount, pdf } = await renderReportPdf(doc);
+    expect(pageCount).toBeGreaterThan(2);
+    expect(pdf.getNumberOfPages()).toBe(pageCount);
   });
 
   it('nome do arquivo sem acentos nem espaços', () => {

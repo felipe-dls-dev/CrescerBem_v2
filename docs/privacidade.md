@@ -132,3 +132,5 @@ Exigidas pelo Google para publicar o app OAuth (tarefa 51). São HTML estático,
 ## 13. Relatórios de evolução
 
 Gráficos calculados no aparelho a partir dos registros que já existem (tarefa 52). Nada novo é coletado nem enviado. As faixas de referência de crescimento são os padrões públicos da OMS, embutidos no app (`web/src/domain/whoStandards.ts`, fonte e data no cabeçalho do arquivo). Os textos só descrevem os números registrados e orientam conversar com a equipe de saúde; nunca diagnosticam.
+
+O PDF (aba PDF) também leva esses gráficos (tarefa 53): curvas de crescimento do bebê e peso da mãe na gestação, desenhados no próprio aparelho, sem enviar nada. Por serem curvas, usam **todas as medidas do perfil desde o nascimento**, não só as do período escolhido; a tela avisa isso ao lado de "Crescimento" e o PDF repete no texto que acompanha o gráfico. Sem o sexo do bebê o PDF não desenha a curva (ela é diferente para meninos e meninas) e avisa em texto.

@@ -488,6 +488,7 @@ describe('Relatório', () => {
       for (const block of section.blocks) {
         if (block.kind === 'paragraph') out.push(block.text);
         else if (block.kind === 'table') [block.headers, ...block.rows].forEach((r) => out.push(r.join(' | ')));
+        else if (block.kind === 'chart') out.push(block.title, ...block.legend);
         else out.push(block.heading, ...block.lines);
       }
     }

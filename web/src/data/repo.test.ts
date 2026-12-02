@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CrescerBemDB } from './db';
 import { createRepos } from './repo';
 import { Prefs } from './prefs';
-import type { Baby, MedicationDose } from '../domain/types';
+import { MOTHER_OWNER, type Baby, type MedicationDose } from '../domain/types';
 
 // localStorage simples em memória (no Node não existe).
 const store = new Map<string, string>();
@@ -232,6 +232,24 @@ describe('linha do tempo e relatório', () => {
 
     const withPhotos = await repos.timeline.loadReportData(a, '2026-11-01', '2026-11-30', true);
     expect(Object.keys(withPhotos.photos)).toEqual([`MOMENT:${momentA}`]);
+  });
+
+  it('dados do relatório trazem todas as medidas do perfil (para os gráficos) e a data do parto da mãe', async () => {
+    const a = await repos.babies.save(baby({ name: 'A' }));
+    const b = await repos.babies.save(baby({ name: 'B' }));
+    await repos.records.saveGrowth({ babyId: a, date: '2026-08-01', type: 'WEIGHT', value: 3.3 });
+    await repos.records.saveGrowth({ babyId: a, date: '2026-11-10', type: 'WEIGHT', value: 5.9 });
+    await repos.records.saveGrowth({ babyId: b, date: '2026-11-10', type: 'WEIGHT', value: 9.9 });
+    const data = await repos.timeline.loadReportData(a, '2026-11-01', '2026-11-30', false);
+    expect(data.measurements.map((m) => m.value)).toEqual([5.9]);
+    expect(data.growthHistory?.map((m) => m.value).sort()).toEqual([3.3, 5.9]);
+    expect(data.dueDate).toBeNull();
+
+    await repos.pregnancies.save({ status: 'ACTIVE', babiesCount: 1, method: 'DUE_DATE', dueDate: '2027-03-01' });
+    await repos.records.saveGrowth({ babyId: MOTHER_OWNER, date: '2026-10-01', type: 'WEIGHT', value: 64 });
+    const mother = await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false);
+    expect(mother.dueDate).toBe('2027-03-01');
+    expect(mother.growthHistory?.map((m) => m.value)).toEqual([64]);
   });
 });
 

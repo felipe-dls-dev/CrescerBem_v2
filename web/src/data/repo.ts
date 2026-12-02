@@ -440,10 +440,15 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       };
     },
 
-    /** Carrega os registros do período para o relatório (as fotos só se pedidas). */
+    /**
+     * Carrega os registros do período para o relatório (as fotos só se pedidas).
+     * Traz também todas as medidas do perfil, para os gráficos de crescimento, e a data provável do parto da mãe.
+     */
     async loadReportData(babyId: number, start: LocalDate, end: LocalDate, includePhotos: boolean): Promise<ReportData> {
       const data = await timeline.loadData(babyId, start, end);
-      return { ...data, photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
+      const growthHistory = await db.growth.where('babyId').equals(babyId).toArray();
+      const dueDate = babyId === MOTHER_OWNER ? ((await pregnancies.latest())?.dueDate ?? null) : null;
+      return { ...data, growthHistory, dueDate, photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
     },
   };
 

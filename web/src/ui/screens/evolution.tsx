@@ -7,7 +7,7 @@ import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
 import { dateOf, daysBetween, minusDays, now, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
-import { growthChart, positionBand, type PositionBand } from '../../domain/growthCurves';
+import { POSITION_TEXT, ageAxis, growthChart, positionBand } from '../../domain/growthCurves';
 import {
   PRENATAL_TARGET,
   adherenceByMedication,
@@ -47,7 +47,7 @@ interface Loaded {
 }
 
 const fmt = (n: number, d = 1) => Formats.decimal(n, d);
-const signed = (n: number, d = 1) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n), d)}`;
+const signed = (n: number, d = 1) => Formats.signed(n, d);
 
 export function EvolutionTab({ owner }: { owner: Baby }) {
   const [period, setPeriod] = useState<Period>(30);
@@ -130,7 +130,7 @@ function WeightSection({ data, pregnancy }: { data: ReportData; pregnancy?: Preg
           <SeriesChart
             description={`Gráfico de linha do seu peso, com ${points.length} medidas, de ${fmt(points[0].y)} kg a ${fmt(points[points.length - 1].y)} kg.`}
             points={points}
-            xDomain={pregnancy ? [0, 42] : [0, maxX]}
+            xDomain={pregnancy ? [0, Math.max(42, maxX)] : [0, maxX]}
             xTicks={pregnancy ? [0, 10, 20, 30, 40] : [...new Set([0, Math.round(maxX / 2), maxX])]}
             xFormat={(x) => String(x)}
             yFormat={(y) => fmt(y, 0)}
@@ -288,14 +288,6 @@ function BabySections({ baby, data, start, day, period }: { baby: Baby; data: Re
   );
 }
 
-const POSITION_TEXT: Record<PositionBand, string> = {
-  BELOW: 'Fica abaixo da faixa mais comum (menor que o percentil 3). Vale conversar com o pediatra.',
-  LOW: 'Fica na parte de baixo da faixa de referência.',
-  MIDDLE: 'Fica na parte central da faixa de referência.',
-  HIGH: 'Fica na parte de cima da faixa de referência.',
-  ABOVE: 'Fica acima da faixa mais comum (maior que o percentil 97). Vale conversar com o pediatra.',
-};
-
 function GrowthSection({ baby, data }: { baby: Baby; data: ReportData }) {
   const [type, setType] = useState<MeasurementType>('WEIGHT');
   const decimals = type === 'WEIGHT' ? 2 : 1;
@@ -320,9 +312,7 @@ function GrowthSection({ baby, data }: { baby: Baby; data: ReportData }) {
   const points = chart.points;
   const last = points[points.length - 1];
   const maxX = Math.max(0, ...points.map((p) => p.x));
-  const domainMax = Math.min(24, Math.max(6, Math.ceil(maxX) + 2));
-  const step = domainMax <= 6 ? 1 : domainMax <= 12 ? 2 : 4;
-  const xTicks = Array.from({ length: Math.floor(domainMax / step) + 1 }, (_, i) => i * step);
+  const { max: domainMax, ticks: xTicks } = ageAxis(maxX);
   const gain = type === 'WEIGHT' ? weeklyGainGrams(points.map((p) => ({ date: p.date, value: p.y }))) : null;
 
   return (

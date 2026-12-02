@@ -159,7 +159,7 @@ function PdfReport({ selected }: { selected: Baby }) {
           <CheckField
             key={type}
             label={recordTypePluralLabel[type]}
-            hint={counts ? `${countFor(counts, type)} registro(s)` : undefined}
+            hint={counts ? `${countFor(counts, type)} registro(s)${type === 'GROWTH' ? '. O PDF inclui os gráficos de crescimento com todas as medidas, não só as do período.' : ''}` : undefined}
             checked={types.includes(type)}
             onChange={(on) => {
               toggle(type, on);

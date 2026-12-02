@@ -95,6 +95,22 @@ export function positionBand(percentile: number): PositionBand {
   return 'ABOVE';
 }
 
+/** Texto neutro sobre a posição da medida na referência. Orienta conversar com o pediatra; não diagnostica. */
+export const POSITION_TEXT: Record<PositionBand, string> = {
+  BELOW: 'Fica abaixo da faixa mais comum (menor que o percentil 3). Vale conversar com o pediatra.',
+  LOW: 'Fica na parte de baixo da faixa de referência.',
+  MIDDLE: 'Fica na parte central da faixa de referência.',
+  HIGH: 'Fica na parte de cima da faixa de referência.',
+  ABOVE: 'Fica acima da faixa mais comum (maior que o percentil 97). Vale conversar com o pediatra.',
+};
+
+/** Eixo da idade (meses): vai até 2 meses depois da última medida (mínimo 6, máximo 24). */
+export function ageAxis(maxMonths: number): { max: number; ticks: number[] } {
+  const max = Math.min(MAX_CURVE_MONTHS, Math.max(6, Math.ceil(maxMonths) + 2));
+  const step = max <= 6 ? 1 : max <= 12 ? 2 : 4;
+  return { max, ticks: Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step) };
+}
+
 export interface GrowthChart {
   bands: CurveBand[];
   points: GrowthPoint[];

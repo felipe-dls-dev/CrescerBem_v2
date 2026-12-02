@@ -15,6 +15,7 @@ import {
   recordTypePluralLabel,
   yesNo,
 } from './labels';
+import { babyGrowthParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
 import { Texts } from './texts';
 import { medicationReferenceTime, medicationStatusText, symptomsText } from './timeline';
 import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from './vaccineRules';
@@ -60,6 +61,10 @@ export interface ReportData {
   medications: MedicationDose[];
   /** Identificadores das fotos de cada registro (chave de recordKey). */
   photos: Record<string, number[]>;
+  /** Todas as medidas do perfil, de qualquer data: os gráficos de crescimento mostram a história inteira. */
+  growthHistory?: GrowthMeasurement[];
+  /** Data provável do parto da gestação atual (só no relatório da mãe). */
+  dueDate?: LocalDate | null;
 }
 
 export const emptyReportData = (): ReportData => ({
@@ -82,7 +87,8 @@ export type ReportBlock =
       /** Peso relativo da largura de cada coluna. */
       weights: number[];
     }
-  | { kind: 'entry'; heading: string; lines: string[]; photos: number[] };
+  | { kind: 'entry'; heading: string; lines: string[]; photos: number[] }
+  | ChartBlock;
 
 export interface ReportSection {
   title: string;
@@ -215,7 +221,7 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
   for (const type of selected) {
     switch (type) {
       case 'GROWTH':
-        sections.push(growthSection(filtered, request.includePhotos));
+        sections.push(growthSection(filtered, request.includePhotos, request.baby, data));
         break;
       case 'VACCINE':
         sections.push(vaccineSection(filtered, request.end, request.includePhotos));
@@ -300,9 +306,19 @@ function medicationSection(data: ReportData, generatedAt: LocalDateTime): Report
   };
 }
 
-function growthSection(data: ReportData, includePhotos: boolean): ReportSection {
+/** Gráficos da seção de medidas: mãe (peso na gestação) ou bebê (curvas da OMS). Usam a história toda. */
+function growthCharts(baby: Baby, source: ReportData): ReportBlock[] {
+  const history = (source.growthHistory ?? []).filter((m) => m.babyId === baby.id);
+  return baby.isMother ? pregnancyWeightParts(history, source.dueDate) : babyGrowthParts(baby, history);
+}
+
+function growthSection(data: ReportData, includePhotos: boolean, baby: Baby, source: ReportData): ReportSection {
   const items = data.measurements;
-  if (items.length === 0) return emptySection('GROWTH');
+  const charts = growthCharts(baby, source);
+  if (items.length === 0) {
+    if (charts.length === 0) return emptySection('GROWTH');
+    return { title: recordTypePluralLabel.GROWTH, blocks: [{ kind: 'paragraph', text: Texts.EMPTY_PERIOD }, ...charts] };
+  }
   const blocks: ReportBlock[] = [
     {
       kind: 'table',
@@ -328,6 +344,7 @@ function growthSection(data: ReportData, includePhotos: boolean): ReportSection 
         `${Formats.measurement(type, last.value)} em ${Formats.date(last.date)}.`,
     });
   }
+  blocks.push(...charts);
   blocks.push(
     ...photoEntries(
       data,

@@ -72,6 +72,12 @@ export const Formats = {
     return value.slice(0, 10);
   },
 
+  /** Com sinal explícito (+ ou −) para variações; zero fica sem sinal. */
+  signed(value: number, decimals: number): string {
+    const text = Formats.decimal(Math.abs(value), decimals);
+    return `${value > 0 ? '+' : value < 0 ? '−' : ''}${text}`;
+  },
+
   decimal(value: number, decimals: number): string {
     return value.toFixed(Math.max(0, decimals)).replace('.', ',');
   },

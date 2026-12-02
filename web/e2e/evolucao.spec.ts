@@ -147,6 +147,33 @@ test('evolução do bebê: curva da OMS com percentil, alimentação, vacinas e 
   await expectAccessible(page, 'evolucao-bebe-completa');
 });
 
+async function pdfBytes(page: Page): Promise<Buffer> {
+  await page.getByRole('button', { name: 'Gerar PDF' }).click();
+  await expect(page.getByText('Relatório pronto')).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar' }).click()]);
+  const fs = await import('node:fs/promises');
+  return fs.readFile((await download.path())!);
+}
+
+test('PDF leva o gráfico de crescimento com as medidas de sempre, não só as do período', async ({ page }) => {
+  await freshStart(page);
+  await babyWithSex(page, 'Bebê PDF', 70, 'Feminino');
+  await weight(page, 70, '3,3');
+  await weight(page, 40, '4,5');
+  await weight(page, 3, '5,8');
+  await page.goto('/#/relatorio?aba=pdf');
+  await page.getByRole('button', { name: 'Últimos 7 dias' }).click();
+  await expect(page.getByText(/O PDF inclui os gráficos de crescimento com todas as medidas, não só as do período/)).toBeVisible();
+
+  const withChart = await pdfBytes(page);
+  expect(withChart.subarray(0, 5).toString()).toBe('%PDF-');
+
+  // Sem "Crescimento" marcado, o PDF fica sem tabela e sem gráfico: bem menor.
+  await page.getByRole('checkbox', { name: /^Crescimento/ }).uncheck();
+  const without = await pdfBytes(page);
+  expect(withChart.length).toBeGreaterThan(without.length + 1500);
+});
+
 test('sem o sexo do bebê a tela pede a informação; prematuro vê o aviso de idade corrigida', async ({ page }) => {
   await freshStart(page);
   await babyWithSex(page, 'Bebê Sem Sexo', 30, null);
