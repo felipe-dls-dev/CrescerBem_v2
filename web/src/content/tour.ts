@@ -25,7 +25,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: 'hoje',
     target: 'resumo',
     title: 'Hoje',
-    text: 'A idade do bebê e as últimas medidas. Toque no peso ou na altura para registrar uma nova. Mais abaixo ficam os próximos compromissos e os registros do dia.',
+    text: 'A idade do bebê e as últimas medidas. Toque no peso ou na altura para registrar medidas novas. Mais abaixo ficam os próximos compromissos e os registros do dia.',
   },
   {
     id: 'registrar',
@@ -49,6 +49,20 @@ export const TOUR_STEPS: TourStep[] = [
     text: 'Os dados do bebê, os gráficos de peso, altura e perímetro cefálico e os momentos especiais com fotos.',
   },
   {
+    id: 'medidas',
+    route: 'bebe',
+    target: 'medidas',
+    title: 'Medidas de uma vez',
+    text: 'Peso, altura e perímetro cefálico no mesmo formulário: preencha só o que mediu e salve uma vez, com a mesma data.',
+  },
+  {
+    id: 'marcos',
+    route: 'bebe',
+    target: 'marcos',
+    title: 'Marcos do desenvolvimento',
+    text: 'Marque o que o bebê já faz, por faixa de idade, com base na Caderneta da Criança. Serve para conversar com o pediatra e não é um diagnóstico.',
+  },
+  {
     id: 'saude',
     route: 'saude',
     target: 'tab-saude',
@@ -67,7 +81,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: 'relatorio',
     target: 'tab-relatorio',
     title: 'Relatórios',
-    text: 'Gráficos da evolução do bebê e da mãe, a jornada da gestação ao primeiro ano e o PDF para levar ao pediatra. O PDF só sai do aparelho se você compartilhar.',
+    text: 'Gráficos da evolução, a jornada da gestação ao primeiro ano e o PDF para levar ao pediatra. Você pode compartilhar a jornada (link só de leitura) ou o PDF. Nada sai do aparelho se você não escolher.',
   },
   {
     id: 'ajustes',
@@ -87,11 +101,11 @@ export const TOUR_STEPS: TourStep[] = [
 ];
 
 export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report' | 'baby'; title: string; text: string }[] = [
-  { icon: 'baby', title: 'Gestação', text: 'Semanas, data provável do parto e, quando o bebê nascer, o cadastro dele já pronto.' },
+  { icon: 'baby', title: 'Gestação', text: 'Semanas, data provável do parto, contador de contrações, lista da maternidade e, quando o bebê nascer, o cadastro dele já pronto.' },
   { icon: 'today', title: 'O dia a dia em poucos toques', text: 'Mamadas, sintomas, remédios e momentos especiais, com fotos.' },
   { icon: 'vaccine', title: 'Vacinas e consultas', text: 'Calendário de vacinas sugerido e, se você quiser, lembretes no Google Agenda.' },
-  { icon: 'scale', title: 'Crescimento', text: 'Peso, altura e perímetro cefálico, com gráficos.' },
-  { icon: 'report', title: 'Evolução e relatórios', text: 'Gráficos da evolução, a jornada em ordem (gestação, nascimento e primeiro ano) e um PDF do período, pronto para levar à consulta.' },
+  { icon: 'scale', title: 'Crescimento', text: 'Peso, altura e perímetro cefálico registrados de uma vez, com gráficos, e os marcos do desenvolvimento.' },
+  { icon: 'report', title: 'Evolução e relatórios', text: 'Gráficos da evolução, a jornada em ordem (gestação, nascimento e primeiro ano) e um PDF do período, pronto para levar à consulta. Se quiser, compartilhe a jornada com a família.' },
 ];
 
 export const WELCOME_STEPS: string[] = [

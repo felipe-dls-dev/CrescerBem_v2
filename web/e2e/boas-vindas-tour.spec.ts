@@ -28,7 +28,7 @@ test('boas-vindas, cadastro do primeiro bebê e tour guiado por todas as telas',
   // O tour começa sozinho, com o foco no botão principal.
   await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
   await expect(tourButton(page, 'Próximo')).toBeFocused();
-  await expect(page.getByText('Passo 1 de 10')).toBeVisible();
+  await expect(page.getByText('Passo 1 de 12')).toBeVisible();
   await expectAccessible(page, 'tour-inicio');
 
   const steps: [title: string, screen: RegExp][] = [
@@ -36,6 +36,8 @@ test('boas-vindas, cadastro do primeiro bebê e tour guiado por todas as telas',
     ['Registrar', /#\/hoje$/],
     ['Calendário', /#\/calendario$/],
     ['Bebê', /#\/bebe$/],
+    ['Medidas de uma vez', /#\/bebe$/],
+    ['Marcos do desenvolvimento', /#\/bebe$/],
     ['Saúde', /#\/saude$/],
     ['Alimentação', /#\/alimentacao$/],
     ['Relatórios', /#\/relatorio$/],

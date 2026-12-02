@@ -73,7 +73,7 @@ export function BabyScreen() {
             <Icon name="calendar" size={18} />
             Ver a jornada
           </Link>
-          <Link className="btn tonal small" to="bebe/marcos">
+          <Link className="btn tonal small" to="bebe/marcos" tour="marcos">
             <Icon name="checkCircle" size={18} />
             Marcos do desenvolvimento
           </Link>
@@ -82,7 +82,7 @@ export function BabyScreen() {
 
       <h2>Crescimento</h2>
       <div>
-        <Link className="btn tonal small" to={formPath({ type: 'GROWTH' })}>
+        <Link className="btn tonal small" to={formPath({ type: 'GROWTH' })} tour="medidas">
           <Icon name="add" size={18} />
           Registrar peso, altura e perímetro
         </Link>
