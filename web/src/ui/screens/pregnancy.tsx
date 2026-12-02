@@ -56,12 +56,24 @@ export function PregnancySummary({ pregnancy, mother, withLinks = true }: { preg
   );
 }
 
+/** Atalhos das ferramentas da gestação (contrações e movimentos do bebê). */
+export function ToolsCard() {
+  return (
+    <Card>
+      <h2>Ferramentas</h2>
+      <Row href="#/gestacao/contracoes" headline="Contador de contrações" support="Duração, intervalo e quando procurar a maternidade" actionLabel="Abrir" />
+      <Row href="#/gestacao/movimentos" headline="Movimentos do bebê" support="Conta os movimentos e o tempo desde o último" actionLabel="Abrir" />
+    </Card>
+  );
+}
+
 /** Tela Hoje de quem está grávida e ainda não cadastrou nenhum bebê. */
 export function PregnancyToday({ pregnancy, mother }: { pregnancy: Pregnancy; mother?: Mother }) {
   return (
     <>
       <h1 className="sr-only">Hoje</h1>
       <PregnancySummary pregnancy={pregnancy} mother={mother} />
+      <ToolsCard />
       <Card>
         <h2>Quando o bebê nascer</h2>
         <p>Toque em “O bebê nasceu”. A gestação vira o cadastro {pregnancy.babiesCount === 1 ? 'do bebê' : 'dos bebês'} e você passa a registrar vacinas, consultas, peso, alimentação e tudo mais.</p>
@@ -109,6 +121,7 @@ export function PregnancyScreen() {
     <>
       {header}
       <PregnancySummary pregnancy={pregnancy} mother={mother} withLinks={false} />
+      <ToolsCard />
       <Card>
         <h2>Dados da gestação</h2>
         <Row headline={pregnancy.babyName?.trim() || (count === 1 ? 'Bebê sem nome ainda' : `${count} bebês`)} support={count === 1 ? 'Bebê' : `${count} bebês (gêmeos ou mais)`} />

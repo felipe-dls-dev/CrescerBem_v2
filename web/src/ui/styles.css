@@ -242,6 +242,8 @@ button { cursor: pointer; }
 .btn.danger { background: var(--error); color: var(--bg); }
 .btn.danger-outline { background: transparent; color: var(--error); border-color: var(--error); }
 .btn.block { width: 100%; }
+.btn.xl { width: 100%; min-height: 104px; flex-direction: column; gap: 4px; font-size: 1.25rem; }
+.btn.xl .xl-timer { font-size: 1.75rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .btn.small { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
 .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 
@@ -728,3 +730,10 @@ dialog.tour::backdrop { background: transparent; }
 .journey-item.future .journey-title { font-weight: 400; }
 .journey-title a { display: inline-block; min-height: 32px; padding: 4px 0; color: var(--primary); }
 .journey-item.milestone .journey-title a { color: var(--primary); }
+
+/* ---------- Contadores (contrações e movimentos) ---------- */
+
+.tracker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tracker-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--outline); font-size: 0.9375rem; }
+.tracker-list li:first-child { border-top: 0; }
+

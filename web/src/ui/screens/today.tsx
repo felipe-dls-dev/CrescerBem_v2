@@ -8,7 +8,7 @@ import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccin
 import type { Appointment, FeedingType, LocalDate, MeasurementType, Vaccine } from '../../domain/types';
 import { Card, DisclaimerCard, EmptyHint, Loading, Row, Section, StatTile, StatusPill, TimelineRow, TypeBadge } from '../components';
 import { FirstStepsCard } from '../firstSteps';
-import { PregnancySummary, PregnancyToday, usePregnancy } from './pregnancy';
+import { PregnancySummary, PregnancyToday, ToolsCard, usePregnancy } from './pregnancy';
 import { Welcome } from '../welcome';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
@@ -65,7 +65,12 @@ export function TodayScreen() {
   return (
     <>
       <h1 className="sr-only">Hoje</h1>
-      {gestation.value?.pregnancy && <PregnancySummary pregnancy={gestation.value.pregnancy} mother={gestation.value.mother} />}
+      {gestation.value?.pregnancy && (
+        <>
+          <PregnancySummary pregnancy={gestation.value.pregnancy} mother={gestation.value.mother} />
+          <ToolsCard />
+        </>
+      )}
       <Card tone="primary" tour="resumo">
         <p className="label-text">{Formats.longDate(day)}</p>
         <h2 style={{ fontSize: '1.375rem' }}>{baby.isMother ? 'Seus compromissos e registros' : BabyAge.sentence(baby.name, baby.birthDate, day)}</h2>

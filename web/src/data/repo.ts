@@ -32,6 +32,9 @@ import type {
   Photo,
   Pregnancy,
   RecordType,
+  TrackerItem,
+  TrackerKind,
+  TrackerSession,
   Vaccine,
 } from '../domain/types';
 import { MOTHER_OWNER } from '../domain/types';
@@ -194,6 +197,56 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       Prefs.setActiveBabyId(ids[0]);
       return ids;
     },
+  };
+
+  // --- Contadores (contrações e movimentos do bebê) ---
+
+  const trackers = {
+    /** A contagem em andamento deste tipo (a mais recente, se por algum motivo houver mais de uma). */
+    async active(kind: TrackerKind): Promise<TrackerSession | undefined> {
+      const rows = await db.trackers.where('kind').equals(kind).toArray();
+      return rows.filter((r) => r.endedAt == null).sort((a, b) => b.startedAt - a.startedAt)[0];
+    },
+
+    /** Contagens já encerradas, a mais recente primeiro. */
+    async history(kind: TrackerKind, limit = 20): Promise<TrackerSession[]> {
+      const rows = await db.trackers.where('kind').equals(kind).toArray();
+      return rows
+        .filter((r) => r.endedAt != null)
+        .sort((a, b) => b.startedAt - a.startedAt)
+        .slice(0, limit);
+    },
+
+    /** Devolve a contagem em andamento ou começa uma nova em [at] (milissegundos). */
+    async start(kind: TrackerKind, at: number): Promise<TrackerSession> {
+      const open = await trackers.active(kind);
+      if (open) return open;
+      const session: TrackerSession = { kind, startedAt: at, items: [] };
+      const id = await db.trackers.add(session);
+      return { ...session, id };
+    },
+
+    save: (session: TrackerSession) => save(db.trackers, session),
+
+    /** Troca os itens da contagem (nova contração, fim da contração, novo movimento, desfazer). */
+    async setItems(session: TrackerSession, items: TrackerItem[]): Promise<TrackerSession> {
+      const next = { ...session, items };
+      await db.trackers.put(next);
+      return next;
+    },
+
+    /** Encerra a contagem em [at]. Sem nenhum item, ela não vale a pena guardar e é apagada. */
+    async finish(session: TrackerSession, at: number): Promise<void> {
+      if (session.items.length === 0) {
+        if (session.id !== undefined) await db.trackers.delete(session.id);
+        return;
+      }
+      // Uma contração ainda aberta termina junto com a contagem.
+      const items = session.items.map((i, index) => (index === session.items.length - 1 && i.end == null && session.kind === 'CONTRACTIONS' ? { ...i, end: at } : i));
+      await db.trackers.put({ ...session, items, endedAt: at });
+    },
+
+    delete: (id: number) => db.trackers.delete(id),
   };
 
   // --- Fotos ---
@@ -469,7 +522,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, photos, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, trackers, photos, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

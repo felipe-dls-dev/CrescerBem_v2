@@ -373,3 +373,54 @@ describe('registros da mãe', () => {
     expect(repos.babies.resolveActive([b], -1, null)?.id).toBe(7);
   });
 });
+
+describe('contadores de contrações e de movimentos', () => {
+  const T = 1_700_000_000_000;
+
+  it('começa uma contagem, devolve a mesma enquanto estiver aberta e guarda os itens', async () => {
+    expect(await repos.trackers.active('CONTRACTIONS')).toBeUndefined();
+    const first = await repos.trackers.start('CONTRACTIONS', T);
+    const again = await repos.trackers.start('CONTRACTIONS', T + 5000);
+    expect(again.id).toBe(first.id);
+    expect(again.startedAt).toBe(T);
+    const withItem = await repos.trackers.setItems(first, [{ start: T + 1000 }]);
+    expect((await repos.trackers.active('CONTRACTIONS'))?.items).toEqual([{ start: T + 1000 }]);
+    expect(withItem.id).toBe(first.id);
+    // Cada tipo tem a sua contagem.
+    expect(await repos.trackers.active('MOVEMENTS')).toBeUndefined();
+  });
+
+  it('encerrar guarda no histórico (a mais recente primeiro), termina a contração aberta e some da contagem ativa', async () => {
+    const a = await repos.trackers.start('CONTRACTIONS', T);
+    await repos.trackers.finish(await repos.trackers.setItems(a, [{ start: T + 1000, end: T + 41_000 }, { start: T + 300_000 }]), T + 330_000);
+    const b = await repos.trackers.start('CONTRACTIONS', T + 10_000_000);
+    await repos.trackers.finish(await repos.trackers.setItems(b, [{ start: T + 10_001_000, end: T + 10_050_000 }]), T + 10_100_000);
+    expect(await repos.trackers.active('CONTRACTIONS')).toBeUndefined();
+    const history = await repos.trackers.history('CONTRACTIONS');
+    expect(history.map((h) => h.startedAt)).toEqual([T + 10_000_000, T]);
+    expect(history[1].items[1]).toEqual({ start: T + 300_000, end: T + 330_000 });
+    expect(history[1].endedAt).toBe(T + 330_000);
+  });
+
+  it('movimentos não ganham "fim" ao encerrar; contagem vazia é apagada em vez de guardada', async () => {
+    const m = await repos.trackers.start('MOVEMENTS', T);
+    await repos.trackers.finish(await repos.trackers.setItems(m, [{ start: T + 1000 }, { start: T + 2000 }]), T + 60_000);
+    expect((await repos.trackers.history('MOVEMENTS'))[0].items).toEqual([{ start: T + 1000 }, { start: T + 2000 }]);
+    const empty = await repos.trackers.start('MOVEMENTS', T + 100_000);
+    await repos.trackers.finish(empty, T + 200_000);
+    expect(await repos.trackers.history('MOVEMENTS')).toHaveLength(1);
+    expect(await db.trackers.count()).toBe(1);
+  });
+
+  it('o histórico respeita o limite e apagar uma contagem remove só ela', async () => {
+    for (let i = 0; i < 4; i++) {
+      const s = await repos.trackers.start('MOVEMENTS', T + i * 1_000_000);
+      await repos.trackers.finish(await repos.trackers.setItems(s, [{ start: T + i * 1_000_000 + 500 }]), T + i * 1_000_000 + 900);
+    }
+    expect(await repos.trackers.history('MOVEMENTS', 3)).toHaveLength(3);
+    const [latest] = await repos.trackers.history('MOVEMENTS', 1);
+    await repos.trackers.delete(latest.id!);
+    expect(await repos.trackers.history('MOVEMENTS')).toHaveLength(3);
+  });
+});
+

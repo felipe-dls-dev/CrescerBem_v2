@@ -157,3 +157,15 @@ Os únicos números de referência são os do Ministério da Saúde, citados no 
 
 Aguardam revisão do profissional de saúde: os textos do aviso de pressão alta e das frases sobre a última medida.
 
+## 16. Contador de contrações e de movimentos do bebê
+
+Duas ferramentas na aba Gestação e em Hoje (tarefa 56). Cada contagem fica na tabela `trackers` do IndexedDB deste aparelho, no perfil da mãe: enquanto está aberta, sobrevive a fechar o app; ao encerrar, vai para "Contagens anteriores" (a mãe pode apagar). Entram na cópia de segurança (versão 3) e em "Apagar todos os dados". Nada é enviado.
+
+Só medem e mostram. Os textos vêm do Ministério da Saúde, lidos nos documentos oficiais em 02/12/2026 (a lista completa de fontes está em `web/src/domain/trackers.ts`):
+
+- **Contrações:** a Caderneta da Gestante (6ª ed. rev., 2022, p. 30) manda procurar a maternidade "se a barriga endurecer a cada 5 minutos, por 30 segundos ou mais, permanecendo assim por mais de 1 hora" e em caso de perda de líquido pela vagina, mesmo sem contrações. O app usa exatamente essa regra (intervalo de começo a começo, com 30 s de folga para o toque no botão) e destaca o aviso quando a sequência passa de 1 hora. Não existe "5-1-1" no material brasileiro, e o app não usa.
+- **Movimentos do bebê:** a Caderneta Brasileira da Gestante (2026, p. 28) lista a "diminuição ou ausência dos movimentos do bebê, especialmente se ficar mais de 4 horas sem se mexer após as 20 semanas" como sinal de alerta. O app mostra o aviso quando uma contagem aberta passa de 4 horas sem movimento. **Não impõe meta de contagem**: os materiais do Ministério variam (6 por hora, 10 em até 2 horas) e os Cadernos de Atenção Básica nº 32 dizem que a contagem de rotina não é recomendada em baixo risco. A tela diz isso e orienta procurar atendimento sempre que notar diminuição.
+- **Quando procurar a maternidade:** lista fixa nas duas telas (contrações regulares, perda de líquido, sangramento, dor forte, menos movimentos, contrações regulares antes de 37 semanas), com as fontes e o SAMU (192). A frase "antes de 37 semanas, não espere" é uma cautela coerente com as fontes: nenhum material para gestantes traz número para isso.
+
+Aguardam revisão do profissional de saúde: a folga de 30 s, a frase de antes de 37 semanas e os textos dos avisos.
+
