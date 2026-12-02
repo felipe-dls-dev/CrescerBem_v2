@@ -119,6 +119,10 @@ export function PregnancyScreen() {
             <Icon name="edit" size={20} />
             Editar
           </Link>
+          <Link className="btn tonal" to="relatorio?aba=jornada">
+            <Icon name="calendar" size={20} />
+            Ver a jornada
+          </Link>
           <Link className="btn" to="gestacao/nasceu">
             {count === 1 ? 'O bebê nasceu' : 'Os bebês nasceram'}
           </Link>

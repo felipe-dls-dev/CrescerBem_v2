@@ -67,7 +67,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: null,
     target: 'relatorio',
     title: 'Relatórios',
-    text: 'Gráficos da evolução do bebê e da mãe ao longo do tempo e o PDF para levar ao pediatra. O PDF só sai do aparelho se você compartilhar.',
+    text: 'Gráficos da evolução do bebê e da mãe, a jornada da gestação ao primeiro ano e o PDF para levar ao pediatra. O PDF só sai do aparelho se você compartilhar.',
   },
   {
     id: 'ajustes',
@@ -91,7 +91,7 @@ export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report' 
   { icon: 'today', title: 'O dia a dia em poucos toques', text: 'Mamadas, sintomas, remédios e momentos especiais, com fotos.' },
   { icon: 'vaccine', title: 'Vacinas e consultas', text: 'Calendário de vacinas sugerido e, se você quiser, lembretes no Google Agenda.' },
   { icon: 'scale', title: 'Crescimento', text: 'Peso, altura e perímetro cefálico, com gráficos.' },
-  { icon: 'report', title: 'Evolução e relatórios', text: 'Gráficos da evolução ao longo do tempo e um PDF do período, pronto para levar à consulta.' },
+  { icon: 'report', title: 'Evolução e relatórios', text: 'Gráficos da evolução, a jornada em ordem (gestação, nascimento e primeiro ano) e um PDF do período, pronto para levar à consulta.' },
 ];
 
 export const WELCOME_STEPS: string[] = [

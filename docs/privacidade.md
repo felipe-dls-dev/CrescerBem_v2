@@ -134,3 +134,13 @@ Exigidas pelo Google para publicar o app OAuth (tarefa 51). São HTML estático,
 Gráficos calculados no aparelho a partir dos registros que já existem (tarefa 52). Nada novo é coletado nem enviado. As faixas de referência de crescimento são os padrões públicos da OMS, embutidos no app (`web/src/domain/whoStandards.ts`, fonte e data no cabeçalho do arquivo). Os textos só descrevem os números registrados e orientam conversar com a equipe de saúde; nunca diagnosticam.
 
 O PDF (aba PDF) também leva esses gráficos (tarefa 53): curvas de crescimento do bebê e peso da mãe na gestação, desenhados no próprio aparelho, sem enviar nada. Por serem curvas, usam **todas as medidas do perfil desde o nascimento**, não só as do período escolhido; a tela avisa isso ao lado de "Crescimento" e o PDF repete no texto que acompanha o gráfico. Sem o sexo do bebê o PDF não desenha a curva (ela é diferente para meninos e meninas) e avisa em texto.
+
+## 14. Jornada
+
+Aba **Jornada** em Relatórios (tarefa 54): a história da família em ordem, da gestação ao primeiro ano do bebê. É montada no aparelho, na hora, a partir dos registros que já existem (`web/src/domain/journey.ts`); nada novo é coletado, gravado nem enviado.
+
+- **O que entra:** marcos da gestação (começo, ultrassom de datação, início do 2º e do 3º trimestre, 37 semanas e data provável do parto), nascimento, e os registros de momentos, medidas, vacinas aplicadas, consultas feitas e alimentos novos. Vacinas e consultas futuras aparecem como "previstas" (vacinas só nos próximos 60 dias).
+- **O que não entra, de propósito:** remédios, sintomas, mamadas do dia a dia, consultas canceladas e vacinas atrasadas. Isso fica em Evolução e nas abas de Saúde e Alimentação.
+- **Texto:** só descreve datas e registros. As datas de trimestre e de 37 semanas são a conta de calendário da gestação (a mesma de `gestation.ts`); a tela diz que o acompanhamento é da equipe de saúde. A frase "a partir de 37 semanas o bebê é considerado a termo" e as datas de trimestre aguardam revisão do profissional de saúde.
+- **Perfis:** a mãe vê a gestação e, depois do nascimento, o nascimento de cada bebê (gêmeos incluídos) e os registros dela; cada bebê vê a gestação de onde nasceu (só os marcos, sem os registros da mãe) e os meses de vida.
+

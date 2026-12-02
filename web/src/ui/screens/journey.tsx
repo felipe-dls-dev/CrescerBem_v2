@@ -1,0 +1,93 @@
+// Jornada: a história da família em ordem (gestação, nascimento e primeiro ano).
+// Só mostra marcos e registros que já existem. Não avalia nada.
+
+import { repos } from '../../data/repo';
+import { useLive } from '../../data/live';
+import { today } from '../../domain/dates';
+import { Formats } from '../../domain/formats';
+import { buildJourney, type JourneyEvent, type JourneyPhase } from '../../domain/journey';
+import type { ReportData } from '../../domain/report';
+import type { Baby, Pregnancy } from '../../domain/types';
+import { Card, EmptyHint, Loading, Section } from '../components';
+import { Link } from '../link';
+import { formPath } from '../router';
+
+interface Loaded {
+  data: ReportData;
+  pregnancy?: Pregnancy;
+  born: Baby[];
+}
+
+export function JourneyTab({ owner }: { owner: Baby }) {
+  const state = useLive(async (): Promise<Loaded> => {
+    const data = await repos.timeline.loadData(owner.id!, '1900-01-01', '2100-12-31');
+    const pregnancy = owner.isMother ? await repos.pregnancies.latest() : await repos.pregnancies.forBaby(owner.id!);
+    const ids = pregnancy?.babyIds ?? [];
+    const born = ids.length > 0 ? (await repos.babies.list()).filter((b) => ids.includes(b.id!)) : [];
+    return { data, pregnancy, born };
+  }, [owner.id]);
+
+  if (state.loading || !state.value) return <Loading />;
+  const { data, pregnancy, born } = state.value;
+  const phases = buildJourney({ owner, today: today(), data, pregnancy, born });
+
+  return (
+    <>
+      <p className="muted">
+        {owner.isMother
+          ? 'A sua história, da gestação ao primeiro ano depois do nascimento, em ordem. Aparecem os marcos da gestação e o que você registrou: consultas, medidas, vacinas e momentos.'
+          : `A história de ${owner.name}, em ordem. Aparecem o nascimento e o que foi registrado: medidas, vacinas, consultas, alimentos novos e momentos.`}
+      </p>
+      {phases.length === 0 ? (
+        <Card>
+          <p>Cadastre a gestação para ver a sua jornada: os trimestres e os marcos aparecem aqui conforme o tempo passa.</p>
+          <div>
+            <Link className="btn tonal" to="gestacao/editar">
+              Cadastrar a gestação
+            </Link>
+          </div>
+        </Card>
+      ) : (
+        phases.map((phase) => <Phase key={phase.id} phase={phase} />)
+      )}
+      <p className="small-text muted">
+        Remédios, sintomas e a alimentação do dia a dia ficam em Evolução. Datas de trimestre e de 37 semanas são só a conta de calendário da gestação: quem acompanha o seu caso é a sua equipe de saúde.
+      </p>
+    </>
+  );
+}
+
+function Phase({ phase }: { phase: JourneyPhase }) {
+  const subtitle = [phase.current ? 'Você está aqui' : null, phase.subtitle].filter(Boolean).join(' · ');
+  return (
+    <Section title={phase.title} subtitle={subtitle || undefined} defaultOpen={phase.current}>
+      {phase.events.length === 0 ? (
+        <EmptyHint>Nada registrado neste período ainda.</EmptyHint>
+      ) : (
+        <ol className="journey" aria-label={phase.title}>
+          {phase.events.map((e) => (
+            <Event key={e.key} event={e} />
+          ))}
+        </ol>
+      )}
+    </Section>
+  );
+}
+
+function Event({ event: e }: { event: JourneyEvent }) {
+  const when = e.when === 'FUTURE' ? 'previsto' : e.when === 'TODAY' ? 'hoje' : null;
+  const meta = [Formats.date(e.date), e.time ? Formats.time(e.time) : null, e.age, when].filter(Boolean).join(' · ');
+  return (
+    <li className={`journey-item${e.kind === 'MILESTONE' ? ' milestone' : ''}${e.when === 'FUTURE' ? ' future' : ''}`}>
+      <span className="journey-dot" aria-hidden="true" />
+      <p className="journey-meta small-text muted">
+        <time dateTime={e.date}>{meta}</time>
+      </p>
+      <p className="journey-title">
+        {e.kind === 'MILESTONE' && <span className="sr-only">Marco: </span>}
+        {e.record ? <a href={`#/${formPath({ type: e.record.type, id: e.record.id })}`}>{e.title}</a> : e.title}
+      </p>
+      {e.detail && <p className="journey-detail small-text muted">{e.detail}</p>}
+    </li>
+  );
+}

@@ -16,6 +16,7 @@ import { ownerLabel } from '../../domain/owner';
 import { Icon } from '../icons';
 import { goBack, useRoute } from '../router';
 import { EvolutionTab } from './evolution';
+import { JourneyTab } from './journey';
 import { NoBaby } from './shared';
 
 type Preset = 'week' | 'month' | 'birth' | 'custom';
@@ -28,17 +29,19 @@ interface Ready {
   end: LocalDate;
 }
 
-type ReportTab = 'evolucao' | 'pdf';
+type ReportTab = 'evolucao' | 'jornada' | 'pdf';
 const REPORT_TABS: { value: ReportTab; label: string }[] = [
   { value: 'evolucao', label: 'Evolução' },
+  { value: 'jornada', label: 'Jornada' },
   { value: 'pdf', label: 'PDF' },
 ];
+const tabFromRoute = (param: string | null): ReportTab => (param === 'pdf' || param === 'jornada' ? param : 'evolucao');
 
 /** Relatórios: gráficos de evolução e o PDF para levar ao profissional de saúde. */
 export function ReportScreen() {
   const { baby, owners } = useBabyContext();
   const route = useRoute();
-  const [tab, setTab] = useState<ReportTab>(route.params.get('aba') === 'pdf' ? 'pdf' : 'evolucao');
+  const [tab, setTab] = useState<ReportTab>(tabFromRoute(route.params.get('aba')));
   const [babyId, setBabyId] = useState<number | null>(null);
   const selected = owners.find((b) => b.id === babyId) ?? baby;
 
@@ -63,7 +66,11 @@ export function ReportScreen() {
             />
           )}
           <Tabs tabs={REPORT_TABS} value={tab} onChange={setTab} label="Tipos de relatório" />
-          <TabPanel id={tab}>{tab === 'evolucao' ? <EvolutionTab key={selected.id} owner={selected} /> : <PdfReport key={selected.id} selected={selected} />}</TabPanel>
+          <TabPanel id={tab}>
+            {tab === 'evolucao' && <EvolutionTab key={selected.id} owner={selected} />}
+            {tab === 'jornada' && <JourneyTab key={selected.id} owner={selected} />}
+            {tab === 'pdf' && <PdfReport key={selected.id} selected={selected} />}
+          </TabPanel>
         </>
       )}
     </>

@@ -64,10 +64,14 @@ export function BabyScreen() {
           {[baby.sex ? sexLabel[baby.sex] : null, baby.bloodType ? `Tipo sanguíneo ${baby.bloodType}` : null].filter(Boolean).map((t) => ` · ${t}`)}
         </p>
         {baby.notes && <p className="small-text">{baby.notes}</p>}
-        <div>
+        <div className="btn-row">
           <Link className="btn tonal small" to={formPath({ type: 'BABY', id: baby.id })}>
             <Icon name="edit" size={18} />
             Editar dados
+          </Link>
+          <Link className="btn tonal small" to="relatorio?aba=jornada">
+            <Icon name="calendar" size={18} />
+            Ver a jornada
           </Link>
         </div>
       </Card>

@@ -129,6 +129,11 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       return (await db.pregnancies.toArray()).sort((a, b) => (b.id ?? 0) - (a.id ?? 0))[0];
     },
 
+    /** A gestação de onde o bebê nasceu, se ela foi cadastrada no app (para a jornada). */
+    async forBaby(babyId: number): Promise<Pregnancy | undefined> {
+      return (await db.pregnancies.toArray()).find((p) => p.babyIds?.includes(babyId));
+    },
+
     /** Salva a gestação; uma nova encerra qualquer outra que estivesse em curso. */
     async save(value: Pregnancy): Promise<number> {
       return db.transaction('rw', db.pregnancies, async () => {
