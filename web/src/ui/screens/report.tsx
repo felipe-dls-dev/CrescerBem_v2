@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { downloadFile } from '../../backup/files';
 import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
@@ -121,6 +121,13 @@ function PdfReport({ selected }: { selected: Baby }) {
     }
   };
 
+  // "Compartilhar" só aparece se o aparelho sabe compartilhar arquivos (celulares, em geral).
+  const shareFile = useMemo(() => {
+    if (!ready || typeof navigator.canShare !== 'function' || typeof navigator.share !== 'function') return null;
+    const file = new File([ready.blob], ready.name, { type: 'application/pdf' });
+    return navigator.canShare({ files: [file] }) ? file : null;
+  }, [ready]);
+
   const toggle = (type: RecordType, on: boolean) => setTypes((list) => (on ? REPORTABLE_TYPES.filter((t) => t === type || list.includes(t)) : list.filter((t) => t !== type)));
 
   return (
@@ -199,11 +206,25 @@ function PdfReport({ selected }: { selected: Baby }) {
               <Icon name="download" size={20} />
               Baixar
             </button>
+            {shareFile && (
+              <button
+                type="button"
+                className="btn outline"
+                onClick={() => {
+                  // A janela de compartilhar do aparelho é que escolhe o destino; fechar a janela não é erro.
+                  navigator.share({ files: [shareFile], title: 'Relatório de acompanhamento - Crescer Bem' }).catch(() => undefined);
+                }}
+              >
+                <Icon name="open" size={20} />
+                Compartilhar
+              </button>
+            )}
             <button type="button" className="btn outline" onClick={() => window.open(ready.url, '_blank', 'noopener')}>
               <Icon name="open" size={20} />
               Abrir
             </button>
           </div>
+          {shareFile && <p className="small-text muted">O PDF tem dados de saúde. Ao compartilhar, escolha com cuidado para quem enviar: depois de enviado, o arquivo fica com quem recebeu.</p>}
         </Card>
       )}
     </>

@@ -187,3 +187,15 @@ Quatro listas marcáveis (documentos, mala da mãe, mala do bebê, casa e enxova
 
 São sugestões comuns, sem valor de regra: a tela diz para conferir a lista da maternidade. Dois itens têm base objetiva: a cadeirinha para levar o bebê de carro (o Código de Trânsito exige o dispositivo de retenção) e o lugar seguro para dormir (colchão firme, sem travesseiro, protetor ou brinquedos dentro, orientação usual de sono seguro). Esses dois textos aguardam revisão do profissional de saúde.
 
+## 19. Compartilhar a jornada e o PDF, e atalhos do app instalado
+
+**Por que não há acesso ao vivo para parceiro ou família:** isso exigiria um servidor com contas e quebraria a regra de que os registros ficam só no aparelho. A alternativa sem servidor, sempre por escolha da mãe, tem duas partes (tarefa 59).
+
+- **Link de leitura da jornada** (`web/src/domain/share.ts`): Jornada, "Compartilhar a jornada". O aviso vem antes de gerar. O link é `.../#/ver?d=<retrato>`; tudo depois do `#` fica no navegador e nunca é enviado a servidor (nem ao GitHub Pages). O retrato é JSON compactado (deflate) em base64 de endereço. **Vai:** títulos e datas da jornada, idade ou semana de gestação e os textos fixos dos marcos do app. **Não vai:** fotos, descrições, locais, profissionais, remédios, sintomas. **Medidas** (peso, altura, pressão...) só se a mãe marcar, desligado por padrão. É uma foto do dia: não atualiza. Quem tem o link vê o conteúdo e os aplicativos de mensagem guardam o que é enviado; o aviso diz isso.
+- **Quem abre o link** vê a jornada sem cadastro e sem gravar nada no aparelho. O conteúdo de um link é tratado como **não confiável**: tem limites (40 fases, 500 eventos, textos de até 200 caracteres, texto do link até 40 mil caracteres), as datas e os campos são conferidos, qualquer campo desconhecido é descartado, o conteúdo descompactado tem teto (recusa "bombas de compressão"), o texto só é exibido como texto (nunca como HTML) e não há links para registros. A tela avisa que o conteúdo não foi verificado pelo Crescer Bem. Link cortado ou de outro assunto mostra "Este link não abre".
+- **PDF:** em Relatórios, depois de gerar, o botão "Compartilhar" usa a janela de compartilhar do aparelho (só aparece onde o aparelho sabe compartilhar arquivos), com o aviso de que o PDF tem dados de saúde. O arquivo continua sendo criado no aparelho.
+- **Textos de privacidade atualizados:** resumo (Ajustes e boas-vindas), "Privacidade e ajuda" e a política pública `privacidade.html` (seção 3) passam a dizer que o app só envia algo para fora se a mãe ligar o Google Agenda **ou compartilhar um link ou um PDF**. A página pública mudou: vale uma nova leitura jurídica.
+- **Atalhos do ícone** (`vite.config.ts`, manifesto): tocar e segurar o ícone do app instalado mostra Mamada, Remédio, Contrações, Medida e Momento, que abrem direto o formulário ou a ferramenta. Aparelhos mostram só os primeiros. O widget da tela inicial fica para a versão Android.
+
+Aguardam revisão do profissional de saúde e jurídica: textos do aviso de compartilhar e a política pública.
+

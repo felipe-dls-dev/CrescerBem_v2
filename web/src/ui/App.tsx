@@ -23,6 +23,7 @@ import { HealthScreen } from './screens/health';
 import { PregnancyScreen } from './screens/pregnancy';
 import { ChecklistScreen } from './screens/checklist';
 import { MilestonesScreen } from './screens/milestones';
+import { SharedJourneyScreen } from './screens/sharedJourney';
 import { ContractionsScreen, MovementsScreen } from './screens/trackers';
 import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
@@ -41,6 +42,7 @@ const TITLES: Record<string, string> = {
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   relatorio: 'Relatórios',
+  ver: 'Jornada compartilhada',
   sobre: 'Privacidade e ajuda',
   form: 'Registro',
 };
@@ -72,6 +74,8 @@ function Screen({ route }: { route: Route }) {
       return <SettingsScreen />;
     case 'relatorio':
       return <ReportScreen />;
+    case 'ver':
+      return <SharedJourneyScreen />;
     case 'sobre':
       return <AboutScreen />;
     case 'form': {

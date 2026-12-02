@@ -38,6 +38,7 @@ const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
   { name: 'relatorio-evolucao', go: async (p) => { await p.goto('/#/relatorio'); } },
   { name: 'bebe-marcos', go: async (p) => { await p.goto('/#/bebe/marcos'); } },
   { name: 'checklist-maternidade', go: async (p) => { await p.goto('/#/gestacao/checklist'); } },
+  { name: 'jornada-compartilhada-quebrada', go: async (p) => { await p.goto('/#/ver?d=zAAAA'); } },
   { name: 'contador-contracoes', go: async (p) => { await p.goto('/#/gestacao/contracoes'); } },
   { name: 'contador-movimentos', go: async (p) => { await p.goto('/#/gestacao/movimentos'); } },
   { name: 'relatorio-jornada', go: async (p) => { await p.goto('/#/relatorio?aba=jornada'); } },

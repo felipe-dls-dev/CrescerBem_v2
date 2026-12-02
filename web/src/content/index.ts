@@ -16,7 +16,7 @@ export const PRIVACY_SECTIONS: HelpSection[] = [
     title: 'Onde ficam os seus dados',
     paragraphs: [
       'Tudo o que você registra (bebê, vacinas, consultas, medidas, alimentação, sintomas e fotos) fica guardado só neste navegador, neste aparelho.',
-      'O Crescer Bem não tem conta nem servidor próprio. Nada é enviado para fora, a não ser que você ligue os lembretes no Google Agenda (veja abaixo). Não há anúncios nem programas de medição de uso.',
+      'O Crescer Bem não tem conta nem servidor próprio. Nada é enviado para fora, a não ser que você ligue os lembretes no Google Agenda ou compartilhe um link ou um PDF (veja abaixo). Não há anúncios nem programas de medição de uso.',
     ],
   },
   {
@@ -27,6 +27,14 @@ export const PRIVACY_SECTIONS: HelpSection[] = [
       'Esses compromissos vão direto deste aparelho para a sua conta Google e passam a ficar também nos servidores do Google. O Crescer Bem não tem servidor e não vê esses dados. O app só consegue mexer na agenda que ele mesmo cria; seus outros compromissos ficam fora do alcance dele.',
       'Por padrão, os eventos aparecem só como “Consulta”, “Vacina” ou “Remédio”, sem nomes. Fotos, sintomas, medidas e alimentação nunca são enviados.',
       'Para parar, toque em “Desligar e apagar a agenda” em Ajustes: a agenda “Crescer Bem” é apagada da sua conta.',
+    ],
+  },
+  {
+    id: 'compartilhar',
+    title: 'Compartilhar a jornada e o PDF (por escolha sua)',
+    paragraphs: [
+      'Na Jornada, “Compartilhar a jornada” cria um link só de leitura com um resumo: títulos e datas, sem fotos, descrições, locais, profissionais, remédios nem sintomas. As medidas só entram se você marcar. Os dados vão dentro do próprio link e não passam por servidor do Crescer Bem.',
+      'Mesmo assim, quem tiver o link vê o resumo, e os aplicativos de mensagem guardam o que você enviar. O link é uma foto do dia em que foi criado e não atualiza sozinho. O PDF de Relatórios também só sai do aparelho se você tocar em “Compartilhar” ou enviar o arquivo por conta própria.',
     ],
   },
   {

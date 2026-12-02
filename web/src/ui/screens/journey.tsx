@@ -11,6 +11,7 @@ import type { Baby, MilestoneRecord, Pregnancy } from '../../domain/types';
 import { Card, EmptyHint, Loading, Section } from '../components';
 import { Link } from '../link';
 import { formPath } from '../router';
+import { ShareJourney } from './shareJourney';
 
 interface Loaded {
   data: ReportData;
@@ -40,6 +41,7 @@ export function JourneyTab({ owner }: { owner: Baby }) {
           ? 'A sua história, da gestação ao primeiro ano depois do nascimento, em ordem. Aparecem os marcos da gestação e o que você registrou: consultas, medidas, vacinas e momentos.'
           : `A história de ${owner.name}, em ordem. Aparecem o nascimento e o que foi registrado: medidas, vacinas, consultas, alimentos novos, marcos do desenvolvimento e momentos.`}
       </p>
+      {phases.length > 0 && <ShareJourney owner={owner} phases={phases} />}
       {phases.length === 0 ? (
         <Card>
           <p>Cadastre a gestação para ver a sua jornada: os trimestres e os marcos aparecem aqui conforme o tempo passa.</p>
@@ -59,8 +61,9 @@ export function JourneyTab({ owner }: { owner: Baby }) {
   );
 }
 
-function Phase({ phase }: { phase: JourneyPhase }) {
-  const subtitle = [phase.current ? 'Você está aqui' : null, phase.subtitle].filter(Boolean).join(' · ');
+/** Uma fase da jornada. [currentLabel]: como marcar a fase atual (na tela de quem recebeu o link, não é "você"). */
+export function Phase({ phase, currentLabel = 'Você está aqui' }: { phase: JourneyPhase; currentLabel?: string }) {
+  const subtitle = [phase.current ? currentLabel : null, phase.subtitle].filter(Boolean).join(' · ');
   return (
     <Section title={phase.title} subtitle={subtitle || undefined} defaultOpen={phase.current}>
       {phase.events.length === 0 ? (

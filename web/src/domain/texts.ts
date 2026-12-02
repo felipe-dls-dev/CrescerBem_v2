@@ -25,7 +25,7 @@ export const Texts = {
 
   PRIVACY_SUMMARY:
     'Seus registros e fotos ficam só neste navegador, neste aparelho. O app não tem conta nem servidor próprio ' +
-    'e só envia algo para fora se você ligar os lembretes no Google Agenda.',
+    'e só envia algo para fora se você ligar os lembretes no Google Agenda ou se você mesma compartilhar um link ou um PDF.',
 
   DATA_LOSS_WARNING:
     'Como tudo fica só neste navegador, limpar os dados do site ou trocar de aparelho apaga os registros. ' +
