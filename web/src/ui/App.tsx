@@ -21,6 +21,7 @@ import { CalendarScreen } from './screens/calendar';
 import { FeedingScreen } from './screens/feeding';
 import { HealthScreen } from './screens/health';
 import { PregnancyScreen } from './screens/pregnancy';
+import { ChecklistScreen } from './screens/checklist';
 import { MilestonesScreen } from './screens/milestones';
 import { ContractionsScreen, MovementsScreen } from './screens/trackers';
 import { RecordPicker } from './screens/picker';
@@ -62,6 +63,7 @@ function Screen({ route }: { route: Route }) {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;
       if (sub === 'nasceu') return <BirthForm />;
+      if (sub === 'checklist') return <ChecklistScreen />;
       if (sub === 'contracoes') return <ContractionsScreen />;
       if (sub === 'movimentos') return <MovementsScreen />;
       return <PregnancyScreen />;

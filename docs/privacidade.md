@@ -181,3 +181,9 @@ Fonte: **Caderneta da Criança**, Ministério da Saúde, 7ª edição (2024), "A
 
 Aguardam revisão do profissional de saúde: os textos de apoio e a forma de mostrar os marcos sem registro.
 
+## 18. Checklist da maternidade e do enxoval
+
+Quatro listas marcáveis (documentos, mala da mãe, mala do bebê, casa e enxoval) na aba Gestação e em Hoje (tarefa 58). Ficam na tabela `checklist` do IndexedDB, no perfil da mãe: as sugestões do catálogo (`web/src/content/checklist.ts`) só guardam o estado (marcada ou tirada), e os itens que a mãe acrescenta guardam o texto (até 160 caracteres). Entra na cópia de segurança (versão 3), em "Apagar todos os dados" e em "Apagar a gestação e o perfil da mãe". Nada é enviado.
+
+São sugestões comuns, sem valor de regra: a tela diz para conferir a lista da maternidade. Dois itens têm base objetiva: a cadeirinha para levar o bebê de carro (o Código de Trânsito exige o dispositivo de retenção) e o lugar seguro para dormir (colchão firme, sem travesseiro, protetor ou brinquedos dentro, orientação usual de sono seguro). Esses dois textos aguardam revisão do profissional de saúde.
+

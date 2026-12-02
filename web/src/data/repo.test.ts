@@ -451,3 +451,42 @@ describe('marcos do desenvolvimento', () => {
   });
 });
 
+describe('checklist da maternidade', () => {
+  it('marca sugestões (a linha nasce ao tocar), tira, traz de volta e não duplica', async () => {
+    await repos.checklist.setCatalogDone('DOCUMENTS', 'docs-id', true);
+    await repos.checklist.setCatalogDone('DOCUMENTS', 'docs-id', true);
+    await repos.checklist.setCatalogDone('MOTHER_BAG', 'mae-sutia', true);
+    expect(await db.checklist.count()).toBe(2);
+    await repos.checklist.setCatalogDone('DOCUMENTS', 'docs-id', false);
+    expect((await repos.checklist.list()).find((r) => r.key === 'docs-id')?.done).toBe(false);
+
+    await repos.checklist.hideCatalog('MOTHER_BAG', 'mae-sutia');
+    await repos.checklist.hideCatalog('HOME', 'casa-banho');
+    const hidden = (await repos.checklist.list()).filter((r) => r.hidden);
+    expect(hidden.map((r) => r.key).sort()).toEqual(['casa-banho', 'mae-sutia']);
+    expect(hidden.every((r) => r.done === false)).toBe(true);
+
+    await repos.checklist.restoreHidden();
+    expect((await repos.checklist.list()).filter((r) => r.hidden)).toEqual([]);
+    expect((await repos.checklist.list()).map((r) => r.key)).toEqual(['docs-id']);
+  });
+
+  it('itens próprios: texto vazio não entra, texto longo é cortado, marca e remove', async () => {
+    expect(await repos.checklist.addCustom('HOME', '   ')).toBeNull();
+    const id = (await repos.checklist.addCustom('HOME', `  Comprar berço ${'x'.repeat(300)}  `))!;
+    const row = (await repos.checklist.list()).find((r) => r.id === id)!;
+    expect(row.text!.length).toBe(160);
+    expect(row.text!.startsWith('Comprar berço')).toBe(true);
+    await repos.checklist.setDone(id, true);
+    expect((await repos.checklist.list()).find((r) => r.id === id)?.done).toBe(true);
+    await repos.checklist.remove(id);
+    expect(await db.checklist.count()).toBe(0);
+  });
+
+  it('apagar todos os dados também limpa o checklist', async () => {
+    await repos.checklist.addCustom('HOME', 'Item');
+    await repos.eraseEverything();
+    expect(await db.checklist.count()).toBe(0);
+  });
+});
+

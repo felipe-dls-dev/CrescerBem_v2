@@ -21,6 +21,8 @@ import { VaccineSchedule, vaccineReferenceDate } from '../domain/vaccineRules';
 import type {
   Appointment,
   Baby,
+  ChecklistItem,
+  ChecklistList,
   Feeding,
   GrowthMeasurement,
   HealthEvent,
@@ -215,6 +217,44 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     async clear(babyId: number, key: string): Promise<void> {
       await db.milestones.where('babyId').equals(babyId).filter((m) => m.key === key).delete();
     },
+  };
+
+  // --- Checklist da maternidade e do enxoval (da mãe) ---
+
+  const checklist = {
+    list: (): Promise<ChecklistItem[]> => db.checklist.toArray(),
+
+    /** Marca ou desmarca uma sugestão do catálogo (a linha só passa a existir quando ela é tocada). */
+    async setCatalogDone(list: ChecklistList, key: string, done: boolean): Promise<void> {
+      const row = (await db.checklist.where('list').equals(list).toArray()).find((r) => r.key === key);
+      if (row) await db.checklist.put({ ...row, done, hidden: false });
+      else await db.checklist.add({ list, key, done });
+    },
+
+    /** Tira uma sugestão da lista (dá para trazer de volta com restoreHidden). */
+    async hideCatalog(list: ChecklistList, key: string): Promise<void> {
+      const row = (await db.checklist.where('list').equals(list).toArray()).find((r) => r.key === key);
+      if (row) await db.checklist.put({ ...row, done: false, hidden: true });
+      else await db.checklist.add({ list, key, done: false, hidden: true });
+    },
+
+    /** Traz de volta as sugestões tiradas, desmarcadas. */
+    async restoreHidden(): Promise<void> {
+      await db.checklist.filter((r) => !!r.key && !!r.hidden).delete();
+    },
+
+    /** Item próprio da mãe. Texto vazio não entra. Retorna o id, ou null. */
+    async addCustom(list: ChecklistList, text: string): Promise<number | null> {
+      const clean = text.trim().slice(0, 160);
+      if (clean === '') return null;
+      return db.checklist.add({ list, text: clean, done: false });
+    },
+
+    async setDone(id: number, done: boolean): Promise<void> {
+      await db.checklist.update(id, { done });
+    },
+
+    remove: (id: number) => db.checklist.delete(id),
   };
 
   // --- Contadores (contrações e movimentos do bebê) ---
@@ -541,7 +581,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, trackers, photos, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, photos, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

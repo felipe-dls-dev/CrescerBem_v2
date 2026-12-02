@@ -744,3 +744,10 @@ dialog.tour::backdrop { background: transparent; }
 .milestone:first-of-type { border-top: 0; }
 .milestone-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--primary); font-weight: 600; font-size: 0.9rem; }
 .milestone-how p { margin: 0 0 8px; }
+
+/* ---------- Checklist ---------- */
+
+.check-item { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 8px; border-top: 1px solid var(--outline); }
+.check-item:first-of-type { border-top: 0; }
+.check-add { display: flex; flex-direction: column; gap: 8px; padding: 12px 8px 4px; border-top: 1px solid var(--outline); align-items: flex-start; }
+.check-add .field { width: 100%; }
