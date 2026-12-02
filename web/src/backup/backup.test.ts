@@ -284,3 +284,75 @@ describe('registros da mãe na cópia de segurança', () => {
     await expect(restoreBackup(other, JSON.stringify(broken), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+describe('medidas do pré-natal, marcos, checklist e contadores na cópia de segurança', () => {
+  async function fillNew(target: CrescerBemDB, r: ReturnType<typeof createRepos>) {
+    await r.mother.save({ name: 'Mãe Teste' });
+    const babyId = await r.babies.save({ name: 'Bebê Teste', birthDate: '2026-09-01', colorIndex: 1 });
+    await r.records.saveGrowth({ babyId: -1, date: '2026-11-05', type: 'BLOOD_PRESSURE', value: 128, value2: 84 });
+    await r.records.saveGrowth({ babyId: -1, date: '2026-11-06', type: 'UTERINE_HEIGHT', value: 26.5 });
+    await r.records.saveGrowth({ babyId: -1, date: '2026-11-07', type: 'FETAL_HEART_RATE', value: 142 });
+    await target.milestones.add({ babyId, key: 'M2-smile', achievedDate: '2026-10-20' });
+    await target.checklist.add({ list: 'MOTHER_BAG', key: 'docs-id', done: true });
+    await target.checklist.add({ list: 'HOME', text: 'Comprar berço', done: false });
+    await target.trackers.add({ kind: 'CONTRACTIONS', startedAt: 1_700_000_000_000, endedAt: 1_700_000_900_000, items: [{ start: 1_700_000_100_000, end: 1_700_000_160_000 }, { start: 1_700_000_400_000, end: 1_700_000_470_000 }] });
+    await target.trackers.add({ kind: 'MOVEMENTS', startedAt: 1_700_100_000_000, items: [{ start: 1_700_100_030_000 }] });
+    return babyId;
+  }
+
+  it('ida e volta preserva a pressão (as duas medidas), os marcos, o checklist e as sessões de contagem', async () => {
+    await fillNew(db, repos);
+    const file = await createBackup(db, PASSWORD, undefined, FAST);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, file, PASSWORD);
+    const bp = (await other.growth.toArray()).find((g) => g.type === 'BLOOD_PRESSURE')!;
+    expect(bp).toMatchObject({ value: 128, value2: 84, babyId: -1 });
+    expect((await other.growth.toArray()).map((g) => g.type).sort()).toEqual(['BLOOD_PRESSURE', 'FETAL_HEART_RATE', 'UTERINE_HEIGHT']);
+    expect(await other.milestones.toArray()).toEqual(await db.milestones.toArray());
+    expect(await other.checklist.toArray()).toEqual(await db.checklist.toArray());
+    expect(await other.trackers.toArray()).toEqual(await db.trackers.toArray());
+  });
+
+  it('cópia da versão 2 (sem marcos, checklist nem contadores) continua restaurando e limpa essas tabelas', async () => {
+    await fillNew(db, repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 2;
+    delete envelope.data.milestones;
+    delete envelope.data.checklist;
+    delete envelope.data.trackers;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.checklist.add({ list: 'HOME', text: 'Será substituído', done: false });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.milestones.count()).toBe(0);
+    expect(await other.checklist.count()).toBe(0);
+    expect(await other.trackers.count()).toBe(0);
+    expect(await other.growth.count()).toBe(3);
+  });
+
+  it('marco que aponta para um bebê inexistente, sessão com item inválido e lista desconhecida são recusados', async () => {
+    await fillNew(db, repos);
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.milestones[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.trackers[0].items[0].start = 'x')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.checklist[0].list = 'OUTRA')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.growth[0].value2 = 'alto')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    expect(await db.trackers.count()).toBe(2);
+  });
+
+  it('apagar a gestação e o perfil da mãe também apaga o checklist e os contadores; marcos saem com o bebê', async () => {
+    const babyId = await fillNew(db, repos);
+    await repos.pregnancies.deleteAll();
+    expect(await db.checklist.count()).toBe(0);
+    expect(await db.trackers.count()).toBe(0);
+    expect(await db.milestones.count()).toBe(1);
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.milestones.count()).toBe(0);
+  });
+});

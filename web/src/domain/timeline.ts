@@ -64,7 +64,7 @@ export function growthToTimelineItem(g: GrowthMeasurement): TimelineItem {
     id: g.id!,
     date: g.date,
     time: null,
-    title: `${measurementLabel[g.type]}: ${Formats.measurement(g.type, g.value)}`,
+    title: `${measurementLabel[g.type]}: ${Formats.measurement(g.type, g.value, g.value2)}`,
     detail: joinOrNull([nonBlank(g.place), nonBlank(g.notes)], ' · '),
   };
 }

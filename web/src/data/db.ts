@@ -5,14 +5,17 @@ import Dexie, { type Table } from 'dexie';
 import type {
   Appointment,
   Baby,
+  ChecklistItem,
   Feeding,
   GrowthMeasurement,
   HealthEvent,
   MedicationDose,
+  MilestoneRecord,
   Moment,
   Mother,
   Photo,
   Pregnancy,
+  TrackerSession,
   Vaccine,
 } from '../domain/types';
 
@@ -30,6 +33,9 @@ export class CrescerBemDB extends Dexie {
   photos!: Table<Photo, number>;
   mother!: Table<Mother, number>;
   pregnancies!: Table<Pregnancy, number>;
+  milestones!: Table<MilestoneRecord, number>;
+  checklist!: Table<ChecklistItem, number>;
+  trackers!: Table<TrackerSession, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -46,6 +52,8 @@ export class CrescerBemDB extends Dexie {
     });
     // Versão 2: perfil da mãe e gestação. As tabelas existentes não mudam.
     this.version(2).stores({ mother: '++id', pregnancies: '++id, status' });
+    // Versão 3: marcos do desenvolvimento (do bebê), checklist da maternidade e contadores (da mãe).
+    this.version(3).stores({ milestones: '++id, babyId, key', checklist: '++id, list', trackers: '++id, kind, startedAt' });
   }
 
   /** Todas as tabelas de registros que pertencem a um bebê (todas, menos `babies`). */
@@ -59,12 +67,13 @@ export class CrescerBemDB extends Dexie {
       this.medications,
       this.moments,
       this.photos,
+      this.milestones,
     ] as Table<{ babyId: number }, number>[];
   }
 
-  /** Todas as tabelas (inclui mãe e gestação, que não pertencem a nenhum bebê). */
+  /** Todas as tabelas (inclui as da mãe: perfil, gestação, checklist e contadores, que não pertencem a nenhum bebê). */
   get allTables(): Table<unknown, number>[] {
-    return [this.babies, ...this.recordTables, this.mother, this.pregnancies] as Table<unknown, number>[];
+    return [this.babies, ...this.recordTables, this.mother, this.pregnancies, this.checklist, this.trackers] as Table<unknown, number>[];
   }
 }
 

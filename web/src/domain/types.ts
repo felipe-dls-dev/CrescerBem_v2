@@ -29,8 +29,16 @@ export type MedicationStatus = (typeof MEDICATION_STATUSES)[number];
 export const SEXES = ['FEMALE', 'MALE'] as const;
 export type Sex = (typeof SEXES)[number];
 
+/** Medidas do corpo: peso, altura e perímetro cefálico (a curva da OMS vale para as três, no bebê). */
 export const MEASUREMENT_TYPES = ['WEIGHT', 'HEIGHT', 'HEAD_CIRCUMFERENCE'] as const;
-export type MeasurementType = (typeof MEASUREMENT_TYPES)[number];
+export type BodyMeasurementType = (typeof MEASUREMENT_TYPES)[number];
+
+/** Medidas da consulta de pré-natal: pressão (máxima em `value`, mínima em `value2`), altura uterina e batimentos do bebê. */
+export const PRENATAL_MEASUREMENT_TYPES = ['BLOOD_PRESSURE', 'UTERINE_HEIGHT', 'FETAL_HEART_RATE'] as const;
+export type PrenatalMeasurementType = (typeof PRENATAL_MEASUREMENT_TYPES)[number];
+
+export const ALL_MEASUREMENT_TYPES = [...MEASUREMENT_TYPES, ...PRENATAL_MEASUREMENT_TYPES] as const;
+export type MeasurementType = (typeof ALL_MEASUREMENT_TYPES)[number];
 
 /** Status gravado. "Pendente" e "atrasada" são derivados da data (ver vaccineRules). */
 export const VACCINE_STATUSES = ['SCHEDULED', 'APPLIED', 'NOT_APPLICABLE'] as const;
@@ -137,8 +145,10 @@ export interface GrowthMeasurement {
   babyId: number;
   date: LocalDate;
   type: MeasurementType;
-  /** Peso em kg; altura e perímetro cefálico em cm. */
+  /** Peso em kg; altura, perímetro cefálico e altura uterina em cm; pressão máxima em mmHg; batimentos em bpm. */
   value: number;
+  /** Só na pressão arterial: a mínima (diastólica), em mmHg. */
+  value2?: number | null;
   place?: string | null;
   notes?: string | null;
 }
@@ -239,4 +249,52 @@ export interface Photo {
   blob: Blob;
   addedAt: LocalDateTime;
   caption?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Marcos do desenvolvimento, checklist da maternidade e contadores
+// ---------------------------------------------------------------------------
+
+/** Marco do desenvolvimento que a mãe marcou como "já aconteceu" (a lista fica em content/milestones.ts). */
+export interface MilestoneRecord {
+  id?: number;
+  babyId: number;
+  /** Identificador do marco no catálogo. */
+  key: string;
+  achievedDate: LocalDate;
+}
+
+export const CHECKLIST_LISTS = ['DOCUMENTS', 'MOTHER_BAG', 'BABY_BAG', 'HOME'] as const;
+export type ChecklistList = (typeof CHECKLIST_LISTS)[number];
+
+/**
+ * Item de checklist. Sugestões do catálogo só guardam o estado (`key` + `done`); itens da própria mãe
+ * guardam o texto. Da mãe, não de um bebê.
+ */
+export interface ChecklistItem {
+  id?: number;
+  list: ChecklistList;
+  key?: string | null;
+  text?: string | null;
+  done: boolean;
+  /** Sugestão do catálogo que a mãe tirou da lista. */
+  hidden?: boolean;
+}
+
+export const TRACKER_KINDS = ['CONTRACTIONS', 'MOVEMENTS'] as const;
+export type TrackerKind = (typeof TRACKER_KINDS)[number];
+
+/** Uma contração (início e fim) ou um movimento do bebê (só `start`), em milissegundos desde 1970. */
+export interface TrackerItem {
+  start: number;
+  end?: number | null;
+}
+
+/** Uma sessão de contagem. Sem `endedAt` ela está em andamento (e sobrevive a recarregar a página). */
+export interface TrackerSession {
+  id?: number;
+  kind: TrackerKind;
+  startedAt: number;
+  endedAt?: number | null;
+  items: TrackerItem[];
 }

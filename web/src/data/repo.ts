@@ -156,6 +156,8 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         for (const table of db.recordTables) await table.where('babyId').equals(MOTHER_OWNER).delete();
         await db.pregnancies.clear();
         await db.mother.clear();
+        await db.checklist.clear();
+        await db.trackers.clear();
       });
       if (Prefs.getActiveBabyId() === MOTHER_OWNER) Prefs.setActiveBabyId(null);
     },

@@ -70,13 +70,27 @@ export interface SeriesChartProps {
   yFormat: (y: number) => string;
   /** Linhas verticais com rótulo (ex.: começo de cada trimestre). */
   xMarks?: { x: number; label: string }[];
+  /** Segunda série (ex.: pressão mínima): linha tracejada com quadradinhos, para não depender só da posição. */
+  secondary?: SeriesPoint[];
+  /** Linhas horizontais tracejadas com rótulo (ex.: 140 e 90 mmHg). */
+  yMarks?: { y: number; label: string }[];
+  /** Faixa de referência única (ex.: 120 a 160 batimentos por minuto). */
+  reference?: { min: number; max: number };
+  /** Os números do eixo vertical são inteiros: as marcas também. */
+  yWhole?: boolean;
 }
 
-export function SeriesChart({ description, points, bands, xDomain, xTicks, xFormat, yFormat, xMarks }: SeriesChartProps) {
+export function SeriesChart({ description, points, bands, xDomain, xTicks, xFormat, yFormat, xMarks, secondary, yMarks, reference, yWhole }: SeriesChartProps) {
   const [x0, x1] = xDomain;
   const inView = bands?.filter((b) => b.x >= x0 && b.x <= x1) ?? [];
-  const ys = [...points.map((p) => p.y), ...inView.flatMap((b) => [b.p3, b.p97])];
-  const ticks = niceTicks(Math.min(...ys), Math.max(...ys));
+  const ys = [
+    ...points.map((p) => p.y),
+    ...(secondary ?? []).map((p) => p.y),
+    ...inView.flatMap((b) => [b.p3, b.p97]),
+    ...(yMarks ?? []).map((m) => m.y),
+    ...(reference ? [reference.min, reference.max] : []),
+  ];
+  const ticks = niceTicks(Math.min(...ys), Math.max(...ys), 4, yWhole);
   const y0 = ticks[0];
   const y1 = ticks[ticks.length - 1];
   const sx = (x: number) => PAD.l + ((x - x0) / (x1 - x0)) * (W - PAD.l - PAD.r);
@@ -90,6 +104,7 @@ export function SeriesChart({ description, points, bands, xDomain, xTicks, xForm
           .join(' L')} Z`;
   const line = (pick: (b: CurveBand) => number) => inView.map((b, i) => `${i === 0 ? 'M' : 'L'}${sx(b.x).toFixed(1)},${sy(pick(b)).toFixed(1)}`).join(' ');
   const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
+  const path2 = (secondary ?? []).map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={description}>
@@ -98,6 +113,15 @@ export function SeriesChart({ description, points, bands, xDomain, xTicks, xForm
           <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={sy(v)} y2={sy(v)} />
           <text x={PAD.l - 6} y={sy(v) + 4} textAnchor="end">
             {yFormat(v)}
+          </text>
+        </g>
+      ))}
+      {reference && <rect className="band-outer" x={PAD.l} y={sy(reference.max)} width={W - PAD.l - PAD.r} height={sy(reference.min) - sy(reference.max)} />}
+      {yMarks?.map((m) => (
+        <g key={m.y}>
+          <line className="mark" x1={PAD.l} x2={W - PAD.r} y1={sy(m.y)} y2={sy(m.y)} />
+          <text x={W - PAD.r - 2} y={sy(m.y) - 3} textAnchor="end">
+            {m.label}
           </text>
         </g>
       ))}
@@ -116,6 +140,10 @@ export function SeriesChart({ description, points, bands, xDomain, xTicks, xForm
           <path className="mid-line" d={line((b) => b.p50)} />
         </>
       )}
+      {secondary && secondary.length > 1 && <path className="line secondary" d={path2} />}
+      {secondary?.map((p, i) => (
+        <rect key={`s${i}`} className="pt2" x={sx(p.x) - 3.5} y={sy(p.y) - 3.5} width="7" height="7" />
+      ))}
       {points.length > 1 && <path className="line" d={path} />}
       {points.map((p, i) => (
         <circle key={i} className="pt" cx={sx(p.x)} cy={sy(p.y)} r="4" />

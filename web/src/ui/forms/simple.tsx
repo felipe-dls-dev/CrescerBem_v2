@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { repos } from '../../data/repo';
 import { atTime, dateOf, now, timeOf, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
-import { appointmentStatusLabel, measurementLabel, measurementUnit } from '../../domain/labels';
+import { appointmentStatusLabel, measurementDecimals, measurementLabel, measurementUnit } from '../../domain/labels';
 import { Plausibility } from '../../domain/plausibility';
+import { PRESSURE_ALERT_TITLE, pressureAlert } from '../../domain/prenatal';
 import { Texts } from '../../domain/texts';
 import {
+  ALL_MEASUREMENT_TYPES,
   APPOINTMENT_STATUSES,
-  MEASUREMENT_TYPES,
+  PRENATAL_MEASUREMENT_TYPES,
   type Appointment,
   type AppointmentStatus,
   type GrowthMeasurement,
@@ -16,7 +18,7 @@ import {
   type Vaccine,
   type VaccineStatus,
 } from '../../domain/types';
-import { Card, ConfirmDialog, Loading, showToast } from '../components';
+import { Card, ConfirmDialog, Dialog, Loading, showToast } from '../components';
 import { ChoiceChips, DateField, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { goBack, type FormTarget } from '../router';
@@ -84,14 +86,20 @@ function MomentBody({ babyId, target, initial }: { babyId: number; target: FormT
 // ---------------------------------------------------------------------------
 
 const PLACES = ['Posto de saúde', 'Consultório', 'Farmácia'];
-const MEASUREMENT_OPTIONS = MEASUREMENT_TYPES.map((t) => ({ value: t, label: measurementLabel[t] }));
-/** Para a mãe: só peso e altura (perímetro cefálico é medida de bebê). */
-const MOTHER_MEASUREMENT_OPTIONS = MEASUREMENT_OPTIONS.filter((o) => o.value !== 'HEAD_CIRCUMFERENCE');
+const option = (t: MeasurementType) => ({ value: t, label: measurementLabel[t] });
+/** Para o bebê: peso, altura e perímetro cefálico. */
+const BABY_MEASUREMENT_OPTIONS = (['WEIGHT', 'HEIGHT', 'HEAD_CIRCUMFERENCE'] as const).map(option);
+/** Para a mãe: peso e altura (perímetro cefálico é medida de bebê) mais as medidas do pré-natal. */
+const MOTHER_MEASUREMENT_OPTIONS = [...(['WEIGHT', 'HEIGHT'] as const), ...PRENATAL_MEASUREMENT_TYPES].map(option);
 const MEASUREMENT_HINT: Record<MeasurementType, string> = {
   WEIGHT: 'Em quilos, ex.: 4,250',
   HEIGHT: 'Em centímetros, ex.: 54,5',
   HEAD_CIRCUMFERENCE: 'Em centímetros, ex.: 36,0',
+  BLOOD_PRESSURE: 'Em mmHg: a máxima é o primeiro número, ex.: 120',
+  UTERINE_HEIGHT: 'Em centímetros, medida pela equipe na consulta, ex.: 26',
+  FETAL_HEART_RATE: 'Batimentos por minuto, ouvidos na consulta, ex.: 140',
 };
+const isPrenatal = (t: MeasurementType) => (PRENATAL_MEASUREMENT_TYPES as readonly string[]).includes(t);
 
 export function GrowthForm({ target }: { target: FormTarget }) {
   const { loading, value } = useLoaded(target.id, repos.records.getGrowth);
@@ -102,19 +110,25 @@ export function GrowthForm({ target }: { target: FormTarget }) {
 function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormTarget; initial?: GrowthMeasurement }) {
   const { baby } = useBabyContext();
   const isMother = !!baby?.isMother;
-  const preset = MEASUREMENT_TYPES.find((t) => t === target.preset);
+  const preset = ALL_MEASUREMENT_TYPES.find((t) => t === target.preset);
   const [type, setType] = useState<MeasurementType>(initial?.type ?? preset ?? 'WEIGHT');
-  const [valueText, setValueText] = useState(initial ? Formats.decimal(initial.value, type === 'WEIGHT' ? 3 : 1) : '');
+  const [valueText, setValueText] = useState(initial ? Formats.decimal(initial.value, measurementDecimals[initial.type]) : '');
+  const [value2Text, setValue2Text] = useState(initial?.value2 != null ? Formats.decimal(initial.value2, 0) : '');
   const [date, setDate] = useState(initial?.date ?? target.date ?? today());
   const [place, setPlace] = useState(initial?.place ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [warning, setWarning] = useState<string | null>(null);
+  const [alert, setAlert] = useState<string[] | null>(null);
   const photos = usePhotoDraft('GROWTH', initial?.id);
 
   const parsed = Formats.parseDecimal(valueText);
+  const isPressure = type === 'BLOOD_PRESSURE';
+  const parsed2 = isPressure ? Formats.parseDecimal(value2Text) : null;
   const errors = [
-    parsed === null && `Informe o valor em ${measurementUnit[type]}.`,
+    parsed === null && (isPressure ? 'Informe a pressão máxima (o primeiro número), em mmHg.' : `Informe o valor em ${measurementUnit[type]}.`),
     parsed !== null && parsed <= 0 && 'O valor precisa ser maior que zero.',
+    isPressure && parsed2 === null && 'Informe a pressão mínima (o segundo número), em mmHg.',
+    isPressure && parsed !== null && parsed2 !== null && parsed2 >= parsed && 'A pressão mínima precisa ser menor que a máxima. Confira os números.',
     !date && 'Informe a data da medida.',
     date > today() && 'A data da medida não pode estar no futuro.',
   ].filter(Boolean) as string[];
@@ -125,11 +139,18 @@ function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormT
       babyId,
       type,
       value: parsed!,
+      value2: isPressure ? parsed2 : null,
       date,
       place: nz(place),
       notes: nz(notes),
     });
     await photos.commit(babyId, id);
+    // Pressão alta na gestação: depois de salvar, o aviso com a orientação do Ministério da Saúde.
+    const high = isPressure && parsed !== null && parsed2 !== null ? pressureAlert(parsed, parsed2) : [];
+    if (high.length > 0) {
+      setAlert(high);
+      return;
+    }
     showToast('Medida salva.');
     goBack();
   };
@@ -141,7 +162,7 @@ function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormT
         errors={errors}
         onSave={() => {
           // Valor improvável (ex.: peso em gramas): pede confirmação, mas respeita a decisão.
-          const w = parsed !== null && !isMother ? Plausibility.measurementWarning(type, parsed) : null;
+          const w = parsed !== null && (!isMother || isPrenatal(type)) ? Plausibility.measurementWarning(type, parsed, parsed2) : null;
           if (w) {
             setWarning(w);
             return;
@@ -158,8 +179,18 @@ function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormT
             : undefined
         }
       >
-        <ChoiceChips legend="O que você mediu?" value={type} onChange={(v) => v && setType(v)} options={isMother ? MOTHER_MEASUREMENT_OPTIONS : MEASUREMENT_OPTIONS} />
-        <TextField label={`Valor (${measurementUnit[type]})`} value={valueText} onChange={setValueText} inputMode="decimal" hint={MEASUREMENT_HINT[type]} required />
+        <ChoiceChips legend="O que você mediu?" value={type} onChange={(v) => v && setType(v)} options={isMother ? MOTHER_MEASUREMENT_OPTIONS : BABY_MEASUREMENT_OPTIONS} />
+        <TextField
+          label={isPressure ? 'Pressão máxima, sistólica (mmHg)' : `Valor (${measurementUnit[type]})`}
+          value={valueText}
+          onChange={setValueText}
+          inputMode="decimal"
+          hint={MEASUREMENT_HINT[type]}
+          required
+        />
+        {isPressure && (
+          <TextField label="Pressão mínima, diastólica (mmHg)" value={value2Text} onChange={setValue2Text} inputMode="numeric" hint="O segundo número, ex.: 80" required />
+        )}
         <DateField label="Data" value={date} onChange={setDate} max={today()} required />
         <ChoiceChips
           legend="Onde foi medido (opcional)"
@@ -184,6 +215,21 @@ function GrowthBody({ babyId, target, initial }: { babyId: number; target: FormT
           void persist();
         }}
       />
+      <Dialog
+        open={alert !== null}
+        onClose={goBack}
+        title={PRESSURE_ALERT_TITLE}
+        actions={
+          <button type="button" className="btn" onClick={goBack}>
+            Entendi
+          </button>
+        }
+      >
+        <p style={{ fontWeight: 600 }}>Medida salva.</p>
+        {alert?.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </Dialog>
     </>
   );
 }

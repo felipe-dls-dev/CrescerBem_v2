@@ -7,7 +7,7 @@
 
 import { daysBetween } from './dates';
 import { WHO_LMS, type LmsRow } from './whoStandards';
-import type { Baby, GrowthMeasurement, LocalDate, MeasurementType, Sex } from './types';
+import type { Baby, BodyMeasurementType, GrowthMeasurement, LocalDate, Sex } from './types';
 
 export const DAYS_PER_MONTH = 30.4375;
 export const MAX_CURVE_MONTHS = 24;
@@ -20,9 +20,9 @@ export const Z = { p3: -1.8808, p15: -1.0364, p50: 0, p85: 1.0364, p97: 1.8808 }
 
 export type CurveBand = { x: number; p3: number; p15: number; p50: number; p85: number; p97: number };
 
-const SERIES: Record<MeasurementType, 'wfa' | 'lhfa' | 'hcfa'> = { WEIGHT: 'wfa', HEIGHT: 'lhfa', HEAD_CIRCUMFERENCE: 'hcfa' };
+const SERIES: Record<BodyMeasurementType, 'wfa' | 'lhfa' | 'hcfa'> = { WEIGHT: 'wfa', HEIGHT: 'lhfa', HEAD_CIRCUMFERENCE: 'hcfa' };
 
-export const curveRows = (type: MeasurementType, sex: Sex): readonly LmsRow[] =>
+export const curveRows = (type: BodyMeasurementType, sex: Sex): readonly LmsRow[] =>
   WHO_LMS[`${SERIES[type]}_${sex === 'FEMALE' ? 'girls' : 'boys'}` as keyof typeof WHO_LMS];
 
 /** Parâmetros no mês (fracionário), por interpolação linear entre os meses vizinhos. */
@@ -53,12 +53,12 @@ export function normalCdf(z: number): number {
 }
 
 /** Percentil (0 a 100) de uma medida no mês indicado. */
-export function percentileOf(type: MeasurementType, sex: Sex, month: number, value: number): number {
+export function percentileOf(type: BodyMeasurementType, sex: Sex, month: number, value: number): number {
   return normalCdf(zScore(lmsAt(curveRows(type, sex), month), value)) * 100;
 }
 
 /** Faixas de referência do mês 0 ao 24, de mês em mês. */
-export function bandsFor(type: MeasurementType, sex: Sex): CurveBand[] {
+export function bandsFor(type: BodyMeasurementType, sex: Sex): CurveBand[] {
   const rows = curveRows(type, sex);
   return rows.map((r) => {
     const p = { L: r[1], M: r[2], S: r[3] };
@@ -118,7 +118,7 @@ export interface GrowthChart {
 }
 
 /** Pontos do bebê sobre a curva. Medidas após os 24 meses ficam de fora (a tabela acaba aí). */
-export function growthChart(baby: Baby, sex: Sex, type: MeasurementType, measurements: GrowthMeasurement[]): GrowthChart {
+export function growthChart(baby: Baby, sex: Sex, type: BodyMeasurementType, measurements: GrowthMeasurement[]): GrowthChart {
   const rows = curveRows(type, sex);
   let corrected = false;
   const points: GrowthPoint[] = [];

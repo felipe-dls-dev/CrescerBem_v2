@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildReport, emptyReportData } from './report';
-import { GROWTH_CHART_NOTE, NEEDS_SEX_TEXT, babyGrowthParts, pregnancyWeightParts, type ChartBlock, type ChartPart } from './reportCharts';
+import { GROWTH_CHART_NOTE, NEEDS_SEX_TEXT, babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock, type ChartPart } from './reportCharts';
 import type { Baby, GrowthMeasurement, MeasurementType } from './types';
 
 const girl: Baby = { id: 1, name: 'Bebê Teste', birthDate: '2026-06-01', colorIndex: 0, sex: 'FEMALE' };
@@ -136,5 +136,54 @@ describe('gráficos dentro do relatório', () => {
     const doc = buildReport({ ...request, baby: mother }, data, '2026-12-01T10:00');
     const chart = doc.sections.flatMap((s) => s.blocks).find((b) => b.kind === 'chart') as ChartBlock;
     expect(chart.title).toBe('Peso por semana de gestação');
+  });
+});
+
+describe('gráficos do relatório: medidas do pré-natal', () => {
+  const due = '2027-03-01';
+  const mm = (id: number, date: string, type: MeasurementType, value: number, value2?: number): GrowthMeasurement => ({
+    id,
+    babyId: -1,
+    date,
+    type,
+    value,
+    ...(value2 !== undefined ? { value2 } : {}),
+  });
+  const history = [
+    mm(1, '2026-09-01', 'BLOOD_PRESSURE', 112, 72),
+    mm(2, '2026-11-01', 'BLOOD_PRESSURE', 118, 76),
+    mm(3, '2026-12-01', 'BLOOD_PRESSURE', 144, 92),
+    mm(4, '2026-10-01', 'FETAL_HEART_RATE', 150),
+    mm(5, '2026-12-01', 'FETAL_HEART_RATE', 138),
+    mm(6, '2026-12-01', 'UTERINE_HEIGHT', 27),
+  ];
+
+  it('pressão: duas séries, linhas em 140 e 90 e a frase de atenção quando a última está alta', () => {
+    const parts = pregnancyMeasureParts(history, due);
+    const bp = charts(parts).find((c) => c.title.startsWith('Pressão arterial'))!;
+    expect(bp.points.map((p) => p.y)).toEqual([112, 118, 144]);
+    expect(bp.secondary?.map((p) => p.y)).toEqual([72, 76, 92]);
+    expect(bp.yMarks?.map((x) => x.y)).toEqual([140, 90]);
+    expect(bp.legend.join(' ')).toContain('pressão mínima');
+    expect(texts(parts).join('\n')).toContain('procure atendimento imediatamente');
+  });
+
+  it('batimentos: faixa de 120 a 160 e frase de dentro da faixa; altura uterina com um ponto só vira texto, sem gráfico', () => {
+    const parts = pregnancyMeasureParts(history, due);
+    const fhr = charts(parts).find((c) => c.title.startsWith('Batimentos'))!;
+    expect(fhr.reference).toEqual({ min: 120, max: 160 });
+    expect(texts(parts).join('\n')).toContain('entre 120 e 160');
+    expect(charts(parts).some((c) => c.title.startsWith('Altura uterina'))).toBe(false);
+  });
+
+  it('sem medidas do pré-natal não acrescenta nada', () => {
+    expect(pregnancyMeasureParts([mm(1, '2026-09-01', 'WEIGHT', 60)], due)).toEqual([]);
+    expect(pregnancyMeasureParts([], null)).toEqual([]);
+  });
+
+  it('sem data do parto usa semanas desde a primeira medida', () => {
+    const [chart] = charts(pregnancyMeasureParts(history, null));
+    expect(chart.xLabel).toBe('Semanas desde a primeira medida');
+    expect(chart.marks).toBeUndefined();
   });
 });

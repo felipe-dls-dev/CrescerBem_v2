@@ -218,14 +218,25 @@ class Renderer {
     const plotBottom = top + CHART_HEIGHT - CHART_PAD.bottom;
     const [x0, x1] = block.xDomain;
     const inView = (block.bands ?? []).filter((b) => b.x >= x0 && b.x <= x1);
-    const ys = [...block.points.map((p) => p.y), ...inView.flatMap((b) => [b.p3, b.p97])];
-    const ticks = niceTicks(Math.min(...ys), Math.max(...ys));
+    const ys = [
+      ...block.points.map((p) => p.y),
+      ...(block.secondary ?? []).map((p) => p.y),
+      ...inView.flatMap((b) => [b.p3, b.p97]),
+      ...(block.yMarks ?? []).map((m) => m.y),
+      ...(block.reference ? [block.reference.min, block.reference.max] : []),
+    ];
+    const ticks = niceTicks(Math.min(...ys), Math.max(...ys), 4, block.yDecimals === 0);
     const y0 = ticks[0];
     const y1 = ticks[ticks.length - 1];
     const sx = (x: number) => left + ((x - x0) / (x1 - x0)) * (right - left);
     const sy = (y: number) => plotTop + (1 - (y - y0) / (y1 - y0)) * (plotBottom - plotTop);
     const along = (pick: (b: (typeof inView)[number]) => number): [number, number][] => inView.map((b) => [sx(b.x), sy(pick(b))]);
 
+    // Faixa de referência única (batimentos do bebê).
+    if (block.reference) {
+      this.pdf.setFillColor(...CURVE_OUTER);
+      this.pdf.rect(left, sy(block.reference.max), right - left, sy(block.reference.min) - sy(block.reference.max), 'F');
+    }
     // Faixas de referência: clara (P3 a P97), escura (P15 a P85) e a mediana tracejada.
     if (inView.length > 1) {
       this.polygon([...along((b) => b.p97), ...along((b) => b.p3).reverse()], CURVE_OUTER);
@@ -258,6 +269,10 @@ class Renderer {
       this.pdf.line(sx(m.x), plotTop, sx(m.x), plotBottom);
       this.pdf.text(toPdfText(m.label), sx(m.x) + 3, plotTop + 2, { baseline: 'top' });
     }
+    for (const m of block.yMarks ?? []) {
+      this.pdf.line(left, sy(m.y), right, sy(m.y));
+      this.pdf.text(toPdfText(m.label), right - 2, sy(m.y) - 2, { align: 'right', baseline: 'bottom' });
+    }
     this.pdf.setLineDashPattern([], 0);
 
     if (inView.length > 1) {
@@ -266,6 +281,23 @@ class Renderer {
       this.pdf.setLineDashPattern([4, 3], 0);
       this.polyline(along((b) => b.p50));
       this.pdf.setLineDashPattern([], 0);
+    }
+
+    // Segunda série (pressão mínima): tracejada, com quadrados.
+    const squares = (block.secondary ?? []).map((p): [number, number] => [sx(p.x), sy(p.y)]);
+    if (squares.length > 0) {
+      this.pdf.setDrawColor(...BRAND);
+      this.pdf.setLineWidth(1.2);
+      this.pdf.setLineDashPattern([4, 3], 0);
+      this.polyline(squares);
+      this.pdf.setLineDashPattern([], 0);
+      for (const [x, y] of squares) {
+        this.pdf.setFillColor(255, 255, 255);
+        this.pdf.rect(x - 3.3, y - 3.3, 6.6, 6.6, 'F');
+        this.pdf.setDrawColor(...BRAND_DARK);
+        this.pdf.setLineWidth(1.2);
+        this.pdf.rect(x - 2.6, y - 2.6, 5.2, 5.2, 'S');
+      }
     }
 
     // Medidas registradas.

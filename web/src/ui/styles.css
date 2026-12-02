@@ -476,6 +476,8 @@ a.row:hover, button.row:hover { background: var(--surface-high); }
 .chart .grid { stroke: var(--outline); stroke-width: 1; }
 .chart .line { stroke: var(--primary); stroke-width: 2.5; fill: none; }
 .chart .pt { fill: var(--primary); }
+.chart .line.secondary { stroke-width: 2; stroke-dasharray: 6 4; }
+.chart .pt2 { fill: var(--surface); stroke: var(--primary); stroke-width: 2; }
 
 /* ---------- Fotos ---------- */
 

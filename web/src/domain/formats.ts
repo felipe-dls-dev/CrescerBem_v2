@@ -82,13 +82,17 @@ export const Formats = {
     return value.toFixed(Math.max(0, decimals)).replace('.', ',');
   },
 
-  /** Ex.: "3,450 kg", "52,0 cm". */
-  measurement(type: MeasurementType, value: number): string {
+  /** Ex.: "3,450 kg", "52,0 cm"; a pressão leva a mínima em [value2]: "120/80 mmHg". */
+  measurement(type: MeasurementType, value: number, value2?: number | null): string {
+    if (type === 'BLOOD_PRESSURE') {
+      const low = value2 == null ? '' : `/${Formats.decimal(value2, 0)}`;
+      return `${Formats.decimal(value, 0)}${low} ${measurementUnit[type]}`;
+    }
     return `${Formats.decimal(value, measurementDecimals[type])} ${measurementUnit[type]}`;
   },
 
-  measurementTitle(type: MeasurementType, value: number): string {
-    return `${measurementLabel[type]}: ${Formats.measurement(type, value)}`;
+  measurementTitle(type: MeasurementType, value: number, value2?: number | null): string {
+    return `${measurementLabel[type]}: ${Formats.measurement(type, value, value2)}`;
   },
 
   temperature(value: number): string {

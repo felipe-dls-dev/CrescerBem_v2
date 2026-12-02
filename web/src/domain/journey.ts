@@ -110,7 +110,7 @@ function recordEvents(data: ReportData, today: LocalDate): JourneyEvent[] {
         key: `GROWTH:${g.id}`,
         kind: 'RECORD',
         date: g.date,
-        title: `${measurementLabel[g.type]}: ${Formats.measurement(g.type, g.value)}`,
+        title: `${measurementLabel[g.type]}: ${Formats.measurement(g.type, g.value, g.value2)}`,
         detail: shorten(joinText([g.place, g.notes])),
         record: { type: 'GROWTH', id: g.id! },
       }),

@@ -15,12 +15,12 @@ import {
   recordTypePluralLabel,
   yesNo,
 } from './labels';
-import { babyGrowthParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
+import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
 import { Texts } from './texts';
 import { medicationReferenceTime, medicationStatusText, symptomsText } from './timeline';
 import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from './vaccineRules';
 import {
-  MEASUREMENT_TYPES,
+  ALL_MEASUREMENT_TYPES,
   type Appointment,
   type Baby,
   type Feeding,
@@ -309,7 +309,7 @@ function medicationSection(data: ReportData, generatedAt: LocalDateTime): Report
 /** Gráficos da seção de medidas: mãe (peso na gestação) ou bebê (curvas da OMS). Usam a história toda. */
 function growthCharts(baby: Baby, source: ReportData): ReportBlock[] {
   const history = (source.growthHistory ?? []).filter((m) => m.babyId === baby.id);
-  return baby.isMother ? pregnancyWeightParts(history, source.dueDate) : babyGrowthParts(baby, history);
+  return baby.isMother ? [...pregnancyWeightParts(history, source.dueDate), ...pregnancyMeasureParts(history, source.dueDate)] : babyGrowthParts(baby, history);
 }
 
 function growthSection(data: ReportData, includePhotos: boolean, baby: Baby, source: ReportData): ReportSection {
@@ -326,13 +326,13 @@ function growthSection(data: ReportData, includePhotos: boolean, baby: Baby, sou
       rows: items.map((m) => [
         Formats.date(m.date),
         measurementLabel[m.type],
-        Formats.measurement(m.type, m.value),
+        Formats.measurement(m.type, m.value, m.value2),
         [m.place, m.notes].filter((x): x is string => !!x && x.trim() !== '').join(' · '),
       ]),
       weights: [1.2, 1.5, 1.2, 2.6],
     },
   ];
-  for (const type of MEASUREMENT_TYPES) {
+  for (const type of ALL_MEASUREMENT_TYPES) {
     const ofType = items.filter((m) => m.type === type);
     if (ofType.length === 0) continue;
     // Último pela data; em empate fica o primeiro da lista (igual ao maxByOrNull do Kotlin).
@@ -341,7 +341,7 @@ function growthSection(data: ReportData, includePhotos: boolean, baby: Baby, sou
       kind: 'paragraph',
       text:
         `Último registro de ${measurementLabel[type].toLowerCase()} no período: ` +
-        `${Formats.measurement(type, last.value)} em ${Formats.date(last.date)}.`,
+        `${Formats.measurement(type, last.value, last.value2)} em ${Formats.date(last.date)}.`,
     });
   }
   blocks.push(...charts);

@@ -32,11 +32,12 @@ import {
 } from '../../domain/insights';
 import { measurementLabel, measurementUnit, symptomLabel } from '../../domain/labels';
 import type { ReportData } from '../../domain/report';
-import { MEASUREMENT_TYPES, type Baby, type LocalDate, type MeasurementType, type Pregnancy } from '../../domain/types';
+import { MEASUREMENT_TYPES, type Baby, type BodyMeasurementType, type LocalDate, type Pregnancy } from '../../domain/types';
 import { Card, EmptyHint, Loading, Row } from '../components';
 import { BarChart, ChartFigure, Meter, SeriesChart } from '../charts';
 import { ChoiceChips } from '../fields';
 import { Link } from '../link';
+import { PrenatalMeasuresSection } from './prenatalMeasures';
 import { formPath } from '../router';
 
 const PERIODS: Period[] = [7, 30, 90, 'ALL'];
@@ -94,6 +95,7 @@ function MotherSections({ data, pregnancy, start, day }: { data: ReportData; pre
     <>
       <WeightSection data={data} pregnancy={pregnancy} />
       {pregnancy && <PrenatalSection data={data} pregnancy={pregnancy} day={day} />}
+      <PrenatalMeasuresSection data={data} pregnancy={pregnancy} />
     </>
   );
 }
@@ -134,6 +136,7 @@ function WeightSection({ data, pregnancy }: { data: ReportData; pregnancy?: Preg
             xTicks={pregnancy ? [0, 10, 20, 30, 40] : [...new Set([0, Math.round(maxX / 2), maxX])]}
             xFormat={(x) => String(x)}
             yFormat={(y) => fmt(y, 0)}
+            yWhole
             xMarks={pregnancy ? [{ x: 0, label: '1º tri' }, { x: 14, label: '2º tri' }, { x: 28, label: '3º tri' }] : undefined}
           />
         </ChartFigure>
@@ -289,7 +292,7 @@ function BabySections({ baby, data, start, day, period }: { baby: Baby; data: Re
 }
 
 function GrowthSection({ baby, data }: { baby: Baby; data: ReportData }) {
-  const [type, setType] = useState<MeasurementType>('WEIGHT');
+  const [type, setType] = useState<BodyMeasurementType>('WEIGHT');
   const decimals = type === 'WEIGHT' ? 2 : 1;
   const unit = measurementUnit[type];
   const sex = baby.sex ?? null;
@@ -343,6 +346,7 @@ function GrowthSection({ baby, data }: { baby: Baby; data: ReportData }) {
             xTicks={xTicks}
             xFormat={(x) => String(x)}
             yFormat={(y) => fmt(y, type === 'WEIGHT' ? 1 : 0)}
+            yWhole={type !== 'WEIGHT'}
           />
           <p className="legend">
             <span>Faixa clara: percentis 3 a 97, onde está a maioria dos bebês.</span>

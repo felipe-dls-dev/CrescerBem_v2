@@ -144,3 +144,16 @@ Aba **Jornada** em Relatórios (tarefa 54): a história da família em ordem, da
 - **Texto:** só descreve datas e registros. As datas de trimestre e de 37 semanas são a conta de calendário da gestação (a mesma de `gestation.ts`); a tela diz que o acompanhamento é da equipe de saúde. A frase "a partir de 37 semanas o bebê é considerado a termo" e as datas de trimestre aguardam revisão do profissional de saúde.
 - **Perfis:** a mãe vê a gestação e, depois do nascimento, o nascimento de cada bebê (gêmeos incluídos) e os registros dela; cada bebê vê a gestação de onde nasceu (só os marcos, sem os registros da mãe) e os meses de vida.
 
+## 15. Medidas do pré-natal
+
+Pressão arterial (máxima e mínima), altura uterina e batimentos do bebê, registrados pela mãe em Registrar, Medida (tarefa 55). Ficam na mesma tabela das medidas (`growth`), no perfil da mãe; a pressão guarda a mínima em `value2`. Nada novo é enviado. Entram em Evolução, na Jornada, no PDF e na cópia de segurança (versão 3).
+
+Os únicos números de referência são os do Ministério da Saúde, citados no texto da tela (`web/src/domain/prenatal.ts` guarda as fontes). Lidos nos PDFs oficiais em 02/12/2026:
+
+- **Pressão:** `≥ 140 × 90 mmHg` é pressão alta e `≥ 160 × 110 mmHg` é urgência (Caderneta Brasileira da Gestante, 2026, p. 41); buscar atendimento imediato se a pressão estiver acima de 140 x 90 (p. 28). Depois de salvar uma pressão nessas faixas, o app mostra um aviso com a orientação e os sinais de alerta (dor de cabeça forte, alterações na visão, dor forte na região do estômago, inchaço repentino). A caderneta pede "duas medidas": o aviso manda repetir a medida em repouso.
+- **Batimentos do bebê:** 120 a 160 por minuto é considerado normal (Cadernos de Atenção Básica nº 32, 2012, seção 5.9.2). A faixa aparece no gráfico e a frase diz se o último valor está dentro ou fora; quem avalia é a equipe.
+- **Altura uterina:** sem faixa de referência. O Ministério da Saúde não publica valores numéricos por semana (a curva da caderneta de 2012 é só uma imagem; a de 2026 mudou para uma curva única). O app mostra só os valores registrados.
+- **Avisos de digitação** (nunca bloqueiam): pressão em cmHg (ex.: 12 por 8), valores fora do comum. A pressão mínima precisa ser menor que a máxima.
+
+Aguardam revisão do profissional de saúde: os textos do aviso de pressão alta e das frases sobre a última medida.
+

@@ -46,12 +46,18 @@ export const measurementLabel: Record<MeasurementType, string> = {
   WEIGHT: 'Peso',
   HEIGHT: 'Altura',
   HEAD_CIRCUMFERENCE: 'Perímetro cefálico',
+  BLOOD_PRESSURE: 'Pressão arterial',
+  UTERINE_HEIGHT: 'Altura uterina',
+  FETAL_HEART_RATE: 'Batimentos do bebê',
 };
 
 export const measurementUnit: Record<MeasurementType, string> = {
   WEIGHT: 'kg',
   HEIGHT: 'cm',
   HEAD_CIRCUMFERENCE: 'cm',
+  BLOOD_PRESSURE: 'mmHg',
+  UTERINE_HEIGHT: 'cm',
+  FETAL_HEART_RATE: 'bpm',
 };
 
 /** Casas decimais exibidas: peso com 3 (gramas), comprimentos com 1. */
@@ -59,6 +65,9 @@ export const measurementDecimals: Record<MeasurementType, number> = {
   WEIGHT: 3,
   HEIGHT: 1,
   HEAD_CIRCUMFERENCE: 1,
+  BLOOD_PRESSURE: 0,
+  UTERINE_HEIGHT: 1,
+  FETAL_HEART_RATE: 0,
 };
 
 export const sexLabel: Record<Sex, string> = {

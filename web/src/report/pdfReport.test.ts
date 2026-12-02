@@ -88,6 +88,24 @@ describe('PDF do relatório', () => {
     expect(new TextDecoder().decode(new Uint8Array(m.pdf.output('arraybuffer')).slice(0, 5))).toBe('%PDF-');
   });
 
+  it('desenha as medidas do pré-natal da mãe: pressão com duas séries e a faixa dos batimentos', async () => {
+    const mother = { id: -1, name: 'Ana', birthDate: '2000-01-01', colorIndex: 5, isMother: true };
+    const row = (id: number, date: string, type: 'BLOOD_PRESSURE' | 'FETAL_HEART_RATE' | 'UTERINE_HEIGHT', value: number, value2?: number) => ({ id, babyId: -1, date, type, value, ...(value2 ? { value2 } : {}) });
+    const history = [
+      row(1, '2026-09-01', 'BLOOD_PRESSURE', 112, 72),
+      row(2, '2026-10-15', 'BLOOD_PRESSURE', 118, 76),
+      row(3, '2026-11-20', 'BLOOD_PRESSURE', 146, 94),
+      row(4, '2026-10-15', 'FETAL_HEART_RATE', 150),
+      row(5, '2026-11-20', 'FETAL_HEART_RATE', 138),
+      row(6, '2026-11-20', 'UTERINE_HEIGHT', 27),
+    ];
+    const only = { ...request, baby: mother, types: ['GROWTH' as const] };
+    const without = await renderReportPdf(buildReport(only, { ...emptyReportData(), dueDate: '2027-03-01' }, '2026-12-01T10:00'));
+    const withCharts = await renderReportPdf(buildReport(only, { ...emptyReportData(), measurements: history, growthHistory: history, dueDate: '2027-03-01' }, '2026-12-01T10:00'));
+    expect(withCharts.pdf.output('arraybuffer').byteLength).toBeGreaterThan(without.pdf.output('arraybuffer').byteLength + 2500);
+    expect(new TextDecoder().decode(new Uint8Array(withCharts.pdf.output('arraybuffer')).slice(0, 5))).toBe('%PDF-');
+  });
+
   it('gráfico não fica cortado entre páginas', async () => {
     const history = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, babyId: 1, date: '2026-09-01', type: 'WEIGHT' as const, value: 3 + i / 20 }));
     const data = { ...bigData(), growthHistory: history };

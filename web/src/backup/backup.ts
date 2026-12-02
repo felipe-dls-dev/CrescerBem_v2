@@ -12,7 +12,9 @@ import {
   FEEDING_TYPES,
   FOOD_TEXTURES,
   INTENSITIES,
-  MEASUREMENT_TYPES,
+  ALL_MEASUREMENT_TYPES,
+  CHECKLIST_LISTS,
+  TRACKER_KINDS,
   MEDICATION_STATUSES,
   RECORD_TYPES,
   DATING_METHODS,
@@ -26,8 +28,8 @@ import {
 import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload } from './crypto';
 
 export const BACKUP_FORMAT = 'crescer-bem-backup';
-/** Versão 2 inclui mãe e gestação. Cópias da versão 1 continuam podendo ser restauradas. */
-export const BACKUP_VERSION = 2;
+/** Versão 2 inclui mãe e gestação; a 3, marcos, checklist e contadores. Cópias antigas continuam podendo ser restauradas. */
+export const BACKUP_VERSION = 3;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -58,6 +60,10 @@ export interface BackupData {
   /** Só nas cópias a partir da versão 2. */
   mother: Row[];
   pregnancies: Row[];
+  /** Só nas cópias a partir da versão 3. */
+  milestones: Row[];
+  checklist: Row[];
+  trackers: Row[];
 }
 
 interface PlainEnvelope {
@@ -106,6 +112,9 @@ async function snapshot(db: CrescerBemDB): Promise<BackupData> {
     photos: rows(photoRows),
     mother: rows(await db.mother.toArray()),
     pregnancies: rows(await db.pregnancies.toArray()),
+    milestones: rows(await db.milestones.toArray()),
+    checklist: rows(await db.checklist.toArray()),
+    trackers: rows(await db.trackers.toArray()),
   };
 }
 
@@ -215,8 +224,9 @@ const SPECS: Record<keyof BackupData, Spec> = {
     id: isId,
     babyId: isOwnerId,
     date: isDate,
-    type: oneOf(MEASUREMENT_TYPES),
+    type: oneOf(ALL_MEASUREMENT_TYPES),
     value: isNum,
+    value2: optional(isNum),
     place: optional(isString),
     notes: optional(isString),
   },
@@ -323,10 +333,33 @@ const SPECS: Record<keyof BackupData, Spec> = {
     babyIds: optional(listOf(isId)),
     endedAt: optional(isDate),
   },
+  milestones: {
+    id: isId,
+    babyId: isId,
+    key: isString,
+    achievedDate: isDate,
+  },
+  checklist: {
+    id: isId,
+    list: oneOf(CHECKLIST_LISTS),
+    key: optional(isString),
+    text: optional(isString),
+    done: isBool,
+    hidden: optional(isBool),
+  },
+  trackers: {
+    id: isId,
+    kind: oneOf(TRACKER_KINDS),
+    startedAt: isNum,
+    endedAt: optional(isNum),
+    items: listOf((v) => !!v && typeof v === 'object' && isNum((v as { start?: unknown }).start) && optional(isNum)((v as { end?: unknown }).end)),
+  },
 };
 
-/** Tabelas que cópias antigas não têm (e que não apontam para um bebê). */
-const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies'];
+/** Tabelas que cópias antigas podem não ter. */
+const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers'];
+/** Tabelas que não apontam para um bebê (são da mãe). */
+const OWNERLESS_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'checklist', 'trackers'];
 
 /** Confere a estrutura e devolve só os campos conhecidos de cada registro. */
 export function validateBackupData(raw: unknown): BackupData {
@@ -359,7 +392,7 @@ export function validateBackupData(raw: unknown): BackupData {
       const id = row.id as number;
       if (ids.has(id)) throw new InvalidBackupError(`A cópia de segurança tem registros repetidos em "${table}".`);
       ids.add(id);
-      if (table !== 'babies' && !NEW_TABLES.includes(table) && !babyIds.has(row.babyId as number)) {
+      if (table !== 'babies' && !OWNERLESS_TABLES.includes(table) && !babyIds.has(row.babyId as number)) {
         throw new InvalidBackupError(`A cópia de segurança tem um registro de "${table}" sem bebê correspondente.`);
       }
     }
@@ -417,6 +450,9 @@ export async function restoreBackup(
     await db.photos.bulkAdd(photos);
     await db.mother.bulkAdd(data.mother as never[]);
     await db.pregnancies.bulkAdd(data.pregnancies as never[]);
+    await db.milestones.bulkAdd(data.milestones as never[]);
+    await db.checklist.bulkAdd(data.checklist as never[]);
+    await db.trackers.bulkAdd(data.trackers as never[]);
   });
 
   // O bebê ativo salvo pode não existir na cópia.
