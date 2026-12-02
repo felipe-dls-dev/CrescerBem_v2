@@ -64,8 +64,8 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'relatorio',
-    route: null,
-    target: 'relatorio',
+    route: 'relatorio',
+    target: 'tab-relatorio',
     title: 'Relatórios',
     text: 'Gráficos da evolução do bebê e da mãe, a jornada da gestação ao primeiro ano e o PDF para levar ao pediatra. O PDF só sai do aparelho se você compartilhar.',
   },

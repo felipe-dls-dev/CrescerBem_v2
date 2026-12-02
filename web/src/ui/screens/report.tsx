@@ -14,7 +14,7 @@ import { useBabyContext } from '../context';
 import { CheckField, ChoiceChips, DateField, SelectField } from '../fields';
 import { ownerLabel } from '../../domain/owner';
 import { Icon } from '../icons';
-import { goBack, useRoute } from '../router';
+import { useRoute } from '../router';
 import { EvolutionTab } from './evolution';
 import { JourneyTab } from './journey';
 import { NoBaby } from './shared';
@@ -47,12 +47,7 @@ export function ReportScreen() {
 
   return (
     <>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: -8 }}>
-        <button type="button" className="icon-btn" onClick={goBack} aria-label="Voltar">
-          <Icon name="back" />
-        </button>
-        <h1>Relatórios</h1>
-      </header>
+      <h1>Relatórios</h1>
       {!selected ? (
         <NoBaby>Cadastre a gestação ou o bebê e faça alguns registros para ver os relatórios.</NoBaby>
       ) : (

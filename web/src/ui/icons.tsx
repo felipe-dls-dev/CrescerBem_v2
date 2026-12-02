@@ -3,7 +3,7 @@
 import type { ReactElement } from 'react';
 import type { RecordType } from '../domain/types';
 
-type IconName =
+export type IconName =
   | 'today' | 'calendar' | 'baby' | 'health' | 'food' | 'add' | 'close' | 'back' | 'left' | 'right'
   | 'expand' | 'check' | 'checkCircle' | 'delete' | 'edit' | 'settings' | 'report' | 'sun' | 'moon'
   | 'event' | 'vaccine' | 'sick' | 'scale' | 'pill' | 'sparkle' | 'warning' | 'info' | 'clock'

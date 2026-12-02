@@ -14,7 +14,7 @@ import { BirthForm, PregnancyForm } from './forms/pregnancy';
 import { AppointmentForm, GrowthForm, MomentForm, VaccineForm } from './forms/simple';
 import { Icon } from './icons';
 import { Link } from './link';
-import { MOTHER_TABS, parseFormRoute, TABS, useRoute, type Route } from './router';
+import { MOTHER_TABS, parseFormRoute, TABS, useRoute, type Route, type TabDef } from './router';
 import { AboutScreen } from './screens/about';
 import { BabyScreen } from './screens/baby';
 import { CalendarScreen } from './screens/calendar';
@@ -95,6 +95,21 @@ function Screen({ route }: { route: Route }) {
   }
 }
 
+/** Telas estreitas (menos de 375 px): o menu inferior usa os textos curtos. */
+function useNarrowScreen(): boolean {
+  const query = '(max-width: 374px)';
+  const [narrow, setNarrow] = useState(() => (typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false));
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(query);
+    const onChange = () => setNarrow(media.matches);
+    onChange();
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return narrow;
+}
+
 export function App() {
   const route = useRoute();
   const babiesState = useLive(() => repos.babies.list(), []);
@@ -104,7 +119,8 @@ export function App() {
   const mother = motherState.value ?? null;
   const baby = repos.babies.resolveActive(babies, activeId, mother);
   const owners = useMemo(() => (mother ? [...babies, motherOwner(mother)] : babies), [babies, mother]);
-  const tabs = baby?.isMother ? MOTHER_TABS : TABS;
+  const tabs: readonly TabDef[] = baby?.isMother ? MOTHER_TABS : TABS;
+  const narrow = useNarrowScreen();
   const effective = useApplyTheme(baby?.colorIndex ?? 0);
   const mode = useThemeMode();
   const [picker, setPicker] = useState<{ open: boolean; date?: LocalDate }>({ open: false });
@@ -174,9 +190,6 @@ export function App() {
             >
               <Icon name={effective === 'dark' ? 'sun' : 'moon'} />
             </button>
-            <Link className="icon-btn" to="relatorio" ariaLabel="Relatórios" tour="relatorio">
-              <Icon name="report" />
-            </Link>
             <Link className="icon-btn" to="ajustes" ariaLabel="Ajustes" tour="ajustes">
               <Icon name="settings" />
             </Link>
@@ -197,14 +210,14 @@ export function App() {
                 Registrar
               </button>
             )}
-            <nav className="bottom-nav" aria-label="Principal">
+            <nav className={`bottom-nav${tabs.length > 5 ? ' dense' : ''}`} aria-label="Principal">
               <div className="inner">
                 {tabs.map((tab) => (
                   <a key={tab.path} href={`#/${tab.path}`} aria-current={first === tab.path ? 'page' : undefined} data-tour={`tab-${tab.path}`}>
                     <span className="pill">
                       <Icon name={tab.icon} />
                     </span>
-                    {tab.label}
+                    <span className="nav-label">{narrow && tab.short ? tab.short : tab.label}</span>
                   </a>
                 ))}
               </div>

@@ -121,7 +121,7 @@ test('a mãe registra consulta, remédio, sintoma e medida, e o perfil dela fica
 
   // Perfil da mãe: abas próprias, sem Bebê e Alimentação.
   const nav = page.getByRole('navigation', { name: 'Principal' });
-  await expect(nav.getByRole('link')).toHaveText(['Hoje', 'Calendário', 'Saúde', 'Gestação']);
+  await expect(nav.getByRole('link')).toHaveText(['Hoje', 'Calendário', 'Saúde', 'Gestação', 'Relatórios']);
   await expect(page.getByText('Alimentação de hoje')).toBeHidden();
 
   // Registrar: sem alimentação.

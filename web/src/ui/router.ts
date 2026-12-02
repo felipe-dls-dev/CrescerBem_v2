@@ -3,22 +3,33 @@
 
 import { useEffect, useState } from 'react';
 import { RECORD_TYPES, type LocalDate, type RecordType } from '../domain/types';
+import type { IconName } from './icons';
+
+/** [short]: texto mais curto que aparece em telas estreitas (o nome da aba é sempre o texto visível). */
+export interface TabDef {
+  path: string;
+  label: string;
+  icon: IconName;
+  short?: string;
+}
 
 export const TABS = [
   { path: 'hoje', label: 'Hoje', icon: 'today' },
   { path: 'calendario', label: 'Calendário', icon: 'calendar' },
   { path: 'bebe', label: 'Bebê', icon: 'baby' },
   { path: 'saude', label: 'Saúde', icon: 'health' },
-  { path: 'alimentacao', label: 'Alimentação', icon: 'food' },
-] as const;
+  { path: 'alimentacao', label: 'Alimentação', icon: 'food', short: 'Alimentos' },
+  { path: 'relatorio', label: 'Relatórios', icon: 'report' },
+] as const satisfies readonly TabDef[];
 
-/** Abas quando o perfil ativo é a mãe: sem Bebê e Alimentação, com Gestação. */
+/** Abas quando o perfil ativo é a mãe: sem Bebê e Alimentação, com Gestação. Relatórios é aba nos dois casos. */
 export const MOTHER_TABS = [
   { path: 'hoje', label: 'Hoje', icon: 'today' },
   { path: 'calendario', label: 'Calendário', icon: 'calendar' },
   { path: 'saude', label: 'Saúde', icon: 'health' },
   { path: 'gestacao', label: 'Gestação', icon: 'baby' },
-] as const;
+  { path: 'relatorio', label: 'Relatórios', icon: 'report' },
+] as const satisfies readonly TabDef[];
 
 export type TabPath = (typeof TABS)[number]['path'];
 

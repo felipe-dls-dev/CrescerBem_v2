@@ -38,8 +38,8 @@ test('boas-vindas, cadastro do primeiro bebê e tour guiado por todas as telas',
     ['Bebê', /#\/bebe$/],
     ['Saúde', /#\/saude$/],
     ['Alimentação', /#\/alimentacao$/],
-    ['Relatórios', /#\/alimentacao$/],
-    ['Ajustes', /#\/alimentacao$/],
+    ['Relatórios', /#\/relatorio$/],
+    ['Ajustes', /#\/relatorio$/],
     ['Primeiros passos', /#\/hoje$/],
   ];
   for (const [title, screen] of steps) {
