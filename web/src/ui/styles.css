@@ -843,6 +843,7 @@ dialog.tour::backdrop { background: transparent; }
 .check-add .field { width: 100%; }
 
 /* Tabela dos últimos 7 dias da rotina: texto à esquerda e uma coluna estreita por dia. */
-.routine-week { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.routine-week { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.9375rem; }
+.routine-week th:first-child { width: 34%; }
 .routine-week th, .routine-week td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--outline); }
 .routine-week th[scope='row'], .routine-week thead th:first-child { text-align: left; font-weight: 600; overflow-wrap: anywhere; }

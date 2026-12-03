@@ -3,6 +3,15 @@ import { createBaby, freshStart } from './helpers';
 
 // Modo madrugada: tema escolhido, horário automático, saída pelo botão do topo, botões maiores e sem animações.
 
+/**
+ * Um instante cuja hora em São Paulo (o fuso fixado no playwright.config para o navegador) é [hour]:[minute] de hoje.
+ * Não pode usar `setHours` do Node: o CI roda em UTC e o computador de quem desenvolve, não.
+ */
+function at(hour: number, minute = 0): Date {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()); // AAAA-MM-DD
+  return new Date(`${today}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00-03:00`); // sem horário de verão desde 2019
+}
+
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const css = (page: Page, selector: string, property: string) =>
   page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s as string)!).getPropertyValue(p as string), [selector, property]);
@@ -46,11 +55,6 @@ test('a escolha de Madrugada continua depois de recarregar a página', async ({ 
 });
 
 test('horário automático: liga na janela, desliga fora dela, e sair da madrugada desliga o horário', async ({ page }) => {
-  const at = (hour: number, minute = 0) => {
-    const d = new Date();
-    d.setHours(hour, minute, 0, 0);
-    return d;
-  };
   await page.clock.install({ time: at(12) });
   await page.clock.setFixedTime(at(12));
   await freshStart(page);
@@ -82,11 +86,6 @@ test('horário automático: liga na janela, desliga fora dela, e sair da madruga
 });
 
 test('mudar o horário em Ajustes vale na hora', async ({ page }) => {
-  const at = (hour: number, minute = 0) => {
-    const d = new Date();
-    d.setHours(hour, minute, 0, 0);
-    return d;
-  };
   await page.clock.install({ time: at(15) });
   await page.clock.setFixedTime(at(15));
   await freshStart(page);

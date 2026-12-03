@@ -114,6 +114,10 @@ test('a tela e o cartão passam no axe e cabem em 320 px', async ({ page }) => {
   await page.getByRole('group', { name: 'Ideias para começar' }).getByRole('button', { name: 'Banho' }).click();
   await page.getByRole('group', { name: 'Ideias para começar' }).getByRole('button', { name: 'Passeio ao ar livre' }).click();
   await run(); // tela com a lista e a tabela
+  // Com uma fonte bem larga (o padrão do Linux do CI é mais largo que o do Windows) a tabela dos 7 dias ainda cabe, sem rolagem.
+  await page.evaluate(() => document.body.style.setProperty('font-family', 'Verdana, "DejaVu Sans", sans-serif', 'important'));
+  await run();
+  await page.evaluate(() => document.body.style.removeProperty('font-family'));
   await page.goto('/#/hoje');
   await card(page).getByLabel('Banho').check();
   await run(); // cartão com a lista

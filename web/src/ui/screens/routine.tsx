@@ -133,7 +133,7 @@ export function RoutineScreen() {
 
       {items.length > 0 && (
         <Section title="Últimos 7 dias" subtitle="O que foi marcado em cada dia" icon={<Icon name="calendar" />} defaultOpen>
-          <div style={{ overflowX: 'auto', padding: '0 8px 8px' }}>
+          <div style={{ padding: '0 8px 8px' }}>
             <table className="routine-week">
               <caption className="sr-only">Hábitos marcados nos últimos 7 dias</caption>
               <thead>
