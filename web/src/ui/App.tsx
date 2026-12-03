@@ -12,6 +12,7 @@ import { BabyForm } from './forms/baby';
 import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
 import { DiaperForm } from './forms/diaper';
 import { SleepForm } from './forms/sleep';
+import { TemperatureForm } from './forms/temperature';
 import { BirthForm, PregnancyForm } from './forms/pregnancy';
 import { AppointmentForm, GrowthForm, MomentForm, VaccineForm } from './forms/simple';
 import { Icon } from './icons';
@@ -32,6 +33,7 @@ import { ReportScreen } from './screens/report';
 import { DiapersScreen } from './screens/diapers';
 import { SettingsScreen } from './screens/settings';
 import { SleepScreen } from './screens/sleep';
+import { TemperatureScreen } from './screens/temperature';
 import { TodayScreen } from './screens/today';
 import { TrashScreen } from './screens/trash';
 import { ownerLabel, motherOwner } from '../domain/owner';
@@ -46,6 +48,7 @@ const TITLES: Record<string, string> = {
   alimentacao: 'Rotina',
   sono: 'Sono',
   fraldas: 'Fraldas',
+  temperatura: 'Curva de temperatura',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -73,6 +76,8 @@ function Screen({ route }: { route: Route }) {
       return <SleepScreen />;
     case 'fraldas':
       return <DiapersScreen />;
+    case 'temperatura':
+      return <TemperatureScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;
@@ -115,6 +120,8 @@ function Screen({ route }: { route: Route }) {
           return <SleepForm target={target} />;
         case 'DIAPER':
           return <DiaperForm target={target} />;
+        case 'TEMPERATURE':
+          return <TemperatureForm target={target} />;
       }
       return <TodayScreen />;
     }

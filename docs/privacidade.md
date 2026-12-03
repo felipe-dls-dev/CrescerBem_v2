@@ -251,3 +251,14 @@ Recurso 23 do plano (tarefa 64). Nenhum dado novo: só atalhos que gravam os reg
 - Cada toque grava na hora e mostra um aviso com **Detalhar** ou **Editar**; para desfazer, o registro vai para a lixeira como qualquer outro (seção 20).
 - O conjunto de botões é fixo (a ideia de a mãe escolher até 4 ficou para depois). O perfil da mãe não tem o cartão.
 - Nada é enviado. Revisão de privacidade pelo QA: pendente.
+
+## 25. Temperatura e curva de febre
+
+Recurso 26 do plano (tarefa 64). Nada novo é enviado.
+
+- **Dado novo:** a medida de temperatura (data e hora, °C na axila, observação), do bebê ou da mãe, na tabela `temperatures` do IndexedDB (versão 8 do banco), com `uid` e `updatedAt`. Entra na cópia de segurança (**versão 7**; as versões 1 a 6 continuam restaurando, sem temperaturas), na lixeira, em Hoje, no Calendário, no relatório em PDF (seção "Temperatura"), na exclusão do bebê e em "Apagar todos os dados". Não entra na Jornada, no Google Agenda nem no link de compartilhar.
+- **Curva do dia** (`#/temperatura`, por Saúde → Sintomas → "Curva de temperatura"): gráfico das medidas do dia, com as temperaturas já registradas nos sintomas, e marcas embaixo nas doses de remédio **já registradas como dadas**, no horário em que foram dadas. Doses só agendadas ou puladas não aparecem. O gráfico tem texto equivalente (a lista de medidas e a frase com os remédios dados).
+- **O app não calcula dose, não sugere intervalo entre doses e não diz que "é febre".** A tela diz isso. A linha tracejada em 37,8 °C é o limite que o app já usava nos sinais de atenção (`attentionSigns.ts`, "FEVER_CELSIUS").
+- **Sinais de atenção:** depois de salvar, valem os mesmos de um sintoma com aquela temperatura (38 °C ou mais, menos de 35,5 °C e, no bebê com menos de 3 meses, febre), sempre com o texto educativo. Para a mãe valem só os limites de temperatura (sem a regra da idade). Valor fora de 34 a 43 °C pede confirmação (como nos sintomas). Esses limites já estavam no app e na revisão; nenhum número novo foi introduzido.
+- Útil também para a mãe no pós-parto (a febre é um dos sinais que o plano trata no item 11, que aguarda a revisão de saúde).
+- Revisão de privacidade pelo QA: pendente.

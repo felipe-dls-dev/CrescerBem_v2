@@ -37,6 +37,7 @@ import {
   type Moment,
   type RecordType,
   type Sleep,
+  type Temperature,
   type Vaccine,
 } from './types';
 
@@ -67,6 +68,7 @@ export interface ReportData {
   medications: MedicationDose[];
   sleeps: Sleep[];
   diapers: Diaper[];
+  temperatures: Temperature[];
   /** Identificadores das fotos de cada registro (chave de recordKey). */
   photos: Record<string, number[]>;
   /** Todas as medidas do perfil, de qualquer data: os gráficos de crescimento mostram a história inteira. */
@@ -87,6 +89,7 @@ export const emptyReportData = (): ReportData => ({
   medications: [],
   sleeps: [],
   diapers: [],
+  temperatures: [],
   photos: {},
 });
 
@@ -135,6 +138,8 @@ export function countFor(data: ReportData, type: RecordType): number {
       return data.sleeps.length;
     case 'DIAPER':
       return data.diapers.length;
+    case 'TEMPERATURE':
+      return data.temperatures.length;
     case 'BABY':
       return 0;
   }
@@ -150,6 +155,7 @@ export const REPORTABLE_TYPES: RecordType[] = [
   'FEEDING',
   'SLEEP',
   'DIAPER',
+  'TEMPERATURE',
   'MOMENT',
 ];
 
@@ -223,6 +229,12 @@ export function filterReportData(request: ReportRequest, data: ReportData): Repo
           (d) => d.dateTime,
         )
       : [],
+    temperatures: wants('TEMPERATURE')
+      ? byKey(
+          data.temperatures.filter((t) => t.babyId === babyId && inPeriod(dateOf(t.dateTime))),
+          (t) => t.dateTime,
+        )
+      : [],
     photos: request.includePhotos ? data.photos : {},
   };
 }
@@ -275,6 +287,9 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
         break;
       case 'DIAPER':
         sections.push(diaperSection(filtered));
+        break;
+      case 'TEMPERATURE':
+        sections.push(temperatureSection(filtered));
         break;
       case 'MOMENT':
         sections.push(momentSection(filtered, request.includePhotos));
@@ -516,6 +531,22 @@ function feedingSection(data: ReportData, includePhotos: boolean): ReportSection
     ),
   );
   return { title: recordTypePluralLabel.FEEDING, blocks };
+}
+
+function temperatureSection(data: ReportData): ReportSection {
+  const items = data.temperatures;
+  if (items.length === 0) return emptySection('TEMPERATURE');
+  return {
+    title: recordTypePluralLabel.TEMPERATURE,
+    blocks: [
+      {
+        kind: 'table',
+        headers: ['Data e hora', 'Temperatura', 'Observação'],
+        rows: items.map((t) => [Formats.dateTime(t.dateTime), Formats.temperature(t.celsius), t.notes?.trim() ?? '']),
+        weights: [2, 1.4, 2.4],
+      },
+    ],
+  };
 }
 
 function diaperSection(data: ReportData): ReportSection {

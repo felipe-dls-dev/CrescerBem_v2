@@ -487,3 +487,42 @@ describe('fraldas na cópia de segurança (versão 6)', () => {
   });
 });
 
+describe('temperatura na cópia de segurança (versão 7)', () => {
+  it('ida e volta preserva as medidas do bebê e as da mãe', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveTemperature({ babyId, dateTime: '2026-11-19T14:00', celsius: 38.1, notes: 'depois da vacina' });
+    await repos.records.saveTemperature({ babyId: -1, dateTime: '2026-11-20T09:00', celsius: 36.7 });
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.temperatures.toArray()).toEqual(await db.temperatures.toArray());
+  });
+
+  it('cópia da versão 6 (sem temperaturas) continua restaurando e esvazia as atuais', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 6;
+    delete envelope.data.temperatures;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.temperatures.add({ babyId, dateTime: '2026-11-01T10:00', celsius: 37 });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.temperatures.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('temperatura que não é número, ou de bebê inexistente, é recusada', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveTemperature({ babyId, dateTime: '2026-11-19T14:00', celsius: 38.1 });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.temperatures[0].celsius = 'quente')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.temperatures[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+

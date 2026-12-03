@@ -180,3 +180,32 @@ describe('fraldas', () => {
   });
 });
 
+describe('temperatura', () => {
+  it('lista da mais recente para a mais antiga, e cada perfil vê só a sua', async () => {
+    await repos.records.saveTemperature({ babyId, dateTime: '2026-11-19T08:00', celsius: 36.8 });
+    await repos.records.saveTemperature({ babyId, dateTime: '2026-11-19T14:00', celsius: 38.1, notes: 'depois da vacina' });
+    await repos.records.saveTemperature({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T12:00', celsius: 36.5 });
+    expect((await repos.records.listTemperatures(babyId)).map((t) => t.celsius)).toEqual([38.1, 36.8]);
+    expect(await repos.records.listTemperatures(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('entra na linha do tempo e no relatório, e vai para a lixeira e volta', async () => {
+    const id = await repos.records.saveTemperature({ babyId, dateTime: '2026-11-19T14:00', celsius: 38.1 });
+    const items = await repos.timeline.range(babyId, '2026-11-19', '2026-11-19', '2026-11-19');
+    expect(items.find((i) => i.type === 'TEMPERATURE')).toMatchObject({ id, time: '14:00', title: 'Temperatura: 38,1 °C' });
+    expect((await repos.timeline.loadReportData(babyId, '2026-11-19', '2026-11-19', false)).temperatures).toHaveLength(1);
+
+    const trashIds = await repos.records.delete('TEMPERATURE', id);
+    expect(await repos.records.getTemperature(id)).toBeUndefined();
+    expect((await repos.trash.list())[0]).toMatchObject({ type: 'TEMPERATURE', label: expect.stringContaining('38,1') });
+    expect(await repos.trash.restore(trashIds)).toBe(1);
+    expect(await repos.records.getTemperature(id)).toMatchObject({ celsius: 38.1 });
+  });
+
+  it('excluir o bebê leva as temperaturas dele', async () => {
+    await repos.records.saveTemperature({ babyId, dateTime: '2026-11-19T14:00', celsius: 38.1 });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.temperatures.count()).toBe(0);
+  });
+});
+

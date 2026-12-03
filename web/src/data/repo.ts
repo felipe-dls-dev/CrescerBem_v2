@@ -8,6 +8,7 @@ import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
 import { diaperToTimelineItem } from '../domain/diaper';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
+import { temperatureToTimelineItem } from '../domain/temperature';
 import { breastfeedingResult, finish, localDateTimeOf, startedAtLocal, startSession } from '../domain/timers';
 import { isTrashExpired, trashLabel } from '../domain/trash';
 import {
@@ -42,6 +43,7 @@ import type {
   Pregnancy,
   RecordType,
   Sleep,
+  Temperature,
   TimerKind,
   TimerSession,
   TimerSide,
@@ -440,6 +442,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       MEDICATION: db.medications,
       SLEEP: db.sleeps,
       DIAPER: db.diapers,
+      TEMPERATURE: db.temperatures,
     };
     return tables[type];
   };
@@ -657,6 +660,12 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     getDiaper: (id: number) => db.diapers.get(id),
     saveDiaper: (item: Diaper) => save(db.diapers, item),
 
+    // Temperatura
+    listTemperatures: async (babyId: number): Promise<Temperature[]> =>
+      (await db.temperatures.where('babyId').equals(babyId).toArray()).sort(byDateDescIdDesc((t) => t.dateTime)),
+    getTemperature: (id: number) => db.temperatures.get(id),
+    saveTemperature: (item: Temperature) => save(db.temperatures, item),
+
     // Momentos
     listMoments: async (babyId: number): Promise<Moment[]> =>
       (await db.moments.where('babyId').equals(babyId).toArray()).sort(byDateDescIdDesc((m) => m.dateTime)),
@@ -688,6 +697,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         ...data.moments.map(momentToTimelineItem),
         ...data.sleeps.map(sleepToTimelineItem),
         ...data.diapers.map(diaperToTimelineItem),
+        ...data.temperatures.map(temperatureToTimelineItem),
         ...data.medications.map((m) => medicationToTimelineItem(m, now())),
       ]);
     },
@@ -700,7 +710,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const inTime = (t: LocalDateTime) => t >= from && t < to;
       const forBaby = <T>(table: { where(k: string): { equals(v: number): { toArray(): Promise<T[]> } } }) =>
         table.where('babyId').equals(babyId).toArray();
-      const [measurements, vaccines, appointments, healthEvents, feedings, moments, medications, sleeps, diapers] = await Promise.all([
+      const [measurements, vaccines, appointments, healthEvents, feedings, moments, medications, sleeps, diapers, temperatures] = await Promise.all([
         forBaby<GrowthMeasurement>(db.growth),
         forBaby<Vaccine>(db.vaccines),
         forBaby<Appointment>(db.appointments),
@@ -710,6 +720,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         forBaby<MedicationDose>(db.medications),
         forBaby<Sleep>(db.sleeps),
         forBaby<Diaper>(db.diapers),
+        forBaby<Temperature>(db.temperatures),
       ]);
       return {
         ...emptyReportData(),
@@ -725,6 +736,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         medications: medications.filter((m) => inTime(medicationReferenceTime(m))),
         sleeps: sleeps.filter((s) => inTime(s.start)),
         diapers: diapers.filter((d) => inTime(d.dateTime)),
+        temperatures: temperatures.filter((t) => inTime(t.dateTime)),
       };
     },
 

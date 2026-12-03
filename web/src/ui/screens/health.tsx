@@ -247,6 +247,10 @@ function Symptoms({ babyId }: { babyId: number }) {
           <Icon name="add" size={20} />
           Registrar sintoma
         </Link>
+        <Link className="btn tonal" to="temperatura">
+          <Icon name="sick" size={20} />
+          Curva de temperatura
+        </Link>
       </div>
       <SelectField
         label="Filtrar por sintoma"

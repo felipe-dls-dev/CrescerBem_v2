@@ -18,6 +18,7 @@ import type {
   Pregnancy,
   Sleep,
   Stamped,
+  Temperature,
   TimerSession,
   TrackerSession,
   TrashItem,
@@ -58,6 +59,7 @@ export class CrescerBemDB extends Dexie {
   timers!: Table<TimerSession, number>;
   sleeps!: Table<Sleep, number>;
   diapers!: Table<Diaper, number>;
+  temperatures!: Table<Temperature, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -104,6 +106,9 @@ export class CrescerBemDB extends Dexie {
     // Versão 7: fraldas.
     this.version(7).stores({ diapers: '++id, babyId, [babyId+dateTime]' });
 
+    // Versão 8: temperatura.
+    this.version(8).stores({ temperatures: '++id, babyId, [babyId+dateTime]' });
+
     // As marcas são postas aqui, no banco, e não em cada tela: ninguém precisa lembrar de gravá-las.
     for (const name of STAMPED_TABLES) {
       this.table(name).hook('creating', (_key, row: Stamped) => {
@@ -134,6 +139,7 @@ export class CrescerBemDB extends Dexie {
       this.timers,
       this.sleeps,
       this.diapers,
+      this.temperatures,
     ] as Table<{ babyId: number }, number>[];
   }
 
@@ -177,6 +183,7 @@ const STAMPED_TABLES = [
   'milestones',
   'sleeps',
   'diapers',
+  'temperatures',
   'checklist',
   'trackers',
 ] as const;

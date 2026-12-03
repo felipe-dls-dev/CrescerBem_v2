@@ -22,6 +22,7 @@ export const RECORD_TYPES = [
   'MEDICATION',
   'SLEEP',
   'DIAPER',
+  'TEMPERATURE',
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 
@@ -31,6 +32,15 @@ export interface Sleep {
   babyId: number;
   start: LocalDateTime;
   end: LocalDateTime;
+  notes?: string | null;
+}
+
+/** Uma medida de temperatura (°C, na axila), do bebê ou da mãe. A curva do dia junta estas com as dos sintomas. */
+export interface Temperature {
+  id?: number;
+  babyId: number;
+  dateTime: LocalDateTime;
+  celsius: number;
   notes?: string | null;
 }
 

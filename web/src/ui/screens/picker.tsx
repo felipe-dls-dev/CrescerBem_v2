@@ -18,6 +18,7 @@ const CHOICES: Choice[] = [
   { type: 'SLEEP', label: 'Sono', hint: RECORD_HINT.SLEEP },
   { type: 'DIAPER', label: 'Fralda', hint: RECORD_HINT.DIAPER },
   { type: 'HEALTH_EVENT', label: 'Sintoma', hint: RECORD_HINT.HEALTH_EVENT },
+  { type: 'TEMPERATURE', label: 'Temperatura', hint: RECORD_HINT.TEMPERATURE },
   { type: 'GROWTH', label: 'Medida', hint: RECORD_HINT.GROWTH },
   { type: 'VACCINE', label: 'Vacina', hint: RECORD_HINT.VACCINE },
   { type: 'APPOINTMENT', label: 'Consulta', hint: RECORD_HINT.APPOINTMENT },

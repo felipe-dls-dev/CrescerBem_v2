@@ -457,3 +457,5 @@ As tarefas de cada fase são criadas no orquestrador quando a fase começar, uma
 O app Android fica para depois das fases web, porta fase por fase. Três recursos ganham com o nativo: notificações locais sem servidor (42), widget na tela inicial com os botões do registro em um toque (23) e cronômetros na notificação (19 e 21).
 >
 > **Andamento (03/12/2026, 5ª entrega):** recurso 23 (registro rápido em Hoje: Mamou, Xixi, Cocô, Dormiu/Acordou e Remédio dado). Botões fixos; a escolha dos 4 botões pela mãe ficou como evolução. O passo do tour para o cartão ainda não foi escrito (o tour da fase 1 é atualizado quando a fase fechar).
+>
+> **Andamento (03/12/2026, 6ª entrega):** recurso 26 (curva de febre: tipo `TEMPERATURE`, tabela `temperatures` na versão 8, cópia na versão 7, formulário com os sinais de atenção que já existiam, tela `#/temperatura` com gráfico do dia e doses já dadas, PDF, Hoje e Calendário; serve ao bebê e à mãe). Sem dose, sem intervalo e sem número clínico novo.
