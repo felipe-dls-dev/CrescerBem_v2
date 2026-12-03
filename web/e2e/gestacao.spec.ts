@@ -93,6 +93,8 @@ test('erros de data, encerrar acompanhamento e apagar gestação e perfil', asyn
   await page.goto('/#/gestacao/editar');
   await page.getByLabel(/^Primeiro dia da última menstruação/).fill(dayOffset(-100));
   await page.getByRole('button', { name: 'Salvar' }).click();
+  // O formulário volta à tela anterior depois de salvar; navegar antes disso faria o "voltar" desfazer a navegação do teste.
+  await expect(page).not.toHaveURL(/gestacao\/editar/);
   await page.goto('/#/gestacao');
   await page.getByRole('button', { name: 'Apagar gestação e meus dados' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Apagar', exact: true }).click();

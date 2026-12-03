@@ -21,6 +21,7 @@ export const RECORD_TYPES = [
   'FEEDING',
   'MEDICATION',
   'SLEEP',
+  'DIAPER',
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 
@@ -30,6 +31,28 @@ export interface Sleep {
   babyId: number;
   start: LocalDateTime;
   end: LocalDateTime;
+  notes?: string | null;
+}
+
+/**
+ * Cor das fezes, em palavras (a escala de cores da Caderneta da Criança é uma imagem; o app não a reproduz).
+ * Só `PALE` tem aviso: a Caderneta manda procurar com urgência o serviço de saúde se a cor for suspeita.
+ */
+export const STOOL_COLORS = ['DARK', 'YELLOW', 'GREEN', 'BROWN', 'PALE'] as const;
+export type StoolColor = (typeof STOOL_COLORS)[number];
+
+export const STOOL_CONSISTENCIES = ['LIQUID', 'PASTY', 'FIRM', 'HARD'] as const;
+export type StoolConsistency = (typeof STOOL_CONSISTENCIES)[number];
+
+/** Uma troca de fralda: xixi, cocô ou os dois. A cor e a consistência só fazem sentido com cocô. */
+export interface Diaper {
+  id?: number;
+  babyId: number;
+  dateTime: LocalDateTime;
+  pee: boolean;
+  poop: boolean;
+  stoolColor?: StoolColor | null;
+  stoolConsistency?: StoolConsistency | null;
   notes?: string | null;
 }
 

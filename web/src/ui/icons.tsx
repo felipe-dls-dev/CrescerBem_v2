@@ -7,7 +7,7 @@ export type IconName =
   | 'today' | 'calendar' | 'baby' | 'health' | 'food' | 'add' | 'close' | 'back' | 'left' | 'right'
   | 'expand' | 'check' | 'checkCircle' | 'delete' | 'edit' | 'settings' | 'report' | 'sun' | 'moon'
   | 'event' | 'vaccine' | 'sick' | 'scale' | 'pill' | 'sparkle' | 'warning' | 'info' | 'clock'
-  | 'cancel' | 'camera' | 'download' | 'upload' | 'lock' | 'open';
+  | 'cancel' | 'camera' | 'download' | 'upload' | 'lock' | 'open' | 'diaper';
 
 const FILLED: Partial<Record<IconName, string>> = {
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
@@ -72,6 +72,7 @@ const STROKED: Partial<Record<IconName, ReactElement>> = {
       <path d="m8.5 8.5 7 7" />
     </>
   ),
+  diaper: <path d="M3 6h18v4c0 5-3 9-6 11l-3-2-3 2c-3-2-6-6-6-11zM3 10h18" />,
   open: <path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />,
 };
 
@@ -102,6 +103,7 @@ export const RECORD_ICON: Record<RecordType, IconName> = {
   FEEDING: 'food',
   MEDICATION: 'pill',
   SLEEP: 'moon',
+  DIAPER: 'diaper',
 };
 
 export const RECORD_HINT: Record<RecordType, string> = {
@@ -114,4 +116,5 @@ export const RECORD_HINT: Record<RecordType, string> = {
   FEEDING: 'Mamadas, fórmula e comidinhas',
   MEDICATION: 'Doses dadas e agendadas',
   SLEEP: 'Sonecas e sono da noite',
+  DIAPER: 'Xixi e cocô, com a cor das fezes',
 };

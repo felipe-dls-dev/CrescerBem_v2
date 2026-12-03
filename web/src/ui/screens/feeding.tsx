@@ -8,6 +8,7 @@ import { feedingTypeLabel } from '../../domain/labels';
 import { describeFeeding } from '../../domain/timeline';
 import type { Feeding, FeedingType } from '../../domain/types';
 import { BreastfeedingTimerCard } from '../breastfeedingTimer';
+import { DiaperCard } from '../diaperCard';
 import { SleepTimerCard } from '../sleepTimer';
 import { Card, EmptyHint, Loading, Row, Section, StatTile, TypeBadge } from '../components';
 import { useBabyContext } from '../context';
@@ -62,6 +63,7 @@ export function FeedingScreen() {
       <h1 className="sr-only">Rotina</h1>
       <BreastfeedingTimerCard babyId={baby.id!} babyName={baby.name} />
       <SleepTimerCard babyId={baby.id!} />
+      <DiaperCard babyId={baby.id!} />
       <h2>Alimentação</h2>
       <div className="btn-row" aria-label="Registro rápido" role="group">
         {QUICK.map(([type, label]) => (

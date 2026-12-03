@@ -90,6 +90,8 @@ test('teclado: link para pular ao conteúdo, foco visível e diálogos que prend
   await freshStart(page);
   await createBaby(page);
   await page.reload(); // o link de pular existe para quem acabou de abrir a página
+  // O link só aparece depois de os dados carregarem; apertar Tab antes disso cai no <body>.
+  await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeAttached();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused();
   await page.keyboard.press('Enter');

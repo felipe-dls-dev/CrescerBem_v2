@@ -2,6 +2,7 @@
 // Regras puras, sem banco (o banco está em data/repo.ts).
 
 import { Formats } from './formats';
+import { diaperToTimelineItem } from './diaper';
 import { sleepToTimelineItem } from './sleep';
 import {
   appointmentToTimelineItem,
@@ -16,6 +17,7 @@ import {
 import {
   TRASH_DAYS,
   type Appointment,
+  type Diaper,
   type Feeding,
   type GrowthMeasurement,
   type HealthEvent,
@@ -30,7 +32,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Todos os tipos que podem ir para a lixeira. */
-export const TRASHABLE_TYPES: TrashableType[] = ['MOMENT', 'VACCINE', 'APPOINTMENT', 'HEALTH_EVENT', 'GROWTH', 'FEEDING', 'MEDICATION', 'SLEEP'];
+export const TRASHABLE_TYPES: TrashableType[] = ['MOMENT', 'VACCINE', 'APPOINTMENT', 'HEALTH_EVENT', 'GROWTH', 'FEEDING', 'MEDICATION', 'SLEEP', 'DIAPER'];
 
 /**
  * Texto curto do registro para a lista da lixeira, no mesmo estilo da linha do tempo
@@ -60,6 +62,8 @@ function toTimelineItem(type: TrashableType, row: Record<string, unknown>, today
       return momentToTimelineItem(row as unknown as Moment);
     case 'SLEEP':
       return sleepToTimelineItem(row as unknown as Sleep);
+    case 'DIAPER':
+      return diaperToTimelineItem(row as unknown as Diaper);
   }
 }
 

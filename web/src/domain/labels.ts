@@ -11,6 +11,8 @@ import type {
   MedicationStatus,
   RecordType,
   Sex,
+  StoolColor,
+  StoolConsistency,
   Symptom,
 } from './types';
 
@@ -24,6 +26,7 @@ export const recordTypeLabel: Record<RecordType, string> = {
   FEEDING: 'Alimentação',
   MEDICATION: 'Medicamento',
   SLEEP: 'Sono',
+  DIAPER: 'Fralda',
 };
 
 export const recordTypePluralLabel: Record<RecordType, string> = {
@@ -36,6 +39,7 @@ export const recordTypePluralLabel: Record<RecordType, string> = {
   FEEDING: 'Alimentação',
   MEDICATION: 'Medicamentos',
   SLEEP: 'Sono',
+  DIAPER: 'Fraldas',
 };
 
 export const medicationStatusLabel: Record<MedicationStatus, string> = {
@@ -134,3 +138,19 @@ export const acceptanceLabel: Record<Acceptance, string> = {
 };
 
 export const yesNo = (value: boolean): string => (value ? 'Sim' : 'Não');
+
+/** Cor das fezes, em palavras. A escala de cores da Caderneta da Criança é uma imagem; o app não a reproduz. */
+export const stoolColorLabel: Record<StoolColor, string> = {
+  DARK: 'Escura',
+  YELLOW: 'Amarelada',
+  GREEN: 'Esverdeada',
+  BROWN: 'Marrom',
+  PALE: 'Clara (esbranquiçada ou acinzentada)',
+};
+
+export const stoolConsistencyLabel: Record<StoolConsistency, string> = {
+  LIQUID: 'Líquida',
+  PASTY: 'Pastosa',
+  FIRM: 'Firme',
+  HARD: 'Dura',
+};

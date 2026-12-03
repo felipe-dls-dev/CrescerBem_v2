@@ -16,6 +16,7 @@ import {
   yesNo,
 } from './labels';
 import { developmentReportBlocks } from './development';
+import { describeDiaper } from './diaper';
 import { formatSleepDuration, sleepKind, sleepMinutes } from './sleep';
 import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
 import { Texts } from './texts';
@@ -25,6 +26,7 @@ import {
   ALL_MEASUREMENT_TYPES,
   type Appointment,
   type Baby,
+  type Diaper,
   type Feeding,
   type GrowthMeasurement,
   type HealthEvent,
@@ -64,6 +66,7 @@ export interface ReportData {
   moments: Moment[];
   medications: MedicationDose[];
   sleeps: Sleep[];
+  diapers: Diaper[];
   /** Identificadores das fotos de cada registro (chave de recordKey). */
   photos: Record<string, number[]>;
   /** Todas as medidas do perfil, de qualquer data: os gráficos de crescimento mostram a história inteira. */
@@ -83,6 +86,7 @@ export const emptyReportData = (): ReportData => ({
   moments: [],
   medications: [],
   sleeps: [],
+  diapers: [],
   photos: {},
 });
 
@@ -129,6 +133,8 @@ export function countFor(data: ReportData, type: RecordType): number {
       return data.medications.length;
     case 'SLEEP':
       return data.sleeps.length;
+    case 'DIAPER':
+      return data.diapers.length;
     case 'BABY':
       return 0;
   }
@@ -143,6 +149,7 @@ export const REPORTABLE_TYPES: RecordType[] = [
   'MEDICATION',
   'FEEDING',
   'SLEEP',
+  'DIAPER',
   'MOMENT',
 ];
 
@@ -210,6 +217,12 @@ export function filterReportData(request: ReportRequest, data: ReportData): Repo
           (s) => s.start,
         )
       : [],
+    diapers: wants('DIAPER')
+      ? byKey(
+          data.diapers.filter((d) => d.babyId === babyId && inPeriod(dateOf(d.dateTime))),
+          (d) => d.dateTime,
+        )
+      : [],
     photos: request.includePhotos ? data.photos : {},
   };
 }
@@ -259,6 +272,9 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
         break;
       case 'SLEEP':
         sections.push(sleepSection(filtered));
+        break;
+      case 'DIAPER':
+        sections.push(diaperSection(filtered));
         break;
       case 'MOMENT':
         sections.push(momentSection(filtered, request.includePhotos));
@@ -500,6 +516,25 @@ function feedingSection(data: ReportData, includePhotos: boolean): ReportSection
     ),
   );
   return { title: recordTypePluralLabel.FEEDING, blocks };
+}
+
+function diaperSection(data: ReportData): ReportSection {
+  const items = data.diapers;
+  if (items.length === 0) return emptySection('DIAPER');
+  const pee = items.filter((d) => d.pee).length;
+  const poop = items.filter((d) => d.poop).length;
+  return {
+    title: recordTypePluralLabel.DIAPER,
+    blocks: [
+      { kind: 'paragraph', text: `${items.length} ${items.length === 1 ? 'troca registrada' : 'trocas registradas'}: ${pee} com xixi e ${poop} com cocô.` },
+      {
+        kind: 'table',
+        headers: ['Data e hora', 'Fralda'],
+        rows: items.map((d) => [Formats.dateTime(d.dateTime), describeDiaper(d)]),
+        weights: [2, 3],
+      },
+    ],
+  };
 }
 
 function sleepSection(data: ReportData): ReportSection {

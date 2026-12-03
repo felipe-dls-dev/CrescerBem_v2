@@ -448,3 +448,42 @@ describe('sono na cópia de segurança (versão 5)', () => {
   });
 });
 
+describe('fraldas na cópia de segurança (versão 6)', () => {
+  it('ida e volta preserva cor, consistência e observação', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T11:00', pee: true, poop: true, stoolColor: 'PALE', stoolConsistency: 'PASTY', notes: 'avisei o pediatra' });
+    await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T14:00', pee: true, poop: false });
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.diapers.toArray()).toEqual(await db.diapers.toArray());
+  });
+
+  it('cópia da versão 5 (sem fraldas) continua restaurando e esvazia as fraldas atuais', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 5;
+    delete envelope.data.diapers;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.diapers.add({ babyId, dateTime: '2026-11-01T10:00', pee: true, poop: false });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.diapers.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('cor desconhecida, marcador que não é verdadeiro ou falso e bebê inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T11:00', pee: true, poop: true, stoolColor: 'YELLOW' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.diapers[0].stoolColor = 'AZUL')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.diapers[0].pee = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.diapers[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+

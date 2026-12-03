@@ -151,3 +151,32 @@ describe('sono', () => {
   });
 });
 
+describe('fraldas', () => {
+  it('lista da mais recente para a mais antiga, e cada perfil vê só as suas', async () => {
+    await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T08:00', pee: true, poop: false });
+    await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T11:00', pee: true, poop: true, stoolColor: 'YELLOW' });
+    await repos.records.saveDiaper({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T12:00', pee: true, poop: false });
+    expect((await repos.records.listDiapers(babyId)).map((d) => d.dateTime)).toEqual(['2026-11-19T11:00', '2026-11-19T08:00']);
+    expect(await repos.records.listDiapers(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('entra na linha do tempo e no relatório, e vai para a lixeira e volta', async () => {
+    const id = await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T11:00', pee: true, poop: true, stoolColor: 'GREEN', stoolConsistency: 'LIQUID' });
+    const items = await repos.timeline.range(babyId, '2026-11-19', '2026-11-19', '2026-11-19');
+    expect(items.find((i) => i.type === 'DIAPER')).toMatchObject({ id, time: '11:00', detail: 'Xixi e cocô · esverdeada · líquida' });
+    expect((await repos.timeline.loadReportData(babyId, '2026-11-19', '2026-11-19', false)).diapers).toHaveLength(1);
+
+    const trashIds = await repos.records.delete('DIAPER', id);
+    expect(await repos.records.getDiaper(id)).toBeUndefined();
+    expect((await repos.trash.list())[0]).toMatchObject({ type: 'DIAPER', label: expect.stringContaining('Fralda') });
+    expect(await repos.trash.restore(trashIds)).toBe(1);
+    expect(await repos.records.getDiaper(id)).toMatchObject({ stoolColor: 'GREEN' });
+  });
+
+  it('excluir o bebê leva as fraldas dele', async () => {
+    await repos.records.saveDiaper({ babyId, dateTime: '2026-11-19T11:00', pee: true, poop: false });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.diapers.count()).toBe(0);
+  });
+});
+

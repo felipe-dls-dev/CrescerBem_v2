@@ -10,6 +10,7 @@ import { useBabyContext } from './context';
 import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
 import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
+import { DiaperForm } from './forms/diaper';
 import { SleepForm } from './forms/sleep';
 import { BirthForm, PregnancyForm } from './forms/pregnancy';
 import { AppointmentForm, GrowthForm, MomentForm, VaccineForm } from './forms/simple';
@@ -28,6 +29,7 @@ import { SharedJourneyScreen } from './screens/sharedJourney';
 import { ContractionsScreen, MovementsScreen } from './screens/trackers';
 import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
+import { DiapersScreen } from './screens/diapers';
 import { SettingsScreen } from './screens/settings';
 import { SleepScreen } from './screens/sleep';
 import { TodayScreen } from './screens/today';
@@ -43,6 +45,7 @@ const TITLES: Record<string, string> = {
   saude: 'Saúde',
   alimentacao: 'Rotina',
   sono: 'Sono',
+  fraldas: 'Fraldas',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -56,7 +59,7 @@ function Screen({ route }: { route: Route }) {
   const first = route.path.split('/')[0];
   const { baby } = useBabyContext();
   // Telas só de bebê não existem para o perfil da mãe (um link antigo cai em Hoje).
-  if (baby?.isMother && (first === 'bebe' || first === 'alimentacao' || first === 'sono')) return <TodayScreen />;
+  if (baby?.isMother && (first === 'bebe' || first === 'alimentacao' || first === 'sono' || first === 'fraldas')) return <TodayScreen />;
   switch (first) {
     case 'calendario':
       return <CalendarScreen />;
@@ -68,6 +71,8 @@ function Screen({ route }: { route: Route }) {
       return <FeedingScreen />;
     case 'sono':
       return <SleepScreen />;
+    case 'fraldas':
+      return <DiapersScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;
@@ -108,6 +113,8 @@ function Screen({ route }: { route: Route }) {
           return <MedicationForm target={target} />;
         case 'SLEEP':
           return <SleepForm target={target} />;
+        case 'DIAPER':
+          return <DiaperForm target={target} />;
       }
       return <TodayScreen />;
     }

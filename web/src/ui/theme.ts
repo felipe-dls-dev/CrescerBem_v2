@@ -42,6 +42,7 @@ export const CATEGORY_COLORS: Record<RecordType, string> = {
   FEEDING: '#00796B',
   MEDICATION: '#3949AB',
   SLEEP: '#5E35B1',
+  DIAPER: '#8D6E00',
 };
 
 export type EffectiveTheme = 'light' | 'dark';
