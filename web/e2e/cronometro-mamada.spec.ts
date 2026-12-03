@@ -20,7 +20,7 @@ async function babyOnFeedingTab(page: Page) {
   base = Date.now();
   offset = 0;
   await page.clock.setFixedTime(new Date(base));
-  await goTab(page, 'Alimentação');
+  await goTab(page, 'Rotina');
 }
 
 const clock = (page: Page) => page.getByTestId('clock');

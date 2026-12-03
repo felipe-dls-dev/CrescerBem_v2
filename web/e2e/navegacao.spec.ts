@@ -33,7 +33,7 @@ test('Relatórios fica no menu inferior, com a pílula, e não sobra ícone no t
   await freshStart(page);
   await createBaby(page);
   const nav = page.getByRole('navigation', { name: 'Principal' });
-  await expect(nav.getByRole('link')).toHaveText(['Hoje', 'Calendário', 'Bebê', 'Saúde', 'Alimentação', 'Relatórios']);
+  await expect(nav.getByRole('link')).toHaveText(['Hoje', 'Calendário', 'Bebê', 'Saúde', 'Rotina', 'Relatórios']);
   // O topo só tem tema e ajustes.
   await expect(page.getByRole('banner').getByRole('link', { name: 'Relatórios' })).toHaveCount(0);
 
@@ -57,8 +57,8 @@ test('as abas cabem sem cortar o texto em telas de 320, 360 e 412 px (bebê e m�
     await page.setViewportSize({ width, height: 740 });
     await page.goto('/#/hoje');
     await expectTabsFit(page);
-    // Em telas estreitas o texto curto vira o nome da aba; nas demais, o texto inteiro.
-    await expect(nav.getByRole('link', { name: width < 375 ? 'Alimentos' : 'Alimentação' })).toBeVisible();
+    // O nome da aba é sempre o texto inteiro, em qualquer largura.
+    await expect(nav.getByRole('link', { name: 'Rotina' })).toBeVisible();
   }
 });
 

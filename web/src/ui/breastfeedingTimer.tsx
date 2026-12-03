@@ -1,7 +1,7 @@
 // Cronômetro da mamada (aba Alimentação do bebê): conta o tempo em cada peito e, ao terminar, grava a mamada.
 // A contagem fica guardada no aparelho: dá para fechar o app e voltar, o tempo continua certo.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { repos } from '../data/repo';
 import { useLive } from '../data/live';
 import {
@@ -22,21 +22,10 @@ import { MINUTE } from '../domain/trackers';
 import { breastSideLabel } from '../domain/labels';
 import { Card, ConfirmDialog, showToast } from './components';
 import { navigate, formPath } from './router';
+import { useNow } from './timerClock';
 
 const sideName: Record<TimerSide, string> = { LEFT: 'esquerdo', RIGHT: 'direito' };
 const otherSide = (side: TimerSide | undefined): TimerSide => (side === 'LEFT' ? 'RIGHT' : 'LEFT');
-
-/** Relógio da tela: bate a cada segundo enquanto há contagem em andamento. */
-export function useNow(running: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    setNow(Date.now());
-    if (!running) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-  return now;
-}
 
 export function BreastfeedingTimerCard({ babyId, babyName }: { babyId: number; babyName: string }) {
   const state = useLive(async () => {

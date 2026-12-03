@@ -16,6 +16,7 @@ import {
   yesNo,
 } from './labels';
 import { developmentReportBlocks } from './development';
+import { formatSleepDuration, sleepKind, sleepMinutes } from './sleep';
 import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
 import { Texts } from './texts';
 import { medicationReferenceTime, medicationStatusText, symptomsText } from './timeline';
@@ -33,6 +34,7 @@ import {
   type MilestoneRecord,
   type Moment,
   type RecordType,
+  type Sleep,
   type Vaccine,
 } from './types';
 
@@ -61,6 +63,7 @@ export interface ReportData {
   feedings: Feeding[];
   moments: Moment[];
   medications: MedicationDose[];
+  sleeps: Sleep[];
   /** Identificadores das fotos de cada registro (chave de recordKey). */
   photos: Record<string, number[]>;
   /** Todas as medidas do perfil, de qualquer data: os gráficos de crescimento mostram a história inteira. */
@@ -79,6 +82,7 @@ export const emptyReportData = (): ReportData => ({
   feedings: [],
   moments: [],
   medications: [],
+  sleeps: [],
   photos: {},
 });
 
@@ -123,6 +127,8 @@ export function countFor(data: ReportData, type: RecordType): number {
       return data.moments.length;
     case 'MEDICATION':
       return data.medications.length;
+    case 'SLEEP':
+      return data.sleeps.length;
     case 'BABY':
       return 0;
   }
@@ -136,6 +142,7 @@ export const REPORTABLE_TYPES: RecordType[] = [
   'HEALTH_EVENT',
   'MEDICATION',
   'FEEDING',
+  'SLEEP',
   'MOMENT',
 ];
 
@@ -197,6 +204,12 @@ export function filterReportData(request: ReportRequest, data: ReportData): Repo
           medicationReferenceTime,
         )
       : [],
+    sleeps: wants('SLEEP')
+      ? byKey(
+          data.sleeps.filter((s) => s.babyId === babyId && inPeriod(dateOf(s.start))),
+          (s) => s.start,
+        )
+      : [],
     photos: request.includePhotos ? data.photos : {},
   };
 }
@@ -243,6 +256,9 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
         break;
       case 'FEEDING':
         sections.push(feedingSection(filtered, request.includePhotos));
+        break;
+      case 'SLEEP':
+        sections.push(sleepSection(filtered));
         break;
       case 'MOMENT':
         sections.push(momentSection(filtered, request.includePhotos));
@@ -484,6 +500,24 @@ function feedingSection(data: ReportData, includePhotos: boolean): ReportSection
     ),
   );
   return { title: recordTypePluralLabel.FEEDING, blocks };
+}
+
+function sleepSection(data: ReportData): ReportSection {
+  const items = data.sleeps;
+  if (items.length === 0) return emptySection('SLEEP');
+  const total = items.reduce((sum, s) => sum + sleepMinutes(s), 0);
+  return {
+    title: recordTypePluralLabel.SLEEP,
+    blocks: [
+      { kind: 'paragraph', text: `${items.length} ${items.length === 1 ? 'registro' : 'registros'} de sono, somando ${formatSleepDuration(total)}.` },
+      {
+        kind: 'table',
+        headers: ['Dormiu', 'Acordou', 'Duração', 'Tipo'],
+        rows: items.map((s) => [Formats.dateTime(s.start), Formats.dateTime(s.end), formatSleepDuration(sleepMinutes(s)), sleepKind(s)]),
+        weights: [2.2, 2.2, 1.3, 1],
+      },
+    ],
+  };
 }
 
 function momentSection(data: ReportData, includePhotos: boolean): ReportSection {

@@ -101,6 +101,7 @@ export const RECORD_ICON: Record<RecordType, IconName> = {
   GROWTH: 'scale',
   FEEDING: 'food',
   MEDICATION: 'pill',
+  SLEEP: 'moon',
 };
 
 export const RECORD_HINT: Record<RecordType, string> = {
@@ -112,4 +113,5 @@ export const RECORD_HINT: Record<RecordType, string> = {
   GROWTH: 'Peso, altura e perímetro cefálico',
   FEEDING: 'Mamadas, fórmula e comidinhas',
   MEDICATION: 'Doses dadas e agendadas',
+  SLEEP: 'Sonecas e sono da noite',
 };

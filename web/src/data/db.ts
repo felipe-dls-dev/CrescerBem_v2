@@ -15,6 +15,7 @@ import type {
   Mother,
   Photo,
   Pregnancy,
+  Sleep,
   Stamped,
   TimerSession,
   TrackerSession,
@@ -54,6 +55,7 @@ export class CrescerBemDB extends Dexie {
   trackers!: Table<TrackerSession, number>;
   trash!: Table<TrashItem, number>;
   timers!: Table<TimerSession, number>;
+  sleeps!: Table<Sleep, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -78,7 +80,9 @@ export class CrescerBemDB extends Dexie {
       .stores({ trash: '++id, deletedAt, babyId' })
       .upgrade(async (tx) => {
         const at = Date.now();
-        for (const name of STAMPED_TABLES) {
+        // Só as tabelas que existiam na versão 4: quem vem de uma versão mais antiga passa por aqui antes de as
+        // tabelas novas existirem. As tabelas novas só têm linhas criadas depois, que já nascem com as marcas.
+        for (const name of STAMPED_TABLES_V4) {
           await tx
             .table(name)
             .toCollection()
@@ -91,6 +95,9 @@ export class CrescerBemDB extends Dexie {
 
     // Versão 5: cronômetros em andamento (mamada, sono...). Só guardam o que está contando; ao terminar viram registros.
     this.version(5).stores({ timers: '++id, babyId, kind' });
+
+    // Versão 6: sono do bebê (e da mãe).
+    this.version(6).stores({ sleeps: '++id, babyId, [babyId+start]' });
 
     // As marcas são postas aqui, no banco, e não em cada tela: ninguém precisa lembrar de gravá-las.
     for (const name of STAMPED_TABLES) {
@@ -120,6 +127,7 @@ export class CrescerBemDB extends Dexie {
       this.photos,
       this.milestones,
       this.timers,
+      this.sleeps,
     ] as Table<{ babyId: number }, number>[];
   }
 
@@ -128,6 +136,24 @@ export class CrescerBemDB extends Dexie {
     return [this.babies, ...this.recordTables, this.mother, this.pregnancies, this.checklist, this.trackers, this.trash] as Table<unknown, number>[];
   }
 }
+
+/** As tabelas com marcas na versão 4 do banco (lista fixa: a migração da versão 4 não pode conhecer tabelas criadas depois). */
+const STAMPED_TABLES_V4 = [
+  'babies',
+  'growth',
+  'vaccines',
+  'appointments',
+  'healthEvents',
+  'feedings',
+  'medications',
+  'moments',
+  'photos',
+  'mother',
+  'pregnancies',
+  'milestones',
+  'checklist',
+  'trackers',
+] as const;
 
 /** Tabelas cujos registros levam `uid` e `updatedAt` (todas, menos a lixeira, que guarda cópias). */
 const STAMPED_TABLES = [
@@ -143,6 +169,7 @@ const STAMPED_TABLES = [
   'mother',
   'pregnancies',
   'milestones',
+  'sleeps',
   'checklist',
   'trackers',
 ] as const;

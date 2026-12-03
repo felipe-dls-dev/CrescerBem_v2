@@ -87,12 +87,15 @@ export function breastfeedingResult(s: TimerSession, at: number): BreastfeedingR
   return { breastSide, durationMinutes: left + right, leftMinutes: left, rightMinutes: right };
 }
 
-/** Momento em que a sessão começou, no formato dos registros ("2026-11-19T14:30"), no horário do aparelho. */
-export function startedAtLocal(s: TimerSession): LocalDateTime {
-  const d = new Date(s.startedAt);
+/** Um instante (milissegundos desde 1970) no formato dos registros ("2026-11-19T14:30"), no horário do aparelho. */
+export function localDateTimeOf(ms: number): LocalDateTime {
+  const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Momento em que a sessão começou, no formato dos registros. */
+export const startedAtLocal = (s: TimerSession): LocalDateTime => localDateTimeOf(s.startedAt);
 
 /** Converte "2026-11-19T14:30" (horário do aparelho) em milissegundos desde 1970. */
 export function localDateTimeToMs(value: LocalDateTime): number {

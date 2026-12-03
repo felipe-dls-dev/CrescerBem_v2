@@ -15,6 +15,7 @@ interface Choice {
 const CHOICES: Choice[] = [
   { type: 'MOMENT', label: 'Momento', hint: RECORD_HINT.MOMENT },
   { type: 'FEEDING', label: 'Alimentação', hint: RECORD_HINT.FEEDING },
+  { type: 'SLEEP', label: 'Sono', hint: RECORD_HINT.SLEEP },
   { type: 'HEALTH_EVENT', label: 'Sintoma', hint: RECORD_HINT.HEALTH_EVENT },
   { type: 'GROWTH', label: 'Medida', hint: RECORD_HINT.GROWTH },
   { type: 'VACCINE', label: 'Vacina', hint: RECORD_HINT.VACCINE },
@@ -26,8 +27,8 @@ const CHOICES: Choice[] = [
 /** Folha "Registrar": escolhe o tipo de registro e abre o formulário (já com a data, se houver). */
 export function RecordPicker({ open, date, onClose }: { open: boolean; date?: LocalDate; onClose: () => void }) {
   const { baby } = useBabyContext();
-  // Alimentação do bebê não se aplica à mãe.
-  const choices = baby?.isMother ? CHOICES.filter((c) => c.type !== 'FEEDING') : CHOICES;
+  // Alimentação e sono do bebê não se aplicam à mãe (o sono dela chega na parte de pós-parto).
+  const choices = baby?.isMother ? CHOICES.filter((c) => c.type !== 'FEEDING' && c.type !== 'SLEEP') : CHOICES;
   return (
     <Dialog open={open} onClose={onClose} title="O que você quer registrar?" sheet>
       <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '60dvh', overflowY: 'auto' }}>

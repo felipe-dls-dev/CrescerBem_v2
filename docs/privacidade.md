@@ -220,3 +220,14 @@ Segunda entrega do plano (fase 0, F0.3, e recurso 21; tarefa 64). Nada novo é c
 - **Mamada cronometrada:** a mamada ganha, além do lado e dos minutos, os minutos de cada peito (`leftMinutes` e `rightMinutes`, opcionais). Entram na cópia de segurança (a versão do arquivo continua 4: são campos opcionais a mais, e cópias antigas restauram sem eles) e na tela da alimentação como "esquerdo 5 min e direito 3 min". Se a mãe mexer à mão no lado ou no total, os minutos por peito são descartados para não ficarem inconsistentes.
 - A tela "Última mamada" mostra só o tempo desde a última mamada registrada e o peito; **não recomenda** qual peito usar nem quanto tempo.
 - Revisão de privacidade pelo QA: pendente.
+
+## 22. Sono do bebê
+
+Recurso 19 do plano (tarefa 64). Nada novo é enviado.
+
+- **Dado novo:** o período de sono (hora em que dormiu, hora em que acordou e observação opcional), do bebê ou, mais adiante, da mãe. Fica na tabela `sleeps` do IndexedDB (versão 6 do banco), com `uid` e `updatedAt` como os demais registros.
+- **Cronômetro:** "Dormiu agora" usa o cronômetro reutilizável (seção 21). Ao tocar em "Acordou", o período vira o registro e o cronômetro some. Sono de menos de 1 minuto conta como 1 minuto.
+- **Entra em:** cópia de segurança (**versão 5** do arquivo; as versões 1 a 4 continuam restaurando, sem sono), lixeira (30 dias, com "Desfazer"), Hoje, Calendário, relatório em PDF (seção "Sono", com o total e a tabela do período), exclusão do bebê e "Apagar todos os dados". **Não** entra na Jornada (como as mamadas, por ser rotina), nem no Google Agenda, nem no link de compartilhar.
+- **Textos:** só descrevem o que foi registrado. "Soneca" e "noite" são rótulos pela hora em que o sono começou (a partir das 19h até as 5h59 é "noite"), não uma regra clínica. **Não há meta de horas nem comparação com o "normal"**; a tela manda conversar com o pediatra. A média dos 7 dias conta só os dias com registro (dia sem registro não é "dia sem sono"), e cada sono conta no dia em que começou.
+- **Navegação:** a aba "Alimentação" passou a se chamar **Rotina** (o endereço interno continua `alimentacao`) e ganhou o cartão do sono; a tela completa é `#/sono`. O perfil da mãe ainda não tem sono (chega com o pós-parto).
+- Revisão de privacidade pelo QA: pendente.

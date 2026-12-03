@@ -96,7 +96,7 @@ test.describe('Fluxos principais', () => {
 
   test('alimentação: registro rápido atualiza o resumo do dia', async ({ page }) => {
     await createBaby(page);
-    await goTab(page, 'Alimentação');
+    await goTab(page, 'Rotina');
     await page.getByRole('link', { name: 'Fórmula', exact: true }).click();
     await page.getByLabel('Quantidade em ml (opcional)').fill('90');
     await page.getByRole('button', { name: 'Salvar' }).click();
@@ -106,7 +106,7 @@ test.describe('Fluxos principais', () => {
 
   test('alimentação: alimento novo entra na lista de já experimentados', async ({ page }) => {
     await createBaby(page);
-    await goTab(page, 'Alimentação');
+    await goTab(page, 'Rotina');
     await page.getByRole('link', { name: 'Fruta', exact: true }).click();
     await page.getByLabel('Qual fruta?').fill('Banana');
     await page.getByLabel('Primeira vez com este alimento').check();

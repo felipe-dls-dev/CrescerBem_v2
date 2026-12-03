@@ -76,8 +76,8 @@ const BABY_TOUR_STEPS: TourStep[] = [
     id: 'alimentacao',
     route: 'alimentacao',
     target: 'tab-alimentacao',
-    title: 'Alimentação',
-    text: 'Mamadas, fórmula e introdução alimentar, com o resumo do dia e os alimentos já experimentados.',
+    title: 'Rotina',
+    text: 'Cronômetro da mamada e do sono, fórmula, introdução alimentar, o resumo do dia e os alimentos já experimentados.',
   },
   {
     id: 'relatorio',

@@ -105,3 +105,49 @@ describe('cronômetros', () => {
     expect(await createBackup(db, null)).not.toContain('timers');
   });
 });
+
+describe('sono', () => {
+  it('"acordou" grava o período da hora em que dormiu até agora e some com o cronômetro', async () => {
+    const session = await repos.timers.start('SLEEP', babyId, T0);
+    const { sleepId, minutes } = await repos.timers.finishSleep(session, T0 + 95 * MIN);
+    expect(minutes).toBe(95);
+    expect(await repos.records.getSleep(sleepId)).toMatchObject({ babyId, start: '2026-11-19T14:30', end: '2026-11-19T16:05' });
+    expect(await db.timers.count()).toBe(0);
+  });
+
+  it('sono de menos de 1 minuto vale 1 minuto (o registro precisa terminar depois de começar)', async () => {
+    const session = await repos.timers.start('SLEEP', babyId, T0);
+    const { sleepId, minutes } = await repos.timers.finishSleep(session, T0 + 20_000);
+    expect(minutes).toBe(1);
+    expect(await repos.records.getSleep(sleepId)).toMatchObject({ start: '2026-11-19T14:30', end: '2026-11-19T14:31' });
+  });
+
+  it('lista do mais recente para o mais antigo e cada perfil vê só o seu', async () => {
+    await repos.records.saveSleep({ babyId, start: '2026-11-18T13:00', end: '2026-11-18T14:00' });
+    await repos.records.saveSleep({ babyId, start: '2026-11-19T13:00', end: '2026-11-19T14:00' });
+    await repos.records.saveSleep({ babyId: MOTHER_OWNER, start: '2026-11-19T22:00', end: '2026-11-20T05:00' });
+    expect((await repos.records.listSleeps(babyId)).map((s) => s.start)).toEqual(['2026-11-19T13:00', '2026-11-18T13:00']);
+    expect(await repos.records.listSleeps(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('entra na linha do tempo do dia e no relatório, e vai para a lixeira e volta', async () => {
+    const id = await repos.records.saveSleep({ babyId, start: '2026-11-19T13:00', end: '2026-11-19T14:20' });
+    const items = await repos.timeline.range(babyId, '2026-11-19', '2026-11-19', '2026-11-19');
+    expect(items.find((i) => i.type === 'SLEEP')).toMatchObject({ id, time: '13:00', title: 'Sono' });
+    const report = await repos.timeline.loadReportData(babyId, '2026-11-19', '2026-11-19', false);
+    expect(report.sleeps).toHaveLength(1);
+
+    const trashIds = await repos.records.delete('SLEEP', id);
+    expect(await repos.records.getSleep(id)).toBeUndefined();
+    expect((await repos.trash.list())[0]).toMatchObject({ type: 'SLEEP', label: expect.stringContaining('Sono') });
+    expect(await repos.trash.restore(trashIds)).toBe(1);
+    expect(await repos.records.getSleep(id)).toBeDefined();
+  });
+
+  it('excluir o bebê leva o sono dele', async () => {
+    await repos.records.saveSleep({ babyId, start: '2026-11-19T13:00', end: '2026-11-19T14:00' });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.sleeps.count()).toBe(0);
+  });
+});
+

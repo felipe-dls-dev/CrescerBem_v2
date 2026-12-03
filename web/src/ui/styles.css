@@ -565,6 +565,10 @@ dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-e
 
 .logo-mark { color: var(--primary); }
 
+/* Barras simples do resumo de sono: o texto ao lado diz o valor, a barra só ajuda a comparar. */
+.bar-track { height: 8px; margin-top: 4px; border-radius: 4px; background: var(--surface-variant, rgba(127, 127, 127, 0.2)); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; background: var(--primary); }
+
 /* Relógio grande dos cronômetros. Números de largura fixa para os dígitos não "pularem" a cada segundo. */
 .clock {
   margin: 0;

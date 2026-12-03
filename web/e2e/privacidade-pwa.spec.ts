@@ -22,7 +22,7 @@ test.describe('Privacidade: nada sai do aparelho', () => {
     await page.getByLabel('Título').fill('Registro de rede');
     await page.getByRole('button', { name: 'Salvar' }).click();
     await goTab(page, 'Saúde');
-    await goTab(page, 'Alimentação');
+    await goTab(page, 'Rotina');
     await goTab(page, 'Calendário');
     await page.goto('/#/relatorio?aba=pdf');
     await page.getByRole('button', { name: 'Gerar PDF' }).click();

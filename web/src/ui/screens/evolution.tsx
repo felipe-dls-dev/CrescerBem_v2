@@ -396,7 +396,7 @@ function FeedingSection({ data, day, period }: { data: ReportData; day: LocalDat
     <Card>
       <h2>Alimentação</h2>
       {!any ? (
-        <EmptyHint>Nenhuma alimentação registrada. Use a aba Alimentação para anotar mamadas, fórmula e comidinhas.</EmptyHint>
+        <EmptyHint>Nenhuma alimentação registrada. Use a aba Rotina para anotar mamadas, fórmula e comidinhas.</EmptyHint>
       ) : (
         <>
           <p className="small-text muted">
@@ -431,7 +431,7 @@ function FeedingSection({ data, day, period }: { data: ReportData; day: LocalDat
           {foods.slice(0, 10).map((f) => (
             <Row key={f.food} headline={f.food} support={`Primeira vez em ${Formats.date(f.first)} · ${f.times} vez(es)`} />
           ))}
-          {foods.length > 10 && <p className="small-text muted">E mais {foods.length - 10} alimento(s) na aba Alimentação.</p>}
+          {foods.length > 10 && <p className="small-text muted">E mais {foods.length - 10} alimento(s) na aba Rotina.</p>}
         </>
       )}
       <p className="small-text muted">Quantidades e horários da alimentação são orientação do pediatra: o app só mostra o que foi anotado.</p>

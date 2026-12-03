@@ -408,3 +408,43 @@ describe('uid, updatedAt e lixeira na cópia de segurança (versão 4)', () => {
     expect(await db.moments.count()).toBe(0);
   });
 });
+
+describe('sono na cópia de segurança (versão 5)', () => {
+  it('ida e volta preserva o sono do bebê e o da mãe', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveSleep({ babyId, start: '2026-11-19T21:00', end: '2026-11-20T05:30', notes: 'acordou 2 vezes' });
+    await repos.records.saveSleep({ babyId: -1, start: '2026-11-19T23:00', end: '2026-11-20T04:00' });
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.sleeps.toArray()).toEqual(await db.sleeps.toArray());
+  });
+
+  it('cópia da versão 4 (sem a tabela de sono) continua restaurando e esvazia o sono atual', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 4;
+    delete envelope.data.sleeps;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.sleeps.add({ babyId, start: '2026-11-01T10:00', end: '2026-11-01T11:00' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.sleeps.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('sono com data inválida ou de bebê que não existe é recusado', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveSleep({ babyId, start: '2026-11-19T21:00', end: '2026-11-20T05:30' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.sleeps[0].end = '2026-13-45T10:00')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.sleeps[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+

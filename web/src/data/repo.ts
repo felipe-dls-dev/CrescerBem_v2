@@ -6,7 +6,8 @@ import { minutesBetween, now, plusDays, plusMinutes, startOfDay, today } from '.
 import { Gestation } from '../domain/gestation';
 import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
-import { breastfeedingResult, finish, startedAtLocal, startSession } from '../domain/timers';
+import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
+import { breastfeedingResult, finish, localDateTimeOf, startedAtLocal, startSession } from '../domain/timers';
 import { isTrashExpired, trashLabel } from '../domain/trash';
 import {
   appointmentToTimelineItem,
@@ -38,6 +39,7 @@ import type {
   Photo,
   Pregnancy,
   RecordType,
+  Sleep,
   TimerKind,
   TimerSession,
   TimerSide,
@@ -403,6 +405,23 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       });
       return { feedingId, result };
     },
+
+    /**
+     * Termina o sono ("acordou"): grava o período (da hora em que o cronômetro foi ligado até agora) e apaga o
+     * cronômetro, numa transação só. Sono de menos de 1 minuto conta 1 minuto, para o registro valer.
+     */
+    async finishSleep(session: TimerSession, at: number): Promise<{ sleepId: number; minutes: number }> {
+      const start = startedAtLocal(session);
+      let end = localDateTimeOf(at);
+      if (end <= start) end = plusMinutes(start, 1);
+      const sleep: Sleep = { babyId: session.babyId, start, end };
+      const sleepId = await db.transaction('rw', db.sleeps, db.timers, async () => {
+        const id = await db.sleeps.add(sleep);
+        if (session.id !== undefined) await db.timers.delete(session.id);
+        return id;
+      });
+      return { sleepId, minutes: sleepMinutes(sleep) };
+    },
   };
 
   // --- Lixeira ---
@@ -417,6 +436,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       FEEDING: db.feedings,
       MOMENT: db.moments,
       MEDICATION: db.medications,
+      SLEEP: db.sleeps,
     };
     return tables[type];
   };
@@ -622,6 +642,12 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     getFeeding: (id: number) => db.feedings.get(id),
     saveFeeding: (item: Feeding) => save(db.feedings, item),
 
+    // Sono
+    listSleeps: async (babyId: number): Promise<Sleep[]> =>
+      (await db.sleeps.where('babyId').equals(babyId).toArray()).sort(byDateDescIdDesc((s) => s.start)),
+    getSleep: (id: number) => db.sleeps.get(id),
+    saveSleep: (item: Sleep) => save(db.sleeps, item),
+
     // Momentos
     listMoments: async (babyId: number): Promise<Moment[]> =>
       (await db.moments.where('babyId').equals(babyId).toArray()).sort(byDateDescIdDesc((m) => m.dateTime)),
@@ -651,6 +677,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         ...data.healthEvents.map(healthToTimelineItem),
         ...data.feedings.map(feedingToTimelineItem),
         ...data.moments.map(momentToTimelineItem),
+        ...data.sleeps.map(sleepToTimelineItem),
         ...data.medications.map((m) => medicationToTimelineItem(m, now())),
       ]);
     },
@@ -663,7 +690,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const inTime = (t: LocalDateTime) => t >= from && t < to;
       const forBaby = <T>(table: { where(k: string): { equals(v: number): { toArray(): Promise<T[]> } } }) =>
         table.where('babyId').equals(babyId).toArray();
-      const [measurements, vaccines, appointments, healthEvents, feedings, moments, medications] = await Promise.all([
+      const [measurements, vaccines, appointments, healthEvents, feedings, moments, medications, sleeps] = await Promise.all([
         forBaby<GrowthMeasurement>(db.growth),
         forBaby<Vaccine>(db.vaccines),
         forBaby<Appointment>(db.appointments),
@@ -671,6 +698,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         forBaby<Feeding>(db.feedings),
         forBaby<Moment>(db.moments),
         forBaby<MedicationDose>(db.medications),
+        forBaby<Sleep>(db.sleeps),
       ]);
       return {
         ...emptyReportData(),
@@ -684,6 +712,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         feedings: feedings.filter((f) => inTime(f.dateTime)),
         moments: moments.filter((m) => inTime(m.dateTime)),
         medications: medications.filter((m) => inTime(medicationReferenceTime(m))),
+        sleeps: sleeps.filter((s) => inTime(s.start)),
       };
     },
 

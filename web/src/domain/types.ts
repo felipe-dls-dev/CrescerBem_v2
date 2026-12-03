@@ -20,8 +20,18 @@ export const RECORD_TYPES = [
   'GROWTH',
   'FEEDING',
   'MEDICATION',
+  'SLEEP',
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
+
+/** Um período de sono, da hora de dormir à de acordar. O sono em andamento mora no cronômetro (TimerSession). */
+export interface Sleep {
+  id?: number;
+  babyId: number;
+  start: LocalDateTime;
+  end: LocalDateTime;
+  notes?: string | null;
+}
 
 export const MEDICATION_STATUSES = ['SCHEDULED', 'GIVEN', 'SKIPPED'] as const;
 export type MedicationStatus = (typeof MEDICATION_STATUSES)[number];

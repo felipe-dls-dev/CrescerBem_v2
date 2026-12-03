@@ -30,10 +30,10 @@ import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload }
 export const BACKUP_FORMAT = 'crescer-bem-backup';
 /**
  * Versão 2 inclui mãe e gestação; a 3, marcos, checklist e contadores; a 4, o `uid` e o `updatedAt` de cada
- * registro. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
+ * registro; a 5, o sono. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
  * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
  */
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -68,6 +68,8 @@ export interface BackupData {
   milestones: Row[];
   checklist: Row[];
   trackers: Row[];
+  /** Só nas cópias a partir da versão 5. */
+  sleeps: Row[];
 }
 
 interface PlainEnvelope {
@@ -119,6 +121,7 @@ async function snapshot(db: CrescerBemDB): Promise<BackupData> {
     milestones: rows(await db.milestones.toArray()),
     checklist: rows(await db.checklist.toArray()),
     trackers: rows(await db.trackers.toArray()),
+    sleeps: rows(await db.sleeps.toArray()),
   };
 }
 
@@ -353,6 +356,13 @@ const SPECS: Record<keyof BackupData, Spec> = {
     done: isBool,
     hidden: optional(isBool),
   },
+  sleeps: {
+    id: isId,
+    babyId: isOwnerId,
+    start: isDateTime,
+    end: isDateTime,
+    notes: optional(isString),
+  },
   trackers: {
     id: isId,
     kind: oneOf(TRACKER_KINDS),
@@ -369,7 +379,7 @@ for (const spec of Object.values(SPECS)) {
 }
 
 /** Tabelas que cópias antigas podem não ter. */
-const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers'];
+const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps'];
 /** Tabelas que não apontam para um bebê (são da mãe). */
 const OWNERLESS_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'checklist', 'trackers'];
 
@@ -465,6 +475,7 @@ export async function restoreBackup(
     await db.milestones.bulkAdd(data.milestones as never[]);
     await db.checklist.bulkAdd(data.checklist as never[]);
     await db.trackers.bulkAdd(data.trackers as never[]);
+    await db.sleeps.bulkAdd(data.sleeps as never[]);
   });
 
   // O bebê ativo salvo pode não existir na cópia.
@@ -478,6 +489,7 @@ export async function restoreBackup(
     data.healthEvents.length +
     data.feedings.length +
     data.medications.length +
+    data.sleeps.length +
     data.moments.length;
   return { babies: data.babies.length, records, photos: data.photos.length };
 }

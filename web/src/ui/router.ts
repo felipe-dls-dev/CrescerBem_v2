@@ -18,11 +18,11 @@ export const TABS = [
   { path: 'calendario', label: 'Calendário', icon: 'calendar' },
   { path: 'bebe', label: 'Bebê', icon: 'baby' },
   { path: 'saude', label: 'Saúde', icon: 'health' },
-  { path: 'alimentacao', label: 'Alimentação', icon: 'food', short: 'Alimentos' },
+  { path: 'alimentacao', label: 'Rotina', icon: 'food' },
   { path: 'relatorio', label: 'Relatórios', icon: 'report' },
 ] as const satisfies readonly TabDef[];
 
-/** Abas quando o perfil ativo é a mãe: sem Bebê e Alimentação, com Gestação. Relatórios é aba nos dois casos. */
+/** Abas quando o perfil ativo é a mãe: sem Bebê e Rotina, com Gestação. Relatórios é aba nos dois casos. */
 export const MOTHER_TABS = [
   { path: 'hoje', label: 'Hoje', icon: 'today' },
   { path: 'calendario', label: 'Calendário', icon: 'calendar' },

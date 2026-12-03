@@ -33,7 +33,7 @@ const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
   { name: 'saude-consultas', go: async (p) => { await goTab(p, 'Saúde'); await p.getByRole('tab', { name: 'Consultas' }).click(); } },
   { name: 'saude-medicacoes', go: async (p) => { await goTab(p, 'Saúde'); await p.getByRole('tab', { name: 'Medicações' }).click(); } },
   { name: 'saude-sintomas', go: async (p) => { await goTab(p, 'Saúde'); await p.getByRole('tab', { name: 'Sintomas' }).click(); } },
-  { name: 'alimentacao', go: (p) => goTab(p, 'Alimentação') },
+  { name: 'alimentacao', go: (p) => goTab(p, 'Rotina') },
   { name: 'ajustes', go: async (p) => { await p.goto('/#/ajustes'); } },
   { name: 'relatorio-evolucao', go: async (p) => { await p.goto('/#/relatorio'); } },
   { name: 'bebe-marcos', go: async (p) => { await p.goto('/#/bebe/marcos'); } },
