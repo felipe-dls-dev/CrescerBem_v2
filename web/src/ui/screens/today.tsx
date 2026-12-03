@@ -9,6 +9,7 @@ import type { Appointment, FeedingType, LocalDate, MeasurementType, Vaccine } fr
 import { Card, DisclaimerCard, EmptyHint, Loading, Row, Section, StatTile, StatusPill, TimelineRow, TypeBadge } from '../components';
 import { FirstStepsCard } from '../firstSteps';
 import { QuickLogCard } from '../quickLog';
+import { RoutineCard } from '../routineCard';
 import { PregnancySummary, PregnancyToday, ToolsCard, usePregnancy } from './pregnancy';
 import { Welcome } from '../welcome';
 import { useBabyContext } from '../context';
@@ -96,6 +97,8 @@ export function TodayScreen() {
       <FirstStepsCard />
 
       {!baby.isMother && <QuickLogCard babyId={baby.id!} />}
+
+      <RoutineCard babyId={baby.id!} />
 
       <Section title="Próximos compromissos" subtitle={upcomingCount === 0 ? 'Tudo em dia' : `${upcomingCount} item(ns)`} icon={<Icon name="event" />}>
         {upcomingCount === 0 && <EmptyHint>Nenhuma consulta ou vacina para os próximos dias. Toque em Registrar para agendar uma consulta.</EmptyHint>}

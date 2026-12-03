@@ -36,6 +36,25 @@ export interface Sleep {
   notes?: string | null;
 }
 
+/** Um hábito da rotina diária (banho, passeio, leitura...), do bebê ou da mãe. Escrito por ela; o app não sugere nada clínico. */
+export interface RoutineItem {
+  id?: number;
+  babyId: number;
+  text: string;
+  /** Posição na lista (menor primeiro). */
+  order: number;
+  /** Itens escondidos não aparecem em Hoje, mas guardam o histórico. */
+  active: boolean;
+}
+
+/** "Este hábito foi feito neste dia." Sem a linha, não foi marcado. */
+export interface RoutineCheck {
+  id?: number;
+  babyId: number;
+  itemId: number;
+  date: LocalDate;
+}
+
 /** Atividades cronometradas que viram registro: barriga para baixo (bebê) e exercício do assoalho pélvico (mãe). */
 export const ACTIVITY_KINDS = ['TUMMY_TIME', 'PELVIC_FLOOR'] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];

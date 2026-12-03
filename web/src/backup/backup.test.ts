@@ -565,3 +565,51 @@ describe('atividades na cópia de segurança (versão 8)', () => {
   });
 });
 
+
+
+describe('rotina diária na cópia de segurança (versão 9)', () => {
+  it('ida e volta preserva os hábitos, a ordem, o que está escondido e as marcações', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.routine.add(babyId, 'Banho');
+    await repos.routine.add(babyId, 'Passeio');
+    await repos.routine.add(-1, 'Caminhada');
+    const items = await repos.routine.items(babyId);
+    await repos.routine.setActive(items[1].id!, false);
+    await repos.routine.setDone(items[0], '2026-11-19', true);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.routineItems.toArray()).toEqual(await db.routineItems.toArray());
+    expect(await other.routineChecks.toArray()).toEqual(await db.routineChecks.toArray());
+  });
+
+  it('cópia da versão 8 (sem rotina) continua restaurando e esvazia a rotina atual', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 8;
+    delete envelope.data.routineItems;
+    delete envelope.data.routineChecks;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.routineItems.add({ babyId, text: 'Será substituído', order: 1, active: true });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.routineItems.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('marcação sem item, texto que não é texto e bebê inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.routine.add(babyId, 'Banho');
+    await repos.routine.setDone((await repos.routine.items(babyId))[0], '2026-11-19', true);
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.routineChecks[0].itemId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.routineItems[0].text = 7)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.routineItems[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

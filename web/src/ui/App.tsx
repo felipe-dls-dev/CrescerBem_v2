@@ -5,7 +5,7 @@ import { Prefs } from '../data/prefs';
 import { useLive } from '../data/live';
 import type { LocalDate } from '../domain/types';
 import { AgendaBanner } from './agenda';
-import { Loading, Logo, ToastHost } from './components';
+import { Loading, Logo, ToastHost, showToast } from './components';
 import { useBabyContext } from './context';
 import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
@@ -32,13 +32,14 @@ import { ContractionsScreen, MovementsScreen } from './screens/trackers';
 import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
 import { DiapersScreen } from './screens/diapers';
+import { RoutineScreen } from './screens/routine';
 import { SettingsScreen } from './screens/settings';
 import { SleepScreen } from './screens/sleep';
 import { TemperatureScreen } from './screens/temperature';
 import { TodayScreen } from './screens/today';
 import { TrashScreen } from './screens/trash';
 import { ownerLabel, motherOwner } from '../domain/owner';
-import { paletteEntry, useActiveBabyId, useApplyTheme, useThemeMode } from './theme';
+import { paletteEntry, useActiveBabyId, useApplyTheme, useNightAuto, useThemeMode } from './theme';
 import { TourHost } from './tour';
 
 const TITLES: Record<string, string> = {
@@ -50,6 +51,7 @@ const TITLES: Record<string, string> = {
   sono: 'Sono',
   fraldas: 'Fraldas',
   temperatura: 'Curva de temperatura',
+  'rotina-diaria': 'Rotina do dia',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -79,6 +81,8 @@ function Screen({ route }: { route: Route }) {
       return <DiapersScreen />;
     case 'temperatura':
       return <TemperatureScreen />;
+    case 'rotina-diaria':
+      return <RoutineScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;
@@ -161,6 +165,7 @@ export function App() {
   const narrow = useNarrowScreen();
   const effective = useApplyTheme(baby?.colorIndex ?? 0);
   const mode = useThemeMode();
+  const nightAuto = useNightAuto();
   const [picker, setPicker] = useState<{ open: boolean; date?: LocalDate }>({ open: false });
   const main = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
@@ -227,11 +232,22 @@ export function App() {
             <button
               type="button"
               className="icon-btn"
-              aria-label={effective === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-              onClick={() => Prefs.setTheme(effective === 'dark' ? 'LIGHT' : 'DARK')}
+              aria-label={effective === 'night' ? 'Sair do modo madrugada' : effective === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+              onClick={() => {
+                if (effective === 'night') {
+                  // Sai da madrugada escolhida e, se ela ligou pelo horário, desliga o horário (a pessoa pode ligar de novo em Ajustes).
+                  if (mode === 'NIGHT') Prefs.setTheme('SYSTEM');
+                  if (nightAuto.on) {
+                    Prefs.setNightAuto({ ...nightAuto, on: false });
+                    showToast('Horário automático do modo madrugada desligado. Ligue de novo em Ajustes.');
+                  }
+                  return;
+                }
+                Prefs.setTheme(effective === 'dark' ? 'LIGHT' : 'DARK');
+              }}
               data-mode={mode}
             >
-              <Icon name={effective === 'dark' ? 'sun' : 'moon'} />
+              <Icon name={effective === 'dark' || effective === 'night' ? 'sun' : 'moon'} />
             </button>
             <Link className="icon-btn" to="ajustes" ariaLabel="Ajustes" tour="ajustes">
               <Icon name="settings" />

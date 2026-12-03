@@ -8,6 +8,7 @@ import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
 import { diaperToTimelineItem } from '../domain/diaper';
 import { activityToTimelineItem } from '../domain/activity';
+import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
 import { temperatureToTimelineItem } from '../domain/temperature';
 import { breastfeedingResult, finish, localDateTimeOf, startedAtLocal, startSession } from '../domain/timers';
@@ -44,6 +45,8 @@ import type {
   Photo,
   Pregnancy,
   RecordType,
+  RoutineCheck,
+  RoutineItem,
   Sleep,
   Temperature,
   TimerKind,
@@ -448,6 +451,73 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
   };
 
+  // --- Rotina diária (hábitos e marcações por dia) ---
+
+  const routine = {
+    /** Todos os itens do perfil, na ordem da lista (inclui os escondidos). */
+    items: async (babyId: number): Promise<RoutineItem[]> => sortedItems(await db.routineItems.where('babyId').equals(babyId).toArray()),
+
+    /** Marcações do perfil entre [from] e [to] (inclusive). */
+    checks: async (babyId: number, from: LocalDate, to: LocalDate): Promise<RoutineCheck[]> =>
+      (await db.routineChecks.where('babyId').equals(babyId).toArray()).filter((c) => c.date >= from && c.date <= to),
+
+    /** Acrescenta um item no fim da lista. Retorna o id, ou null se o texto ficou vazio, já existe ou a lista está cheia. */
+    async add(babyId: number, text: string): Promise<number | null> {
+      const clean = cleanRoutineText(text);
+      if (!clean) return null;
+      const items = await routine.items(babyId);
+      if (items.length >= ROUTINE_ITEMS_MAX || hasRoutineItem(items, clean)) return null;
+      const order = items.reduce((max, i) => Math.max(max, i.order), 0) + 1;
+      return db.routineItems.add({ babyId, text: clean, order, active: true });
+    },
+
+    /** Troca o texto de um item. Retorna false se ficou vazio ou repete outro item. */
+    async rename(id: number, text: string): Promise<boolean> {
+      const clean = cleanRoutineText(text);
+      const item = await db.routineItems.get(id);
+      if (!clean || !item) return false;
+      if (hasRoutineItem(await routine.items(item.babyId), clean, id)) return false;
+      await db.routineItems.update(id, { text: clean });
+      return true;
+    },
+
+    setActive: (id: number, active: boolean) => db.routineItems.update(id, { active }),
+
+    /** Sobe (-1) ou desce (+1) um item na lista, trocando de lugar com o vizinho. */
+    async move(id: number, direction: -1 | 1): Promise<void> {
+      await db.transaction('rw', db.routineItems, async () => {
+        const item = await db.routineItems.get(id);
+        if (!item) return;
+        const items = await routine.items(item.babyId);
+        const at = items.findIndex((i) => i.id === id);
+        const other = items[at + direction];
+        if (!other) return;
+        // Renumera a lista inteira (as ordens podem estar repetidas) já com os dois trocados.
+        const next = [...items];
+        next[at] = other;
+        next[at + direction] = item;
+        await Promise.all(next.map((i, index) => db.routineItems.update(i.id!, { order: index + 1 })));
+      });
+    },
+
+    /** Apaga o item e todo o histórico dele. */
+    async remove(id: number): Promise<void> {
+      await db.transaction('rw', db.routineItems, db.routineChecks, async () => {
+        await db.routineChecks.where('itemId').equals(id).delete();
+        await db.routineItems.delete(id);
+      });
+    },
+
+    /** Marca ou desmarca o item neste dia. */
+    async setDone(item: RoutineItem, date: LocalDate, done: boolean): Promise<void> {
+      await db.transaction('rw', db.routineChecks, async () => {
+        const existing = await db.routineChecks.where('[itemId+date]').equals([item.id!, date]).toArray();
+        if (done && existing.length === 0) await db.routineChecks.add({ babyId: item.babyId, itemId: item.id!, date });
+        if (!done && existing.length > 0) await db.routineChecks.bulkDelete(existing.map((c) => c.id!));
+      });
+    },
+  };
+
   // --- Lixeira ---
 
   /** A tabela onde mora cada tipo de registro que pode ir para a lixeira. */
@@ -795,7 +865,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

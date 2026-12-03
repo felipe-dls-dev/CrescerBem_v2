@@ -28,11 +28,13 @@ test('boas-vindas, cadastro do primeiro bebê e tour guiado por todas as telas',
   // O tour começa sozinho, com o foco no botão principal.
   await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
   await expect(tourButton(page, 'Próximo')).toBeFocused();
-  await expect(page.getByText('Passo 1 de 12')).toBeVisible();
+  await expect(page.getByText('Passo 1 de 14')).toBeVisible();
   await expectAccessible(page, 'tour-inicio');
 
   const steps: [title: string, screen: RegExp][] = [
     ['Hoje', /#\/hoje$/],
+    ['Registro rápido', /#\/hoje$/],
+    ['Rotina do dia', /#\/hoje$/],
     ['Registrar', /#\/hoje$/],
     ['Calendário', /#\/calendario$/],
     ['Bebê', /#\/bebe$/],
@@ -173,7 +175,7 @@ test('tour da gestação: começa ao cadastrar, passa pelas telas da mãe e não
   await page.getByLabel(/^Nome ou apelido do bebê/).fill('Bebê Depois');
   await page.getByRole('button', { name: 'Cadastrar e começar' }).click();
   await expect(tourDialog(page, 'Vamos conhecer o Crescer Bem?')).toBeVisible();
-  await expect(page.getByText('Passo 1 de 12')).toBeVisible();
+  await expect(page.getByText('Passo 1 de 14')).toBeVisible();
 });
 
 test('tour da gestação: Esc fecha, não volta sozinho e pode ser refeito em Ajustes (sem os primeiros passos do bebê)', async ({ page }) => {

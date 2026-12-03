@@ -1,9 +1,10 @@
 // Tema do Crescer Bem na web: mesma paleta do app Android (ui/theme/Color.kt).
 // Cada bebê tem uma cor; só a cor principal muda, o resto da paleta é fixo.
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Prefs, subscribePrefs, type ThemeMode } from '../data/prefs';
-import type { RecordType } from '../domain/types';
+import { DEFAULT_NIGHT_AUTO, isNightNow, type NightAuto } from '../domain/nightMode';
+import type { LocalTime, RecordType } from '../domain/types';
 
 export interface BabyPaletteEntry {
   label: string;
@@ -47,33 +48,67 @@ export const CATEGORY_COLORS: Record<RecordType, string> = {
   ACTIVITY: '#00695C',
 };
 
-export type EffectiveTheme = 'light' | 'dark';
+export type EffectiveTheme = 'light' | 'dark' | 'night';
 
 const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-export function effectiveTheme(mode: ThemeMode): EffectiveTheme {
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const clockNow = (): LocalTime => {
+  const d = new Date();
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+/** O tema que vale agora: madrugada (escolhida ou pelo horário), ou claro/escuro (escolhido ou o do aparelho). */
+export function effectiveTheme(mode: ThemeMode, auto: NightAuto = Prefs.getNightAuto(), at: LocalTime = clockNow()): EffectiveTheme {
+  if (mode === 'NIGHT' || isNightNow(auto, at)) return 'night';
   if (mode === 'LIGHT') return 'light';
   if (mode === 'DARK') return 'dark';
   return media?.matches ? 'dark' : 'light';
 }
 
 /** Aplica o tema e a cor do bebê na raiz do documento. */
-export function applyTheme(mode: ThemeMode, colorIndex: number): EffectiveTheme {
-  const theme = effectiveTheme(mode);
+export function applyTheme(mode: ThemeMode, colorIndex: number, auto: NightAuto = Prefs.getNightAuto()): EffectiveTheme {
+  const theme = effectiveTheme(mode, auto);
   const p = paletteEntry(colorIndex);
   const root = document.documentElement;
   root.dataset.theme = theme;
   const dark = theme === 'dark';
-  root.style.setProperty('--primary', dark ? p.primaryDark : p.primary);
-  root.style.setProperty('--on-primary', dark ? p.onPrimaryDark : p.onPrimary);
-  root.style.setProperty('--primary-container', dark ? p.primaryContainerDark : p.primaryContainer);
-  root.style.setProperty('--on-primary-container', dark ? p.onPrimaryContainerDark : p.onPrimaryContainer);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121413' : p.primary);
+  if (theme === 'night') {
+    // Madrugada: a cor do bebê não vale; tudo em âmbar sobre preto (veja as cores em styles.css).
+    root.style.setProperty('--primary', NIGHT.primary);
+    root.style.setProperty('--on-primary', NIGHT.onPrimary);
+    root.style.setProperty('--primary-container', NIGHT.primaryContainer);
+    root.style.setProperty('--on-primary-container', NIGHT.onPrimaryContainer);
+  } else {
+    root.style.setProperty('--primary', dark ? p.primaryDark : p.primary);
+    root.style.setProperty('--on-primary', dark ? p.onPrimaryDark : p.onPrimary);
+    root.style.setProperty('--primary-container', dark ? p.primaryContainerDark : p.primaryContainer);
+    root.style.setProperty('--on-primary-container', dark ? p.onPrimaryContainerDark : p.onPrimaryContainer);
+  }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'night' ? '#000000' : dark ? '#121413' : p.primary);
   return theme;
 }
 
+/** Cores do modo madrugada (âmbar sobre preto: pouca luz azul, e contraste alto). */
+const NIGHT = { primary: '#ffb74d', onPrimary: '#1a0f00', primaryContainer: '#3a2400', onPrimaryContainer: '#ffd9a0' } as const;
+
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore(subscribePrefs, Prefs.getTheme, () => 'SYSTEM' as ThemeMode);
+}
+
+export function useNightAuto(): NightAuto {
+  return useSyncExternalStore(subscribePrefs, Prefs.getNightAuto, () => DEFAULT_NIGHT_AUTO);
+}
+
+/** Muda a cada minuto enquanto [active]: faz o tema reavaliar o horário do modo madrugada automático. */
+function useMinuteTick(active: boolean): number {
+  const [tick, setTick] = useState(() => Math.floor(Date.now() / 60_000));
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setTick(Math.floor(Date.now() / 60_000)), 5_000);
+    return () => clearInterval(id);
+  }, [active]);
+  return tick;
 }
 
 export function useActiveBabyId(): number | null {
@@ -98,14 +133,17 @@ export function setColorPreview(index: number | null): void {
 /** Reaplica o tema quando o modo, a cor do bebê, a pré-visualização ou a preferência do sistema mudam. */
 export function useApplyTheme(babyColorIndex: number): EffectiveTheme {
   const mode = useThemeMode();
+  const auto = useNightAuto();
+  const minute = useMinuteTick(auto.on);
   const preview = useSyncExternalStore(subscribePreview, () => colorPreview, () => null);
   const colorIndex = preview ?? babyColorIndex;
   useEffect(() => {
-    applyTheme(mode, colorIndex);
+    applyTheme(mode, colorIndex, auto);
     if (!media) return;
-    const listener = () => applyTheme(mode, colorIndex);
+    const listener = () => applyTheme(mode, colorIndex, auto);
     media.addEventListener('change', listener);
     return () => media.removeEventListener('change', listener);
-  }, [mode, colorIndex]);
-  return effectiveTheme(mode);
+    // `minute` faz o tema reavaliar o horário automático.
+  }, [mode, colorIndex, auto, minute]);
+  return effectiveTheme(mode, auto);
 }

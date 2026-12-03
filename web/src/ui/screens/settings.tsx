@@ -15,18 +15,19 @@ import { today } from '../../domain/dates';
 import { TRASH_DAYS, type Baby } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Row, Section, showToast } from '../components';
 import { useBabyContext } from '../context';
-import { SelectField, TextField } from '../fields';
+import { CheckField, SelectField, TextField, TimeField } from '../fields';
 import { Icon } from '../icons';
 import { isInstalled, promptInstall, useCanInstall } from '../install';
 import { Link } from '../link';
 import { formPath, goBack, navigate } from '../router';
-import { paletteEntry, useThemeMode } from '../theme';
+import { paletteEntry, useNightAuto, useThemeMode } from '../theme';
 
 const APP_VERSION = '0.1.0';
 
 export function SettingsScreen() {
   const { babies } = useBabyContext();
   const mode = useThemeMode();
+  const nightAuto = useNightAuto();
   const [deleting, setDeleting] = useState<{ baby: Baby; step: 1 | 2 } | null>(null);
   const [erasing, setErasing] = useState<1 | 2 | null>(null);
   const canInstall = useCanInstall();
@@ -85,8 +86,20 @@ export function SettingsScreen() {
           value={mode}
           onChange={(v: ThemeMode) => Prefs.setTheme(v)}
           options={(Object.keys(themeModeLabel) as ThemeMode[]).map((m) => ({ value: m, label: themeModeLabel[m] }))}
-          hint="Automático segue o modo claro ou escuro do aparelho. O botão de sol e lua no topo também alterna."
+          hint="Automático segue o modo claro ou escuro do aparelho. O botão de sol e lua no topo também alterna. Madrugada deixa a tela preta com texto âmbar e botões maiores, para mamadas e trocas no escuro."
         />
+        <CheckField
+          label="Ligar o modo madrugada sozinho"
+          hint="Liga no horário escolhido e desliga no fim dele."
+          checked={nightAuto.on}
+          onChange={(on) => Prefs.setNightAuto({ ...nightAuto, on })}
+        />
+        {nightAuto.on && (
+          <div className="field-row">
+            <TimeField label="Das" value={nightAuto.from} onChange={(from) => /^\d\d:\d\d$/.test(from) && Prefs.setNightAuto({ ...nightAuto, from })} />
+            <TimeField label="Até" value={nightAuto.to} onChange={(to) => /^\d\d:\d\d$/.test(to) && Prefs.setNightAuto({ ...nightAuto, to })} />
+          </div>
+        )}
       </Card>
 
       <GoogleAgendaCard />

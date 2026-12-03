@@ -272,3 +272,22 @@ Recurso 27 do plano (tarefa 64). Nada novo é enviado.
 - **Textos (Caderneta de Saúde da Criança, Ministério da Saúde, 12ª edição, 2018):** "Para fortalecer os músculos do pescoço do bebê, deite-o com a barriga para baixo e chame sua atenção com brinquedos ou chamando por ele, estimulando-o a levantar a cabeça" e "O bebê nunca deve dormir de barriga para baixo (de bruços). Recomenda-se que ele durma de barriga para cima". Os dois aparecem no cartão. A Caderneta **não traz duração recomendada**, então o app **não sugere tempo nem meta**; o teste automático garante que os textos não tragam número de minutos ou de vezes. O plano falava em "só com o bebê acordado e com um adulto olhando": isso **não está** no trecho da Caderneta que li, então não foi escrito como orientação oficial.
 - **Aguardam revisão do profissional de saúde:** os dois textos acima e a conferência com a edição vigente da Caderneta.
 - Revisão de privacidade pelo QA: pendente.
+
+
+## 27. Rotina diária
+
+Recurso 28 do plano (tarefa 64). Nada é enviado.
+
+- **Dados novos:** os hábitos que a mãe escreve (texto de até 60 letras, ordem, ativo ou escondido) e as marcações por dia, nas tabelas `routineItems` e `routineChecks` do IndexedDB (versão 10 do banco), com `uid` e `updatedAt`. São do bebê ou da mãe (cada perfil tem a sua lista, até 20 hábitos). Entram na cópia de segurança (**versão 9**; as versões 1 a 8 continuam restaurando, sem rotina; uma marcação sem o item correspondente faz a cópia ser recusada), em "Apagar todos os dados" e somem junto com o bebê ou com o perfil da mãe. **Não vão para a lixeira**: apagar um hábito pede confirmação e avisa que leva o histórico (para só tirar de Hoje, há "Esconder"). Não entram no PDF, na Jornada, na Agenda nem no link de compartilhar.
+- **Onde aparece:** o cartão "Rotina do dia" em Hoje (bebê e mãe) para marcar o que já foi feito, e a tela `#/rotina-diaria` para acrescentar, renomear, mudar a ordem, esconder e apagar, com a tabela dos últimos 7 dias (também com texto para leitor de tela).
+- **Conteúdo:** texto livre da mãe. As ideias para começar são só texto, sem conteúdo de saúde (um teste automático garante que não citam remédio, vitamina ou dose). Remédios e vitaminas continuam em Saúde → Medicações, com horário e histórico.
+- Revisão de privacidade pelo QA: pendente.
+
+## 28. Modo madrugada
+
+Recurso 22 do plano (tarefa 64). Só aparência; nenhum dado de saúde.
+
+- **O que é:** um tema a mais ("Madrugada"): fundo preto, texto âmbar, sem animações, botões maiores (56 px) e cores discretas, para mamadas e trocas no escuro. Em Ajustes → Aparência, escolhe-se o tema e dá para **ligar sozinho num horário** (padrão 22:00 às 06:00; a janela pode passar da meia-noite; começo igual ao fim nunca liga). O botão do topo ("Sair do modo madrugada") volta ao tema de sempre e, se a madrugada tinha ligado pelo horário, desliga o horário com um aviso.
+- **Guardado só no aparelho** (localStorage, como o tema): o tema escolhido e o horário (ligado, começo, fim). Nada é enviado; as preferências não entram na cópia de segurança.
+- **Acessibilidade:** a varredura do axe (WCAG 2.2 AA) roda em todas as telas nos três temas (claro, escuro e madrugada), inclusive nas telas novas.
+- Revisão de privacidade pelo QA: não se aplica (sem dados).

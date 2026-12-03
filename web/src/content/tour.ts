@@ -31,11 +31,25 @@ const BABY_TOUR_STEPS: TourStep[] = [
     text: 'A idade do bebê e as últimas medidas. Toque no peso ou na altura para registrar medidas novas. Mais abaixo ficam os próximos compromissos e os registros do dia.',
   },
   {
+    id: 'rapido',
+    route: 'hoje',
+    target: 'rapido',
+    title: 'Registro rápido',
+    text: 'Mamou, xixi, cocô, dormiu e acordou em um toque, e “Remédio dado” quando há uma dose agendada para agora. Depois dá para detalhar ou desfazer.',
+  },
+  {
+    id: 'rotina-diaria',
+    route: 'hoje',
+    target: 'rotina-diaria',
+    title: 'Rotina do dia',
+    text: 'Escolha os hábitos do dia (banho, passeio, leitura…) e marque aqui o que já foi feito. Você monta e muda a lista quando quiser.',
+  },
+  {
     id: 'registrar',
     route: 'hoje',
     target: 'registrar',
     title: 'Registrar',
-    text: 'Use este botão para registrar qualquer coisa: mamada, sintoma, medida, vacina, consulta, remédio ou um momento especial. A data e a hora já vêm preenchidas.',
+    text: 'Use este botão para registrar qualquer coisa: mamada, sono, fralda, sintoma, temperatura, medida, vacina, consulta, remédio ou um momento especial. A data e a hora já vêm preenchidas.',
   },
   {
     id: 'calendario',
@@ -77,7 +91,7 @@ const BABY_TOUR_STEPS: TourStep[] = [
     route: 'alimentacao',
     target: 'tab-alimentacao',
     title: 'Rotina',
-    text: 'Cronômetro da mamada e do sono, fórmula, introdução alimentar, o resumo do dia e os alimentos já experimentados.',
+    text: 'Cronômetro da mamada, sono, fraldas e barriga para baixo, além de fórmula, introdução alimentar, o resumo do dia e os alimentos já experimentados.',
   },
   {
     id: 'relatorio',
@@ -174,7 +188,7 @@ export const TOUR_STEPS: Record<TourKind, TourStep[]> = { bebe: BABY_TOUR_STEPS,
 
 export const WELCOME_FEATURES: { icon: 'today' | 'vaccine' | 'scale' | 'report' | 'baby'; title: string; text: string }[] = [
   { icon: 'baby', title: 'Gestação', text: 'Semanas, data provável do parto, contador de contrações, lista da maternidade e, quando o bebê nascer, o cadastro dele já pronto.' },
-  { icon: 'today', title: 'O dia a dia em poucos toques', text: 'Mamadas, sintomas, remédios e momentos especiais, com fotos.' },
+  { icon: 'today', title: 'O dia a dia em poucos toques', text: 'Mamadas com cronômetro, sono, fraldas, temperatura, sintomas, remédios e momentos especiais, com fotos. A tela pode ficar escura, em âmbar, para a madrugada.' },
   { icon: 'vaccine', title: 'Vacinas e consultas', text: 'Calendário de vacinas sugerido e, se você quiser, lembretes no Google Agenda.' },
   { icon: 'scale', title: 'Crescimento', text: 'Peso, altura e perímetro cefálico registrados de uma vez, com gráficos, e os marcos do desenvolvimento.' },
   { icon: 'report', title: 'Evolução e relatórios', text: 'Gráficos da evolução, a jornada em ordem (gestação, nascimento e primeiro ano) e um PDF do período, pronto para levar à consulta. Se quiser, compartilhe a jornada com a família.' },

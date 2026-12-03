@@ -246,3 +246,85 @@ describe('atividades (barriga para baixo)', () => {
   });
 });
 
+
+
+describe('rotina diária', () => {
+  it('acrescenta no fim, recusa vazio, repetido e lista cheia', async () => {
+    expect(await repos.routine.add(babyId, '  ')).toBeNull();
+    const a = await repos.routine.add(babyId, 'Banho');
+    const b = await repos.routine.add(babyId, 'Passeio');
+    expect(a).not.toBeNull();
+    expect(b).not.toBeNull();
+    expect(await repos.routine.add(babyId, 'banho')).toBeNull(); // repetido
+    expect((await repos.routine.items(babyId)).map((i) => [i.text, i.order])).toEqual([
+      ['Banho', 1],
+      ['Passeio', 2],
+    ]);
+    for (let i = 0; i < 18; i++) await repos.routine.add(babyId, 'Hábito ' + i);
+    expect((await repos.routine.items(babyId)).length).toBe(20);
+    expect(await repos.routine.add(babyId, 'Mais um')).toBeNull(); // lista cheia
+  });
+
+  it('muda a ordem trocando com o vizinho e não passa dos extremos', async () => {
+    const a = (await repos.routine.add(babyId, 'A'))!;
+    const b = (await repos.routine.add(babyId, 'B'))!;
+    const c = (await repos.routine.add(babyId, 'C'))!;
+    await repos.routine.move(c, -1);
+    expect((await repos.routine.items(babyId)).map((i) => i.text)).toEqual(['A', 'C', 'B']);
+    await repos.routine.move(a, -1); // já é o primeiro
+    await repos.routine.move(b, 1); // já é o último
+    expect((await repos.routine.items(babyId)).map((i) => i.text)).toEqual(['A', 'C', 'B']);
+    await repos.routine.move(a, 1);
+    expect((await repos.routine.items(babyId)).map((i) => i.text)).toEqual(['C', 'A', 'B']);
+  });
+
+  it('renomear recusa vazio e nome de outro item, e aceita o próprio nome', async () => {
+    const a = (await repos.routine.add(babyId, 'Banho'))!;
+    await repos.routine.add(babyId, 'Passeio');
+    expect(await repos.routine.rename(a, 'passeio')).toBe(false);
+    expect(await repos.routine.rename(a, '   ')).toBe(false);
+    expect(await repos.routine.rename(a, 'Banho')).toBe(true);
+    expect(await repos.routine.rename(a, 'Banho de sol')).toBe(true);
+    expect((await repos.routine.items(babyId))[0].text).toBe('Banho de sol');
+  });
+
+  it('marcar e desmarcar o dia, sem duplicar, e esconder guarda o histórico', async () => {
+    const id = (await repos.routine.add(babyId, 'Banho'))!;
+    const item = (await repos.routine.items(babyId))[0];
+    await repos.routine.setDone(item, '2026-11-19', true);
+    await repos.routine.setDone(item, '2026-11-19', true);
+    await repos.routine.setDone(item, '2026-11-18', true);
+    expect(await repos.routine.checks(babyId, '2026-11-19', '2026-11-19')).toHaveLength(1);
+    expect(await repos.routine.checks(babyId, '2026-11-01', '2026-11-30')).toHaveLength(2);
+    await repos.routine.setDone(item, '2026-11-19', false);
+    expect(await repos.routine.checks(babyId, '2026-11-19', '2026-11-19')).toHaveLength(0);
+    await repos.routine.setActive(id, false);
+    expect((await repos.routine.items(babyId))[0].active).toBe(false);
+    expect(await repos.routine.checks(babyId, '2026-11-18', '2026-11-18')).toHaveLength(1);
+  });
+
+  it('apagar o item leva o histórico dele; cada perfil vê só a sua rotina', async () => {
+    await repos.routine.add(MOTHER_OWNER, 'Caminhada');
+    const id = (await repos.routine.add(babyId, 'Banho'))!;
+    const item = (await repos.routine.items(babyId))[0];
+    const other = (await repos.routine.items(MOTHER_OWNER))[0];
+    await repos.routine.setDone(item, '2026-11-19', true);
+    await repos.routine.setDone(other, '2026-11-19', true);
+    expect((await repos.routine.items(babyId)).map((i) => i.text)).toEqual(['Banho']);
+    await repos.routine.remove(id);
+    expect(await repos.routine.items(babyId)).toEqual([]);
+    expect(await db.routineChecks.count()).toBe(1); // sobrou só a da mãe
+  });
+
+  it('excluir o bebê leva a rotina dele, e apagar o perfil da mãe leva a dela', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.routine.add(babyId, 'Banho');
+    await repos.routine.setDone((await repos.routine.items(babyId))[0], '2026-11-19', true);
+    await repos.routine.add(MOTHER_OWNER, 'Caminhada');
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.routineItems.count()).toBe(1);
+    expect(await db.routineChecks.count()).toBe(0);
+    await repos.pregnancies.deleteAll();
+    expect(await db.routineItems.count()).toBe(0);
+  });
+});

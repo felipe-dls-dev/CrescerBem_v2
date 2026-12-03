@@ -2,17 +2,22 @@
 // Nenhum dado de saúde: só ids, opções, horários de sincronia e chaves do tipo "VACCINE:12".
 // Todo acesso é protegido: em janela privada ou com dados de site bloqueados o app continua funcionando.
 
-export type ThemeMode = 'SYSTEM' | 'LIGHT' | 'DARK';
+import { parseNightAuto, type NightAuto } from '../domain/nightMode';
+
+export type ThemeMode = 'SYSTEM' | 'LIGHT' | 'DARK' | 'NIGHT';
 
 export const themeModeLabel: Record<ThemeMode, string> = {
   SYSTEM: 'Automático',
   LIGHT: 'Claro',
   DARK: 'Escuro',
+  NIGHT: 'Madrugada (preto com texto âmbar)',
 };
 
 export const PREF_KEYS = {
   activeBaby: 'crescerbem.bebeAtivo',
   theme: 'crescerbem.tema',
+  /** Horário em que o modo madrugada liga sozinho: {on, from, to}. */
+  nightAuto: 'crescerbem.madrugadaAuto',
   welcomeSeen: 'crescerbem.boasVindasVistas',
   agenda: 'crescerbem.googleAgenda',
   agendaSent: 'crescerbem.googleAgenda.enviados',
@@ -45,6 +50,7 @@ export interface AgendaPrefs {
 }
 
 let agendaCache: { raw: string | null; value: AgendaPrefs | null } = { raw: null, value: null };
+let nightCache: { raw: string | null; value: NightAuto } = { raw: null, value: parseNightAuto(null) };
 
 function parseAgenda(raw: string | null): AgendaPrefs | null {
   if (raw === agendaCache.raw) return agendaCache.value;
@@ -110,11 +116,23 @@ export const Prefs = {
 
   getTheme(): ThemeMode {
     const raw = read(PREF_KEYS.theme);
-    return raw === 'LIGHT' || raw === 'DARK' || raw === 'SYSTEM' ? raw : 'SYSTEM';
+    return raw === 'LIGHT' || raw === 'DARK' || raw === 'SYSTEM' || raw === 'NIGHT' ? raw : 'SYSTEM';
   },
 
   setTheme(mode: ThemeMode): void {
     write(PREF_KEYS.theme, mode);
+    notify();
+  },
+
+  /** Horário do modo madrugada automático. Mesmo objeto enquanto nada muda (serve ao useSyncExternalStore). */
+  getNightAuto(): NightAuto {
+    const raw = read(PREF_KEYS.nightAuto);
+    if (raw !== nightCache.raw) nightCache = { raw, value: parseNightAuto(raw) };
+    return nightCache.value;
+  },
+
+  setNightAuto(value: NightAuto): void {
+    write(PREF_KEYS.nightAuto, JSON.stringify(value));
     notify();
   },
 

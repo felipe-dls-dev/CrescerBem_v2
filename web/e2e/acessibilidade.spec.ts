@@ -51,14 +51,24 @@ const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
   { name: 'form-vacina', go: async (p) => { await p.goto('/#/form/VACCINE'); } },
   { name: 'form-consulta', go: async (p) => { await p.goto('/#/form/APPOINTMENT'); } },
   { name: 'form-medida', go: async (p) => { await p.goto('/#/form/GROWTH'); } },
+  // Telas e formulários novos (rotina do bebê, lixeira, temperatura e rotina diária).
+  { name: 'lixeira', go: async (p) => { await p.goto('/#/lixeira'); } },
+  { name: 'sono', go: async (p) => { await p.goto('/#/sono'); } },
+  { name: 'fraldas', go: async (p) => { await p.goto('/#/fraldas'); } },
+  { name: 'temperatura', go: async (p) => { await p.goto('/#/temperatura'); } },
+  { name: 'rotina-diaria', go: async (p) => { await p.goto('/#/rotina-diaria'); } },
+  { name: 'form-sono', go: async (p) => { await p.goto('/#/form/SLEEP'); } },
+  { name: 'form-fralda', go: async (p) => { await p.goto('/#/form/DIAPER?preset=poop'); } },
+  { name: 'form-temperatura', go: async (p) => { await p.goto('/#/form/TEMPERATURE'); } },
+  { name: 'form-atividade', go: async (p) => { await p.goto('/#/form/ACTIVITY?preset=TUMMY_TIME'); } },
 ];
 
-for (const theme of ['claro', 'escuro'] as const) {
+for (const theme of ['claro', 'escuro', 'madrugada'] as const) {
   test(`acessibilidade (WCAG 2.2 AA) em todas as telas, tema ${theme}`, async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     await freshStart(page);
     // Sem bebê ainda: tela de boas-vindas.
-    await page.evaluate((t) => localStorage.setItem('crescerbem.tema', t === 'escuro' ? 'DARK' : 'LIGHT'), theme);
+    await page.evaluate((t) => localStorage.setItem('crescerbem.tema', t === 'escuro' ? 'DARK' : t === 'madrugada' ? 'NIGHT' : 'LIGHT'), theme);
     await page.reload();
     const problems: string[] = [];
     const check = async (name: string) => {

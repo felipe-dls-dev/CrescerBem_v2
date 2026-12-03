@@ -33,10 +33,10 @@ import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload }
 export const BACKUP_FORMAT = 'crescer-bem-backup';
 /**
  * Versão 2 inclui mãe e gestação; a 3, marcos, checklist e contadores; a 4, o `uid` e o `updatedAt` de cada
- * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura; a 8, as atividades. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
+ * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura; a 8, as atividades; a 9, a rotina diária. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
  * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
  */
-export const BACKUP_VERSION = 8;
+export const BACKUP_VERSION = 9;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -79,6 +79,9 @@ export interface BackupData {
   temperatures: Row[];
   /** Só nas cópias a partir da versão 8. */
   activities: Row[];
+  /** Só nas cópias a partir da versão 9. */
+  routineItems: Row[];
+  routineChecks: Row[];
 }
 
 interface PlainEnvelope {
@@ -134,6 +137,8 @@ async function snapshot(db: CrescerBemDB): Promise<BackupData> {
     diapers: rows(await db.diapers.toArray()),
     temperatures: rows(await db.temperatures.toArray()),
     activities: rows(await db.activities.toArray()),
+    routineItems: rows(await db.routineItems.toArray()),
+    routineChecks: rows(await db.routineChecks.toArray()),
   };
 }
 
@@ -400,6 +405,19 @@ const SPECS: Record<keyof BackupData, Spec> = {
     end: isDateTime,
     notes: optional(isString),
   },
+  routineItems: {
+    id: isId,
+    babyId: isOwnerId,
+    text: isString,
+    order: isInt,
+    active: isBool,
+  },
+  routineChecks: {
+    id: isId,
+    babyId: isOwnerId,
+    itemId: isId,
+    date: isDate,
+  },
   trackers: {
     id: isId,
     kind: oneOf(TRACKER_KINDS),
@@ -416,7 +434,7 @@ for (const spec of Object.values(SPECS)) {
 }
 
 /** Tabelas que cópias antigas podem não ter. */
-const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps', 'diapers', 'temperatures', 'activities'];
+const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps', 'diapers', 'temperatures', 'activities', 'routineItems', 'routineChecks'];
 /** Tabelas que não apontam para um bebê (são da mãe). */
 const OWNERLESS_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'checklist', 'trackers'];
 
@@ -455,6 +473,11 @@ export function validateBackupData(raw: unknown): BackupData {
         throw new InvalidBackupError(`A cópia de segurança tem um registro de "${table}" sem bebê correspondente.`);
       }
     }
+  }
+  // Cada marcação da rotina aponta para um item que existe.
+  const itemIds = new Set(out.routineItems.map((r) => r.id as number));
+  for (const check of out.routineChecks) {
+    if (!itemIds.has(check.itemId as number)) throw new InvalidBackupError('A cópia de segurança tem uma marcação da rotina sem item correspondente.');
   }
   return out;
 }
@@ -516,6 +539,8 @@ export async function restoreBackup(
     await db.diapers.bulkAdd(data.diapers as never[]);
     await db.temperatures.bulkAdd(data.temperatures as never[]);
     await db.activities.bulkAdd(data.activities as never[]);
+    await db.routineItems.bulkAdd(data.routineItems as never[]);
+    await db.routineChecks.bulkAdd(data.routineChecks as never[]);
   });
 
   // O bebê ativo salvo pode não existir na cópia.

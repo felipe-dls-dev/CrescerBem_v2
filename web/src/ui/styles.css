@@ -54,6 +54,40 @@
   --shadow: 0 1px 3px rgb(0 0 0 / 60%);
 }
 
+/* Modo madrugada: preto com texto âmbar (pouca luz azul), sem animações e com botões maiores, para mamadas e trocas
+   no escuro. As cores principais (--primary*) são postas por JavaScript (theme.ts). Contraste conferido pelo axe. */
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #140d00;
+  --surface-high: #211500;
+  --surface-field: #1a1100;
+  --text: #ffb74d;
+  --text-muted: #d9954a;
+  --outline: #4a3000;
+  --outline-strong: #a86d1f;
+  --error: #ff8a65;
+  --error-container: #3b1000;
+  --on-error-container: #ffd2c2;
+  --ok: #e6d28a;
+  --pending: #ffb74d;
+  --overdue: #ff8a65;
+  --neutral: #c9a56b;
+  --warn-bg: #2b1c00;
+  --warn-text: #ffd9a0;
+  --shadow: none;
+  --touch: 56px;
+}
+
+:root[data-theme='night'] .app::before { display: none; }
+:root[data-theme='night'] *,
+:root[data-theme='night'] *::before,
+:root[data-theme='night'] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+:root[data-theme='night'] .btn.small { min-height: 48px; }
+/* As cores das categorias são vivas demais no escuro: ficam mais discretas (o ícone e o texto dizem o que é). */
+:root[data-theme='night'] .badge,
+:root[data-theme='night'] .dot { filter: saturate(0.55) brightness(0.8); }
+
 *,
 *::before,
 *::after {
@@ -807,3 +841,8 @@ dialog.tour::backdrop { background: transparent; }
 .check-item:first-of-type { border-top: 0; }
 .check-add { display: flex; flex-direction: column; gap: 8px; padding: 12px 8px 4px; border-top: 1px solid var(--outline); align-items: flex-start; }
 .check-add .field { width: 100%; }
+
+/* Tabela dos últimos 7 dias da rotina: texto à esquerda e uma coluna estreita por dia. */
+.routine-week { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.routine-week th, .routine-week td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--outline); }
+.routine-week th[scope='row'], .routine-week thead th:first-child { text-align: left; font-weight: 600; overflow-wrap: anywhere; }
