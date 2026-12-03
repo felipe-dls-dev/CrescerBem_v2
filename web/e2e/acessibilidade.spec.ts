@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createBaby, dayOffset, freshStart, goTab, openSection, register } from './helpers';
+import { clickSave, createBaby, dayOffset, freshStart, goTab, openSection, register } from './helpers';
 
 // Capturas de tela opcionais para revisão visual: SHOTS=pasta npx playwright test acessibilidade
 const SHOTS = process.env.SHOTS;
@@ -22,7 +22,7 @@ async function seed(page: Page) {
   await register(page, /^Consulta/);
   await page.getByLabel('Consulta ou especialidade').fill('Pediatra');
   await page.getByLabel(/^Data( \*)?$/).fill(dayOffset(3));
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page); // as telas seguintes navegam por endereço: o formulário precisa ter voltado
 }
 
 const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
@@ -59,6 +59,7 @@ const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
   { name: 'rotina-diaria', go: async (p) => { await p.goto('/#/rotina-diaria'); } },
   { name: 'alergias', go: async (p) => { await p.goto('/#/alergias'); } },
   { name: 'contatos', go: async (p) => { await p.goto('/#/contatos'); } },
+  { name: 'emergencia', go: async (p) => { await p.goto('/#/emergencia'); } },
   { name: 'form-sono', go: async (p) => { await p.goto('/#/form/SLEEP'); } },
   { name: 'form-fralda', go: async (p) => { await p.goto('/#/form/DIAPER?preset=poop'); } },
   { name: 'form-temperatura', go: async (p) => { await p.goto('/#/form/TEMPERATURE'); } },

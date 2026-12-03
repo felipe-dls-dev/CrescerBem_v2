@@ -315,3 +315,17 @@ Recursos 41 e 9 do plano (tarefa 65).
 - **Telefones nacionais** (conferidos em 03/12/2026): 192 SAMU, 193 Bombeiros, 136 Disque Saúde e 188 apoio emocional. Fontes: página do SAMU 192 do Ministério da Saúde (https://www.gov.br/saude/pt-br/composicao/saes/samu-192) e a lista de Serviços de Utilidade Pública e de Emergência da Anatel (https://www.gov.br/anatel/pt-br/regulado/numeracao/codigos-nacionais/servicos-de-utilidade-publica-e-de-emergencia). Observação: a Anatel lista o 188 como "Linha da Vida", do Ministério da Saúde, e o serviço é atendido pelo CVV (Centro de Valorização da Vida); o app rotula como "Apoio emocional (CVV)". Se o Ministério mudar a operação do 188, o rótulo deve acompanhar.
 - **Maternidade escolhida (item 9):** o contato do tipo "Maternidade" marcado como escolhido aparece em destaque, com Ligar e Como chegar, na aba **Gestação** e no **contador de contrações**, onde a mãe mais precisa dele. Escolher outra maternidade tira a escolha da anterior; mudar o tipo do contato tira a escolha.
 - Revisão de privacidade pelo QA: pendente.
+
+
+## 31. Cartão de emergência
+
+Recurso 38 do plano (tarefa 65). Só reúne o que a mãe já anotou; nada é enviado.
+
+- **O que é:** uma tela (`#/emergencia`, por Saúde → Cartão de emergência ou pelo card em Hoje) com a ficha curta do perfil, para mostrar a quem for atender: nome (e idade, no bebê), tipo sanguíneo, **alergias anotadas**, **remédios com doses agendadas** (de 24 horas atrás a 14 dias à frente, um por nome; não é a lista de "remédios em uso" do médico, e a tela diz isso), uma **observação livre** (até 400 letras, para condições e o que mais importar) e os **contatos**: no bebê, pediatra, plano de saúde e banco de leite; na mãe, obstetra, a **maternidade escolhida** para o parto e plano de saúde. Mais os telefones nacionais (seção 30) e um botão para ligar para o SAMU (192). Funciona sem internet.
+- **Plano de saúde e carteirinha:** vão como um contato do tipo "Plano de saúde", com o número da carteirinha na observação do contato (texto livre). O **cartão SUS não é coletado** (a política do app diz que não se coleta esse número); se a mãe quiser, pode escrevê-lo na observação, por conta dela.
+- **Dados novos:** só a observação livre, num campo opcional do bebê e da mãe (`emergencyNote`), sem tabela nova. Entra na cópia de segurança (**versão 12**; as versões 1 a 11 continuam restaurando, sem o campo) e some com o perfil. O restante vem de dados que já existiam.
+- **O app não afirma o que não sabe:** sem alergia anotada, o cartão diz "Nenhuma alergia anotada no app", e **não** "sem alergias"; sem tipo sanguíneo, "não informado".
+- **PDF para imprimir** (`report/emergencyPdf.ts`): uma folha A4 com a ficha dentro de uma moldura tracejada (linha de corte), desenhada no aparelho, com "Feito pela família no Crescer Bem... Não substitui documentos médicos: confira os dados antes de usar". Baixa no aparelho e, onde o aparelho sabe compartilhar arquivos, pode ser compartilhado, com o aviso de que tem dados de saúde.
+- **Ficou de fora de propósito:** o atalho do ícone do app instalado ("Emergência") do plano. O manifesto já tem 5 atalhos e os aparelhos mostram só os primeiros; um 6º ficaria escondido. Fica para decidir com o responsável pelo produto qual atalho sai.
+- **Aguardam revisão do profissional de saúde:** os textos da tela (principalmente "não é a lista de remédios em uso do médico").
+- Revisão de privacidade pelo QA: pendente.

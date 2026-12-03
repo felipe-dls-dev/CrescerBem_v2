@@ -39,6 +39,12 @@ function HealthShortcuts({ babyId }: { babyId: number }) {
         actionLabel="Abrir alergias"
       />
       <Row
+        href="#/emergencia"
+        headline="Cartão de emergência"
+        support="Tipo sanguíneo, alergias, contatos e telefones, com PDF para imprimir"
+        actionLabel="Abrir cartão de emergência"
+      />
+      <Row
         href="#/contatos"
         headline="Contatos úteis"
         support={!contacts ? undefined : contacts.length === 0 ? 'Telefones de emergência e seus contatos de saúde' : `${contacts.length} contato(s) e os telefones de emergência`}

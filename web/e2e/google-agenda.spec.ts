@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createBaby, dayOffset, freshStart, register } from './helpers';
+import { clickSave, createBaby, dayOffset, freshStart, register } from './helpers';
 
 // Google Agenda com o Google simulado: o script de login e a Calendar API são respondidos aqui,
 // sem rede e sem conta de verdade. Todos os dados são fictícios.
@@ -86,7 +86,7 @@ async function addAppointment(page: Page, title: string, days: number) {
   await register(page, /^Consulta/);
   await page.getByLabel('Consulta ou especialidade').fill(title);
   await page.getByLabel(/^Data( \*)?$/).fill(dayOffset(days));
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
 }
 
 test('Google Agenda: só fala com o Google depois do consentimento, envia títulos discretos, pede um toque quando o acesso vence e apaga a agenda ao desligar', async ({ page }) => {

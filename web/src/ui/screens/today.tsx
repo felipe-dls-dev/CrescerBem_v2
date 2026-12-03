@@ -117,6 +117,10 @@ export function TodayScreen() {
         ))}
       </Section>
 
+      <Card>
+        <Row href="#/emergencia" headline="Cartão de emergência" support="Alergias, contatos e telefones à mão" actionLabel="Abrir cartão de emergência" />
+      </Card>
+
       {!baby.isMother && (
       <Section title="Alimentação de hoje" subtitle={feeding.total === 0 ? 'Nenhum registro' : `${feeding.total} registro(s)`} icon={<Icon name="food" />}>
         <div className="stats" style={{ padding: '0 8px' }}>

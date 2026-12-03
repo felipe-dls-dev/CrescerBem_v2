@@ -695,3 +695,36 @@ describe('contatos na cópia de segurança (versão 11)', () => {
     await expect(restoreBackup(db, bad((d) => (d.contacts[0].chosen = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('observação do cartão de emergência na cópia de segurança (versão 12)', () => {
+  it('ida e volta preserva a observação do bebê e a da mãe', async () => {
+    const babyId = await fill(repos);
+    await repos.babies.save({ ...(await repos.babies.get(babyId))!, emergencyNote: 'Asma leve' });
+    await repos.mother.save({ name: 'Mãe Teste', bloodType: 'A-', emergencyNote: 'Hipertensa' });
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect((await other.babies.toArray())[0]).toMatchObject({ emergencyNote: 'Asma leve' });
+    expect((await other.mother.toArray())[0]).toMatchObject({ emergencyNote: 'Hipertensa', bloodType: 'A-' });
+  });
+
+  it('cópia da versão 11 (sem o campo) continua restaurando', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 11;
+    for (const row of envelope.data.babies) delete row.emergencyNote;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect((await other.babies.toArray())[0].emergencyNote).toBeUndefined();
+  });
+
+  it('observação que não é texto é recusada', async () => {
+    const babyId = await fill(repos);
+    await repos.babies.save({ ...(await repos.babies.get(babyId))!, emergencyNote: 'Asma' });
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.data.babies[0].emergencyNote = 42;
+    await expect(restoreBackup(db, JSON.stringify(envelope), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

@@ -206,6 +206,8 @@ export interface Baby {
   colorIndex: number;
   /** Semanas completas de gestação ao nascer (vem da gestação cadastrada; opcional). */
   gestationalWeeksAtBirth?: number | null;
+  /** Texto livre do cartão de emergência: condições e informações importantes para quem for atender (opcional). */
+  emergencyNote?: string | null;
   /** Só em memória: o "bebê" é o perfil da mãe (veja domain/owner.ts). Nunca é gravado em `babies`. */
   isMother?: boolean;
 }
@@ -220,6 +222,8 @@ export interface Mother {
   name?: string | null;
   bloodType?: string | null;
   notes?: string | null;
+  /** Texto livre do cartão de emergência (opcional). */
+  emergencyNote?: string | null;
 }
 
 export const PREGNANCY_STATUSES = ['ACTIVE', 'BORN', 'ENDED'] as const;

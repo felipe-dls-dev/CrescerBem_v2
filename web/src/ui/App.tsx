@@ -33,6 +33,7 @@ import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
 import { AllergiesScreen } from './screens/allergies';
 import { ContactsScreen } from './screens/contacts';
+import { EmergencyScreen } from './screens/emergency';
 import { DiapersScreen } from './screens/diapers';
 import { RoutineScreen } from './screens/routine';
 import { SettingsScreen } from './screens/settings';
@@ -56,6 +57,7 @@ const TITLES: Record<string, string> = {
   'rotina-diaria': 'Rotina do dia',
   alergias: 'Alergias',
   contatos: 'Contatos úteis',
+  emergencia: 'Cartão de emergência',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -91,6 +93,8 @@ function Screen({ route }: { route: Route }) {
       return <AllergiesScreen />;
     case 'contatos':
       return <ContactsScreen />;
+    case 'emergencia':
+      return <EmergencyScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;
