@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { dayOffset, freshStart, openSection } from './helpers';
+import { dayOffset, freshStart, openSection, clickSave } from './helpers';
 
 // Jornada (linha do tempo da gestação ao primeiro ano). Todos os dados são fictícios.
 
@@ -13,14 +13,14 @@ async function expectAccessible(page: Page, where: string) {
 async function weight(page: Page, daysAgo: number, kg: string) {
   await page.goto(`/#/form/GROWTH?preset=WEIGHT&date=${dayOffset(-daysAgo)}`);
   await page.getByLabel(/^(Peso|Valor) \(kg\)/).fill(kg);
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Medida salva.')).toBeVisible();
 }
 
 async function moment(page: Page, daysAgo: number, title: string) {
   await page.goto(`/#/form/MOMENT?date=${dayOffset(-daysAgo)}`);
   await page.getByLabel('Título').fill(title);
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Momento salvo.')).toBeVisible();
 }
 

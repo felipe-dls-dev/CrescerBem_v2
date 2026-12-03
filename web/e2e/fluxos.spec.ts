@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createBaby, dayOffset, freshStart, goTab, openSection, register } from './helpers';
+import { clickSave, createBaby, dayOffset, freshStart, goTab, openSection, register } from './helpers';
 
 test.describe('Fluxos principais', () => {
   test.beforeEach(async ({ page }) => {
@@ -196,7 +196,7 @@ test.describe('Cópia de segurança, relatório e apagar tudo', () => {
     await createBaby(page, 'Bebê Cópia', dayOffset(-40));
     await register(page, /^Momento/);
     await page.getByLabel('Título').fill('Momento da cópia');
-    await page.getByRole('button', { name: 'Salvar' }).click();
+    await clickSave(page);
   });
 
   test('exportar, apagar tudo e restaurar devolve os dados', async ({ page }) => {

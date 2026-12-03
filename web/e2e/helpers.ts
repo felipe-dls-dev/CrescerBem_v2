@@ -59,3 +59,14 @@ export async function register(page: Page, label: string | RegExp): Promise<void
   await page.getByRole('button', { name: 'Registrar', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: label }).click();
 }
+
+/**
+ * Clica em Salvar e espera o formulário voltar à tela anterior. Navegar antes disso faria o "voltar" do formulário
+ * desfazer a navegação do teste. Compara com a URL do próprio formulário (e não com "qualquer formulário"), porque a
+ * tela anterior também pode ser um formulário.
+ */
+export async function clickSave(page: Page): Promise<void> {
+  const formUrl = page.url();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).not.toHaveURL(formUrl);
+}

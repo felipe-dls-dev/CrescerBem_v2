@@ -9,9 +9,9 @@ import { formatSleepDuration, sleepMinutes } from '../domain/sleep';
 import { formatStopwatch, localDateTimeToMs, localDateTimeOf, sinceText, spokenDuration } from '../domain/timers';
 import { MINUTE } from '../domain/trackers';
 import { timeOf } from '../domain/dates';
-import { Card, ConfirmDialog, showToast } from './components';
+import { Card, ConfirmDialog } from './components';
 import { Link } from './link';
-import { formPath, navigate } from './router';
+import { startSleep, wakeUp } from './quickActions';
 import { useNow } from './timerClock';
 
 export function SleepTimerCard({ babyId, showLink = true }: { babyId: number; showLink?: boolean }) {
@@ -39,7 +39,7 @@ export function SleepTimerCard({ babyId, showLink = true }: { babyId: number; sh
         )}
         <p className="small-text muted">Toque quando o bebê dormir. O app conta o tempo, mesmo se você fechar o app.</p>
         <div className="btn-row">
-          <button type="button" className="btn" onClick={() => void repos.timers.start('SLEEP', babyId, Date.now())}>
+          <button type="button" className="btn" onClick={() => void startSleep(babyId)}>
             Dormiu agora
           </button>
           {showLink && (
@@ -53,13 +53,6 @@ export function SleepTimerCard({ babyId, showLink = true }: { babyId: number; sh
   }
 
   const elapsed = Math.max(0, now - session.startedAt);
-  const wake = async () => {
-    const { sleepId, minutes } = await repos.timers.finishSleep(session, Date.now());
-    showToast(`Sono salvo: ${formatSleepDuration(minutes)}.`, {
-      label: 'Editar',
-      onAction: () => navigate(formPath({ type: 'SLEEP', id: sleepId })),
-    });
-  };
   return (
     <Card tone="primary">
       <h2>Sono</h2>
@@ -69,7 +62,7 @@ export function SleepTimerCard({ babyId, showLink = true }: { babyId: number; sh
       </p>
       <p>Dormindo desde as {Formats.time(timeOf(localDateTimeOf(session.startedAt)))}.</p>
       <div className="btn-row">
-        <button type="button" className="btn" onClick={() => void wake()}>
+        <button type="button" className="btn" onClick={() => void wakeUp(session)}>
           Acordou
         </button>
         <button type="button" className="btn text" onClick={() => setDiscarding(true)}>

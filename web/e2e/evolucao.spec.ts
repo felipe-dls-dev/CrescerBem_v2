@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { dayOffset, freshStart } from './helpers';
+import { dayOffset, freshStart, clickSave } from './helpers';
 
 // Relatórios de evolução (gráficos). Todos os dados são fictícios.
 
@@ -13,16 +13,18 @@ async function expectAccessible(page: Page, where: string) {
 async function weight(page: Page, daysAgo: number, kg: string) {
   await page.goto(`/#/form/GROWTH?preset=WEIGHT&date=${dayOffset(-daysAgo)}`);
   await page.getByLabel(/^(Peso|Valor) \(kg\)/).fill(kg);
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Medida salva.')).toBeVisible();
+  // O formulário volta à tela anterior depois de salvar; navegar antes disso faria o "voltar" desfazer a navegação do teste.
 }
 
 async function doneAppointment(page: Page, daysAgo: number) {
   await page.goto(`/#/form/APPOINTMENT?date=${dayOffset(-daysAgo)}`);
   await page.getByLabel('Consulta ou especialidade').fill('Consulta de rotina');
   await page.getByRole('button', { name: 'Sim, foi realizada' }).click();
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Consulta salva.')).toBeVisible();
+  // O formulário volta à tela anterior depois de salvar; navegar antes disso faria o "voltar" desfazer a navegação do teste.
 }
 
 test('evolução da mãe: peso por semana de gestação, consultas, remédios, sintomas e constância', async ({ page }) => {
@@ -46,7 +48,7 @@ test('evolução da mãe: peso por semana de gestação, consultas, remédios, s
   // Remédio já passou da hora e não foi marcado: aparece como "sem registro".
   await page.goto(`/#/form/MEDICATION?date=${dayOffset(-2)}`);
   await page.getByLabel(/^Nome do medicamento/).fill('Ácido fólico');
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
 
   await page.goto('/#/relatorio');
   await expect(page.getByRole('heading', { name: 'Seu peso na gestação' })).toBeVisible();
@@ -107,7 +109,7 @@ test('evolução do bebê: curva da OMS com percentil, alimentação, vacinas e 
     await page.goto(`/#/form/FEEDING?preset=${preset}`);
     if (preset === 'FORMULA') await page.getByLabel(/^Quantidade em ml/).fill(extra);
     else await page.getByLabel(/^Duração em minutos/).fill(extra);
-    await page.getByRole('button', { name: 'Salvar' }).click();
+    await clickSave(page);
     await expect(page.getByText('Alimentação salva.')).toBeVisible();
   }
   await page.goto('/#/form/FEEDING?preset=FRUIT');
@@ -187,6 +189,7 @@ test('sem o sexo do bebê a tela pede a informação; prematuro vê o aviso de i
   await page.getByRole('button', { name: 'Data provável do parto', exact: true }).click();
   await page.getByLabel(/^Data provável do parto/).fill(dayOffset(28));
   await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).not.toHaveURL(/gestacao\/editar/);
   await page.goto('/#/gestacao/nasceu');
   await page.getByLabel(/^Nome ou apelido do bebê/).fill('Bebê Prematuro');
   await page.getByRole('button', { name: 'Cadastrar e começar' }).click();
@@ -194,7 +197,7 @@ test('sem o sexo do bebê a tela pede a informação; prematuro vê o aviso de i
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await page.getByRole('link', { name: 'Editar dados de Bebê Prematuro' }).click();
   await page.getByRole('button', { name: 'Feminino', exact: true }).click();
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await weight(page, 0, '2,6');
   await page.goto('/#/relatorio');
   await expect(page.getByText('Como o bebê nasceu com menos de 37 semanas (36), a curva usa a idade corrigida.')).toBeVisible();

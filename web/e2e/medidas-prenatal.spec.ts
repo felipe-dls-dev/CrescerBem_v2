@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { dayOffset, freshStart } from './helpers';
+import { dayOffset, freshStart, clickSave } from './helpers';
 
 // Medidas das consultas de pré-natal: pressão arterial, altura uterina e batimentos do bebê. Dados fictícios.
 
@@ -20,7 +20,7 @@ async function pressure(page: Page, daysAgo: number, high: string, low: string) 
 async function simple(page: Page, preset: string, daysAgo: number, value: string) {
   await page.goto(`/#/form/GROWTH?preset=${preset}&date=${dayOffset(-daysAgo)}`);
   await page.getByLabel(/^Valor \(/).fill(value);
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Medida salva.')).toBeVisible();
 }
 

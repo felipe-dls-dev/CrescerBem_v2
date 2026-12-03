@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { dayOffset, freshStart } from './helpers';
+import { dayOffset, freshStart, clickSave } from './helpers';
 
 // Compartilhar a jornada por link só de leitura e o PDF pelo compartilhar do aparelho. Dados fictícios.
 
@@ -20,11 +20,11 @@ async function babyWithRecords(page: Page) {
   await page.goto(`/#/form/MOMENT?date=${dayOffset(-60)}`);
   await page.getByLabel('Título').fill('Primeiro sorriso');
   await page.getByLabel(/^Descrição/).fill('Descrição privada do momento');
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Momento salvo.')).toBeVisible();
   await page.goto(`/#/form/GROWTH?preset=WEIGHT&date=${dayOffset(-30)}`);
   await page.getByLabel('Peso (kg)').fill('5,2');
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await clickSave(page);
   await expect(page.getByText('Medida salva.')).toBeVisible();
   await page.goto('/#/bebe/marcos');
   await page.getByRole('checkbox', { name: 'Segura objetos' }).check();

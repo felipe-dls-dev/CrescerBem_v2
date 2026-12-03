@@ -242,3 +242,12 @@ Recurso 20 do plano (tarefa 64). Nada novo é enviado.
 - **Não há "quantidade esperada" de fraldas por dia** (nenhuma fonte oficial simples): o app só conta o que foi registrado.
 - **Aguardam revisão do profissional de saúde:** o texto do aviso das fezes claras e a nota das cores. A edição citada é a 12ª (2018); a revisão deve conferir com a edição vigente da Caderneta. (Divergência do plano: o plano previa segurar este aviso até a revisão; foi mantido porque o texto é o da própria Caderneta e o aviso só repete a orientação oficial. Para desligar, basta `diaperAttention` devolver `null`.)
 - Revisão de privacidade pelo QA: pendente.
+
+## 24. Registro rápido em Hoje
+
+Recurso 23 do plano (tarefa 64). Nenhum dado novo: só atalhos que gravam os registros que já existiam.
+
+- No perfil do bebê, Hoje ganha o cartão **Registro rápido**: **Mamou** (mamada agora, sem lado nem duração, para detalhar depois), **Xixi**, **Cocô**, **Dormiu**/**Acordou** (liga e desliga o cronômetro do sono) e, quando há uma dose **já agendada pela mãe** entre 1 hora à frente e 24 horas atrás, **Remédio dado: nome**, que marca essa dose como realizada agora. O app **não sugere remédio, dose nem intervalo**: só marca o que a mãe agendou.
+- Cada toque grava na hora e mostra um aviso com **Detalhar** ou **Editar**; para desfazer, o registro vai para a lixeira como qualquer outro (seção 20).
+- O conjunto de botões é fixo (a ideia de a mãe escolher até 4 ficou para depois). O perfil da mãe não tem o cartão.
+- Nada é enviado. Revisão de privacidade pelo QA: pendente.

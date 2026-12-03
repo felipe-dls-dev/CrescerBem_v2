@@ -3,12 +3,12 @@
 
 import { repos } from '../data/repo';
 import { useLive } from '../data/live';
-import { dateOf, now, today } from '../domain/dates';
+import { dateOf, today } from '../domain/dates';
 import { diaperKind } from '../domain/diaper';
 import { localDateTimeToMs, sinceText } from '../domain/timers';
-import { Card, showToast } from './components';
+import { Card } from './components';
 import { Link } from './link';
-import { formPath, navigate } from './router';
+import { logDiaper } from './quickActions';
 
 const QUICK: { label: string; pee: boolean; poop: boolean }[] = [
   { label: 'Xixi', pee: true, poop: false },
@@ -23,14 +23,6 @@ export function DiaperCard({ babyId, showLink = true }: { babyId: number; showLi
   const last = diapers[0];
   const day = today();
   const ofToday = diapers.filter((d) => dateOf(d.dateTime) === day);
-
-  const log = async (pee: boolean, poop: boolean) => {
-    const id = await repos.records.saveDiaper({ babyId, dateTime: now(), pee, poop });
-    showToast(`Fralda registrada: ${diaperKind({ pee, poop })}.`, {
-      label: 'Detalhar',
-      onAction: () => navigate(formPath({ type: 'DIAPER', id })),
-    });
-  };
 
   return (
     <Card>
@@ -47,7 +39,7 @@ export function DiaperCard({ babyId, showLink = true }: { babyId: number; showLi
       </p>
       <div className="btn-row" role="group" aria-label="Registrar fralda agora">
         {QUICK.map((q) => (
-          <button key={q.label} type="button" className="btn tonal" onClick={() => void log(q.pee, q.poop)}>
+          <button key={q.label} type="button" className="btn tonal" onClick={() => void logDiaper(babyId, q.pee, q.poop)}>
             {q.label}
           </button>
         ))}
