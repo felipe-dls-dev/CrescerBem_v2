@@ -356,3 +356,55 @@ describe('medidas do pré-natal, marcos, checklist e contadores na cópia de seg
     expect(await db.milestones.count()).toBe(0);
   });
 });
+
+describe('uid, updatedAt e lixeira na cópia de segurança (versão 4)', () => {
+  it('ida e volta preserva o uid e o updatedAt de cada registro', async () => {
+    await fill(repos);
+    const before = (await db.moments.toArray()) as { uid?: string; updatedAt?: number }[];
+    expect(before[0].uid).toBeTruthy();
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, null), null);
+    const after = (await other.moments.toArray()) as { uid?: string; updatedAt?: number }[];
+    expect(after.map((m) => [m.uid, m.updatedAt])).toEqual(before.map((m) => [m.uid, m.updatedAt]));
+    expect(((await other.babies.toArray())[0] as { uid?: string }).uid).toBe(((await db.babies.toArray())[0] as { uid?: string }).uid);
+    expect(((await other.photos.toArray())[0] as { uid?: string }).uid).toBe(((await db.photos.toArray())[0] as { uid?: string }).uid);
+  });
+
+  it('cópia da versão 3 (sem uid nem updatedAt) continua restaurando; os registros ganham as marcas ao entrar', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 3;
+    for (const rows of Object.values(envelope.data) as Record<string, unknown>[][]) {
+      for (const row of rows) {
+        delete row.uid;
+        delete row.updatedAt;
+      }
+    }
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    const moments = (await other.moments.toArray()) as { uid?: string; updatedAt?: number }[];
+    expect(moments).toHaveLength(1);
+    expect(moments[0].uid).toBeTruthy();
+    expect(moments[0].updatedAt).toBeGreaterThan(0);
+  });
+
+  it('uid que não é texto é recusado', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.data.moments[0].uid = 42;
+    await expect(restoreBackup(db, JSON.stringify(envelope), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+
+  it('a lixeira não entra na cópia, e restaurar uma cópia esvazia a lixeira', async () => {
+    const babyId = await fill(repos);
+    await repos.records.delete('MOMENT', (await repos.records.listMoments(babyId))[0].id!);
+    expect(await db.trash.count()).toBe(1);
+    const text = await createBackup(db, null);
+    expect(text).not.toContain('Primeiro sorriso');
+    await restoreBackup(db, text, null);
+    expect(await db.trash.count()).toBe(0);
+    expect(await db.moments.count()).toBe(0);
+  });
+});

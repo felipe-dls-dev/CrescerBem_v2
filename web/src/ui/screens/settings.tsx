@@ -12,7 +12,7 @@ import { useLive } from '../../data/live';
 import { Formats } from '../../domain/formats';
 import { Texts } from '../../domain/texts';
 import { today } from '../../domain/dates';
-import type { Baby } from '../../domain/types';
+import { TRASH_DAYS, type Baby } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Row, Section, showToast } from '../components';
 import { useBabyContext } from '../context';
 import { SelectField, TextField } from '../fields';
@@ -31,6 +31,7 @@ export function SettingsScreen() {
   const [erasing, setErasing] = useState<1 | 2 | null>(null);
   const canInstall = useCanInstall();
   const agendaOn = useAgendaPrefs() !== null;
+  const trashCount = useLive(() => repos.trash.count(), []).value ?? 0;
 
   return (
     <>
@@ -91,6 +92,19 @@ export function SettingsScreen() {
       <GoogleAgendaCard />
 
       <BackupSection />
+
+      <Card>
+        <h2>Lixeira</h2>
+        <p>
+          O que você exclui fica {TRASH_DAYS} dias antes de sumir de vez, e dá para restaurar.{' '}
+          {trashCount === 0 ? 'A lixeira está vazia.' : `Há ${trashCount} ${trashCount === 1 ? 'registro' : 'registros'} nela.`}
+        </p>
+        <div className="btn-row">
+          <Link className="btn outline" to="lixeira">
+            Abrir a lixeira
+          </Link>
+        </div>
+      </Card>
 
       <Card>
         <h2>Dados e privacidade</h2>

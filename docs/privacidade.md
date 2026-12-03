@@ -199,3 +199,15 @@ São sugestões comuns, sem valor de regra: a tela diz para conferir a lista da 
 
 Aguardam revisão do profissional de saúde e jurídica: textos do aviso de compartilhar e a política pública.
 
+
+## 20. Lixeira e identificadores dos registros
+
+Primeira entrega do plano de novos recursos (`docs/plano-novos-recursos.md`, fase 0, tarefa 64). Nada novo é coletado nem enviado.
+
+- **Lixeira:** excluir um momento, medida, vacina, consulta, sintoma, alimentação ou remédio não apaga na hora. O registro e as fotos dele vão para a lixeira, no mesmo IndexedDB do aparelho, e ficam **30 dias**. Logo depois de excluir há o botão "Desfazer", e em Ajustes → Lixeira a mãe restaura, apaga de vez um item ou esvazia tudo. Passados 30 dias, o item some sozinho quando o app abre.
+- **O que continua definitivo, sem lixeira:** excluir o bebê (com dupla confirmação), "Apagar gestação e meus dados" e "Apagar todos os dados". Os três também esvaziam o que estava na lixeira do perfil apagado, para que nada fique para trás.
+- **Dados de saúde ficam mais tempo no aparelho:** um registro excluído continua guardado por até 30 dias. O texto de excluir e a tela da lixeira dizem isso. Quem quer apagar já pode usar "Apagar de vez".
+- **Cópia de segurança:** a lixeira não entra no arquivo, e restaurar uma cópia esvazia a lixeira. O que foi excluído não volta por um arquivo.
+- **Google Agenda:** um registro na lixeira conta como excluído (o evento sai da agenda); ao restaurar, o evento volta a ser enviado.
+- **Identificador e hora da gravação:** todo registro ganha um `uid` (texto aleatório, sem relação com nenhum dado pessoal) e o `updatedAt` (hora da última gravação). Ficam só no aparelho e entram na cópia de segurança, que passa para a **versão 4** (as cópias das versões 1 a 3 continuam restaurando). Servem à sincronização futura entre aparelhos (item 43 do plano), que só será ligada com consentimento e nova revisão de privacidade.
+- Revisão de privacidade pelo QA: pendente.

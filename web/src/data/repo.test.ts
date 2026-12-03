@@ -223,7 +223,7 @@ describe('medicamentos em série', () => {
   it('excluir as seguintes não mexe na própria dose', async () => {
     const ids = await repos.records.saveMedicationDoses([dose(8), dose(12), dose(16)]);
     const first = (await repos.records.getMedication(ids[0]))!;
-    expect(await repos.records.deleteFollowingInSeries(first)).toBe(2);
+    expect(await repos.records.deleteFollowingInSeries(first)).toHaveLength(2);
     expect(await db.medications.count()).toBe(1);
   });
 });

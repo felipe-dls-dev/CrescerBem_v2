@@ -541,7 +541,27 @@ dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-e
   color: var(--bg);
   border-radius: 12px;
   box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
+
+/* "Desfazer" no aviso: o fundo do aviso usa a cor do texto, então o botão usa o inverso dele. */
+.toast-action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  margin: -8px -8px -8px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bg);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.toast-action:focus-visible { outline: 3px solid var(--bg); outline-offset: 0; }
 
 .logo-mark { color: var(--primary); }
 

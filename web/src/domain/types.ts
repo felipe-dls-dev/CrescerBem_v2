@@ -298,3 +298,40 @@ export interface TrackerSession {
   endedAt?: number | null;
   items: TrackerItem[];
 }
+
+// ---------------------------------------------------------------------------
+// Marcas de gravação e lixeira
+// ---------------------------------------------------------------------------
+
+/**
+ * Marcas que o banco (data/db.ts) põe sozinho em todo registro gravado: um identificador que não se repete
+ * entre aparelhos (o `id` numérico se repete) e o momento da última gravação, em milissegundos. Nenhuma
+ * tela precisa preenchê-las; elas existem para a sincronização e para trazer registros de outro aparelho.
+ */
+export interface Stamped {
+  uid?: string;
+  updatedAt?: number;
+}
+
+/** Dias que um registro apagado fica na lixeira antes de sumir de vez. */
+export const TRASH_DAYS = 30;
+
+/** Tipos de registro que vão para a lixeira (o bebê não: excluir o bebê é definitivo, com dupla confirmação). */
+export type TrashableType = Exclude<RecordType, 'BABY'>;
+
+/**
+ * Registro apagado, guardado inteiro (a linha e as fotos) por [TRASH_DAYS] dias. Ele sai de verdade da tabela
+ * de origem, então nenhuma consulta do app o enxerga; restaurar devolve a linha com o mesmo `id`.
+ */
+export interface TrashItem {
+  id?: number;
+  type: TrashableType;
+  recordId: number;
+  /** Dono do registro: um bebê ou a mãe. Serve para apagar o que sobrou dele quando o perfil é excluído. */
+  babyId: number;
+  /** Texto curto que identifica o registro na lista da lixeira. */
+  label: string;
+  deletedAt: number;
+  row: Record<string, unknown>;
+  photos: Photo[];
+}

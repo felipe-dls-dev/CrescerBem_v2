@@ -56,6 +56,8 @@ Nenhuma delas bloqueia a fase 0. A coluna "Bloqueia" diz a partir de quando a re
 
 O que já existe e será reaproveitado: contadores (`trackers`), link da jornada (`share.ts`), PDF (`jspdf`), Evolução (`insights.ts`), Google Agenda (`calendar/`), checklist, sinais de atenção (`attentionSigns.ts`), criptografia da cópia (`backup/crypto.ts`) e fotos.
 
+> **Andamento (03/12/2026):** F0.1 e F0.2 (lixeira) implementadas na tarefa 64. Duas mudanças em relação ao texto abaixo: (1) o `uid` e o `updatedAt` são postos por *hooks* do Dexie no próprio banco, e não por uma camada de gravação no repositório; (2) a lixeira **não** usa `deletedAt` nas linhas. Ela guarda uma cópia do registro e das fotos numa tabela `trash` e remove a linha original de verdade. Assim nenhuma consulta do app precisa filtrar "apagados", e o teste genérico "respeita a lixeira" deixa de ser necessário. Quando a sincronização (43) chegar, um item da lixeira funciona como a marca de exclusão (com o `uid` do registro).
+
 ### F0.1 Metadados em todos os registros (M)
 - Campos `uid` (UUID), `updatedAt` e `deletedAt` (opcional) em todas as tabelas. É a versão 4 do Dexie, com um `upgrade` que preenche os registros existentes.
 - Uma camada única de gravação no repositório (salvar e apagar) cuida desses campos. Nenhuma tela grava direto na tabela.

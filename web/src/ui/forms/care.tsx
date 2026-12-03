@@ -32,6 +32,7 @@ import {
   type Symptom,
 } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Loading, showToast } from '../components';
+import { toastDeleted } from '../undo';
 import { CheckField, ChoiceChips, DateField, MultiChips, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { useBabyContext } from '../context';
@@ -114,8 +115,7 @@ function HealthBody({ babyId, target, initial }: { babyId: number; target: FormT
         onDelete={
           initial
             ? async () => {
-                await repos.records.delete('HEALTH_EVENT', initial.id!);
-                showToast('Registro excluído.');
+                toastDeleted('Registro excluído.', await repos.records.delete('HEALTH_EVENT', initial.id!));
                 goBack();
               }
             : undefined
@@ -241,8 +241,7 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
       onDelete={
         initial
           ? async () => {
-              await repos.records.delete('FEEDING', initial.id!);
-              showToast('Registro excluído.');
+              toastDeleted('Registro excluído.', await repos.records.delete('FEEDING', initial.id!));
               goBack();
             }
           : undefined
@@ -357,9 +356,9 @@ function MedicationBody({ babyId, target, initial, followingCount }: { babyId: n
 
   const doDelete = async (scope: Scope) => {
     if (!initial) return;
-    if (scope === 'following') await repos.records.deleteFollowingInSeries(initial);
-    await repos.records.delete('MEDICATION', initial.id!);
-    showToast('Medicamento excluído.');
+    const trashIds = scope === 'following' ? await repos.records.deleteFollowingInSeries(initial) : [];
+    trashIds.push(...(await repos.records.delete('MEDICATION', initial.id!)));
+    toastDeleted(trashIds.length > 1 ? `${trashIds.length} doses excluídas.` : 'Medicamento excluído.', trashIds);
     goBack();
   };
 

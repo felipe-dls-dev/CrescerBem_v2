@@ -47,7 +47,7 @@ export function FormPage({
   saveLabel = 'Salvar',
   onDelete,
   deleteTitle = 'Excluir este registro?',
-  deleteMessage = 'As fotos dele também serão apagadas deste aparelho. Essa ação não pode ser desfeita.',
+  deleteMessage = 'O registro e as fotos dele vão para a lixeira e ficam lá por 30 dias. Logo depois de excluir dá para desfazer, e em Ajustes você restaura ou apaga de vez.',
   extraActions,
 }: FormPageProps) {
   const [saving, setSaving] = useState(false);

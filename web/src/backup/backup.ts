@@ -28,8 +28,12 @@ import {
 import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload } from './crypto';
 
 export const BACKUP_FORMAT = 'crescer-bem-backup';
-/** Versão 2 inclui mãe e gestação; a 3, marcos, checklist e contadores. Cópias antigas continuam podendo ser restauradas. */
-export const BACKUP_VERSION = 3;
+/**
+ * Versão 2 inclui mãe e gestação; a 3, marcos, checklist e contadores; a 4, o `uid` e o `updatedAt` de cada
+ * registro. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
+ * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
+ */
+export const BACKUP_VERSION = 4;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -355,6 +359,12 @@ const SPECS: Record<keyof BackupData, Spec> = {
     items: listOf((v) => !!v && typeof v === 'object' && isNum((v as { start?: unknown }).start) && optional(isNum)((v as { end?: unknown }).end)),
   },
 };
+
+// Toda linha pode trazer as marcas de gravação (cópias até a versão 3 não têm).
+for (const spec of Object.values(SPECS)) {
+  spec.uid = optional(isString);
+  spec.updatedAt = optional(isNum);
+}
 
 /** Tabelas que cópias antigas podem não ter. */
 const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers'];

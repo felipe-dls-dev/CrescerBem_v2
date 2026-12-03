@@ -1,10 +1,12 @@
 // Repositórios: criar, ler, editar e excluir registros. Mesmas regras do app Android
 // (data/repo/*.kt): excluir um registro exclui as fotos dele; excluir o bebê exclui tudo dele.
 
+import type { Table } from 'dexie';
 import { minutesBetween, now, plusDays, plusMinutes, startOfDay, today } from '../domain/dates';
 import { Gestation } from '../domain/gestation';
 import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
+import { isTrashExpired, trashLabel } from '../domain/trash';
 import {
   appointmentToTimelineItem,
   feedingToTimelineItem,
@@ -38,6 +40,8 @@ import type {
   TrackerItem,
   TrackerKind,
   TrackerSession,
+  TrashItem,
+  TrashableType,
   Vaccine,
 } from '../domain/types';
 import { MOTHER_OWNER } from '../domain/types';
@@ -103,6 +107,8 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const id = baby.id;
       await db.transaction('rw', db.allTables, async () => {
         for (const table of db.recordTables) await table.where('babyId').equals(id).delete();
+        // Excluir o bebê é definitivo: o que dele estava na lixeira vai junto.
+        await db.trash.where('babyId').equals(id).delete();
         await db.babies.delete(id);
       });
       if (Prefs.getActiveBabyId() === id) Prefs.setActiveBabyId(null);
@@ -160,6 +166,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     async deleteAll(): Promise<void> {
       await db.transaction('rw', db.allTables, async () => {
         for (const table of db.recordTables) await table.where('babyId').equals(MOTHER_OWNER).delete();
+        await db.trash.where('babyId').equals(MOTHER_OWNER).delete();
         await db.pregnancies.clear();
         await db.mother.clear();
         await db.checklist.clear();
@@ -349,6 +356,85 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     get: (id: number): Promise<Photo | undefined> => db.photos.get(id),
   };
 
+  // --- Lixeira ---
+
+  /** A tabela onde mora cada tipo de registro que pode ir para a lixeira. */
+  const tableFor = (type: TrashableType): Table<{ id?: number; babyId: number }, number> => {
+    const tables: Record<TrashableType, Table<{ id?: number; babyId: number }, number>> = {
+      GROWTH: db.growth,
+      VACCINE: db.vaccines,
+      APPOINTMENT: db.appointments,
+      HEALTH_EVENT: db.healthEvents,
+      FEEDING: db.feedings,
+      MOMENT: db.moments,
+      MEDICATION: db.medications,
+    };
+    return tables[type];
+  };
+
+  /**
+   * Tira os registros da tabela de origem e guarda uma cópia inteira (a linha e as fotos) na lixeira, tudo
+   * numa transação. Retorna os ids na lixeira, para desfazer. Registro que já não existe é ignorado.
+   */
+  async function moveToTrash(type: TrashableType, ids: number[]): Promise<number[]> {
+    const trashIds: number[] = [];
+    const day = today();
+    await db.transaction('rw', db.allTables, async () => {
+      const deletedAt = Date.now();
+      for (const recordId of ids) {
+        const row = await tableFor(type).get(recordId);
+        if (!row) continue;
+        const linked = await photos.forOwner(type, recordId);
+        trashIds.push(
+          await db.trash.add({ type, recordId, babyId: row.babyId, label: trashLabel(type, row as never, day), deletedAt, row: row as never, photos: linked }),
+        );
+        if (linked.length > 0) await db.photos.bulkDelete(linked.map((p) => p.id!));
+        await tableFor(type).delete(recordId);
+      }
+    });
+    return trashIds;
+  }
+
+  const trash = {
+    /** O que foi apagado, o mais recente primeiro. */
+    list: (): Promise<TrashItem[]> => db.trash.orderBy('deletedAt').reverse().toArray(),
+
+    count: (): Promise<number> => db.trash.count(),
+
+    /**
+     * Devolve os registros à tabela de origem, com o mesmo id e as mesmas fotos. Retorna quantos voltaram.
+     * Um registro cujo id já foi ocupado por outro fica na lixeira (não sobrescreve nada).
+     */
+    async restore(ids: number[]): Promise<number> {
+      let restored = 0;
+      await db.transaction('rw', db.allTables, async () => {
+        for (const id of ids) {
+          const item = await db.trash.get(id);
+          if (!item) continue;
+          if (await tableFor(item.type).get(item.recordId)) continue;
+          await tableFor(item.type).add(item.row as never);
+          for (const photo of item.photos) await db.photos.put(photo);
+          await db.trash.delete(id);
+          restored++;
+        }
+      });
+      return restored;
+    },
+
+    /** Apaga de vez os itens escolhidos. */
+    purge: (ids: number[]): Promise<void> => db.trash.bulkDelete(ids),
+
+    /** Esvazia a lixeira. */
+    empty: (): Promise<void> => db.trash.clear(),
+
+    /** Apaga de vez o que passou do prazo. Roda quando o app abre. Retorna quantos saíram. */
+    async purgeExpired(nowMs: number = Date.now()): Promise<number> {
+      const expired = await db.trash.filter((t) => isTrashExpired(t.deletedAt, nowMs)).primaryKeys();
+      if (expired.length > 0) await db.trash.bulkDelete(expired);
+      return expired.length;
+    },
+  };
+
   // --- Registros ---
 
   const records = {
@@ -447,10 +533,13 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       return following.length;
     },
 
-    async deleteFollowingInSeries(dose: MedicationDose): Promise<number> {
+    /** Manda para a lixeira as doses seguintes da série. Retorna os ids na lixeira (para desfazer). */
+    async deleteFollowingInSeries(dose: MedicationDose): Promise<number[]> {
       const following = await records.followingInSeries(dose);
-      if (following.length > 0) await db.medications.bulkDelete(following.map((m) => m.id!));
-      return following.length;
+      return moveToTrash(
+        'MEDICATION',
+        following.map((m) => m.id!),
+      );
     },
 
     // Sintomas e mal-estar
@@ -490,29 +579,13 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     getMoment: (id: number) => db.moments.get(id),
     saveMoment: (item: Moment) => save(db.moments, item),
 
-    /** Exclui o registro e as fotos vinculadas a ele. */
-    async delete(type: RecordType, id: number): Promise<void> {
-      await db.transaction('rw', db.allTables, async () => {
-        await photos.deleteFor(type, id);
-        switch (type) {
-          case 'GROWTH':
-            return db.growth.delete(id);
-          case 'VACCINE':
-            return db.vaccines.delete(id);
-          case 'APPOINTMENT':
-            return db.appointments.delete(id);
-          case 'HEALTH_EVENT':
-            return db.healthEvents.delete(id);
-          case 'FEEDING':
-            return db.feedings.delete(id);
-          case 'MOMENT':
-            return db.moments.delete(id);
-          case 'MEDICATION':
-            return db.medications.delete(id);
-          case 'BABY':
-            throw new Error('Use babies.delete para excluir um bebê.');
-        }
-      });
+    /**
+     * Manda o registro e as fotos dele para a lixeira (ficam lá por 30 dias, com "Desfazer").
+     * Retorna os ids na lixeira, para desfazer.
+     */
+    async delete(type: RecordType, id: number): Promise<number[]> {
+      if (type === 'BABY') throw new Error('Use babies.delete para excluir um bebê.');
+      return moveToTrash(type, [id]);
     },
   };
 
@@ -588,7 +661,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, photos, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

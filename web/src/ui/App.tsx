@@ -29,6 +29,7 @@ import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
 import { SettingsScreen } from './screens/settings';
 import { TodayScreen } from './screens/today';
+import { TrashScreen } from './screens/trash';
 import { ownerLabel, motherOwner } from '../domain/owner';
 import { paletteEntry, useActiveBabyId, useApplyTheme, useThemeMode } from './theme';
 import { TourHost } from './tour';
@@ -41,6 +42,7 @@ const TITLES: Record<string, string> = {
   alimentacao: 'Alimentação',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
+  lixeira: 'Lixeira',
   relatorio: 'Relatórios',
   ver: 'Jornada compartilhada',
   sobre: 'Privacidade e ajuda',
@@ -72,6 +74,8 @@ function Screen({ route }: { route: Route }) {
     }
     case 'ajustes':
       return <SettingsScreen />;
+    case 'lixeira':
+      return <TrashScreen />;
     case 'relatorio':
       return <ReportScreen />;
     case 'ver':
@@ -143,6 +147,11 @@ export function App() {
 
   // Google Agenda (opcional): só fala com o Google se a mãe tiver ligado em Ajustes.
   useEffect(() => agendaSync.start(), []);
+
+  // Lixeira: o que passou de 30 dias some ao abrir o app.
+  useEffect(() => {
+    void repos.trash.purgeExpired();
+  }, []);
 
   // Título da aba e foco no conteúdo a cada troca de tela (ajuda leitores de tela e teclado).
   useEffect(() => {

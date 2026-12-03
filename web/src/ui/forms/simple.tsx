@@ -21,6 +21,7 @@ import {
   type VaccineStatus,
 } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Loading, showToast } from '../components';
+import { toastDeleted } from '../undo';
 import { ChoiceChips, DateField, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { goBack, type FormTarget } from '../router';
@@ -65,8 +66,7 @@ function MomentBody({ babyId, target, initial }: { babyId: number; target: FormT
       onDelete={
         initial
           ? async () => {
-              await repos.records.delete('MOMENT', initial.id!);
-              showToast('Momento excluído.');
+              toastDeleted('Momento excluído.', await repos.records.delete('MOMENT', initial.id!));
               goBack();
             }
           : undefined
@@ -269,8 +269,7 @@ function SingleMeasureBody({ babyId, target, initial }: { babyId: number; target
         onDelete={
           initial
             ? async () => {
-                await repos.records.delete('GROWTH', initial.id!);
-                showToast('Medida excluída.');
+                toastDeleted('Medida excluída.', await repos.records.delete('GROWTH', initial.id!));
                 goBack();
               }
             : undefined
@@ -391,8 +390,7 @@ function VaccineBody({ babyId, target, initial }: { babyId: number; target: Form
       onDelete={
         initial
           ? async () => {
-              await repos.records.delete('VACCINE', initial.id!);
-              showToast('Vacina excluída.');
+              toastDeleted('Vacina excluída.', await repos.records.delete('VACCINE', initial.id!));
               goBack();
             }
           : undefined
@@ -479,8 +477,7 @@ function AppointmentBody({ babyId, target, initial }: { babyId: number; target: 
       onDelete={
         initial
           ? async () => {
-              await repos.records.delete('APPOINTMENT', initial.id!);
-              showToast('Consulta excluída.');
+              toastDeleted('Consulta excluída.', await repos.records.delete('APPOINTMENT', initial.id!));
               goBack();
             }
           : undefined

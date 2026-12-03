@@ -323,18 +323,27 @@ export function ConfirmDialog({
 // Aviso rápido (toast)
 // ---------------------------------------------------------------------------
 
-type ToastListener = (message: string) => void;
+/** Botão do aviso (ex.: "Desfazer"). Quem lê o aviso tem mais tempo para tocar nele. */
+export interface ToastAction {
+  label: string;
+  onAction: () => void | Promise<void>;
+}
+
+type ToastListener = (message: string, action?: ToastAction) => void;
 const toastListeners = new Set<ToastListener>();
-export const showToast = (message: string): void => toastListeners.forEach((l) => l(message));
+export const showToast = (message: string, action?: ToastAction): void => toastListeners.forEach((l) => l(message, action));
+
+const TOAST_MS = 5000;
+const TOAST_WITH_ACTION_MS = 10000;
 
 export function ToastHost() {
-  const [message, setMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
   useEffect(() => {
     let timer: number | undefined;
-    const listener: ToastListener = (text) => {
-      setMessage(text);
+    const listener: ToastListener = (message, action) => {
+      setToast({ message, action });
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setMessage(null), 5000);
+      timer = window.setTimeout(() => setToast(null), action ? TOAST_WITH_ACTION_MS : TOAST_MS);
     };
     toastListeners.add(listener);
     return () => {
@@ -344,7 +353,24 @@ export function ToastHost() {
   }, []);
   return (
     <div role="status" aria-live="polite">
-      {message && <div className="toast">{message}</div>}
+      {toast && (
+        <div className="toast">
+          <span>{toast.message}</span>
+          {toast.action && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => {
+                const { action } = toast;
+                setToast(null);
+                void action!.onAction();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
