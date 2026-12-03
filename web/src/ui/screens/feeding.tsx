@@ -10,6 +10,7 @@ import type { Feeding, FeedingType } from '../../domain/types';
 import { BreastfeedingTimerCard } from '../breastfeedingTimer';
 import { DiaperCard } from '../diaperCard';
 import { SleepTimerCard } from '../sleepTimer';
+import { TummyTimeCard } from '../tummyCard';
 import { Card, EmptyHint, Loading, Row, Section, StatTile, TypeBadge } from '../components';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
@@ -64,6 +65,7 @@ export function FeedingScreen() {
       <BreastfeedingTimerCard babyId={baby.id!} babyName={baby.name} />
       <SleepTimerCard babyId={baby.id!} />
       <DiaperCard babyId={baby.id!} />
+      <TummyTimeCard babyId={baby.id!} />
       <h2>Alimentação</h2>
       <div className="btn-row" aria-label="Registro rápido" role="group">
         {QUICK.map(([type, label]) => (

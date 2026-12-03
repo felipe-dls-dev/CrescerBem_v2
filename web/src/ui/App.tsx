@@ -10,6 +10,7 @@ import { useBabyContext } from './context';
 import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
 import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
+import { ActivityForm } from './forms/activity';
 import { DiaperForm } from './forms/diaper';
 import { SleepForm } from './forms/sleep';
 import { TemperatureForm } from './forms/temperature';
@@ -122,6 +123,8 @@ function Screen({ route }: { route: Route }) {
           return <DiaperForm target={target} />;
         case 'TEMPERATURE':
           return <TemperatureForm target={target} />;
+        case 'ACTIVITY':
+          return <ActivityForm target={target} />;
       }
       return <TodayScreen />;
     }

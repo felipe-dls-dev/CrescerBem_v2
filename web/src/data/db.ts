@@ -3,6 +3,7 @@
 
 import Dexie, { type Table } from 'dexie';
 import type {
+  Activity,
   Appointment,
   Baby,
   ChecklistItem,
@@ -60,6 +61,7 @@ export class CrescerBemDB extends Dexie {
   sleeps!: Table<Sleep, number>;
   diapers!: Table<Diaper, number>;
   temperatures!: Table<Temperature, number>;
+  activities!: Table<Activity, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -109,6 +111,9 @@ export class CrescerBemDB extends Dexie {
     // Versão 8: temperatura.
     this.version(8).stores({ temperatures: '++id, babyId, [babyId+dateTime]' });
 
+    // Versão 9: atividades cronometradas (barriga para baixo, assoalho pélvico).
+    this.version(9).stores({ activities: '++id, babyId, kind, [babyId+start]' });
+
     // As marcas são postas aqui, no banco, e não em cada tela: ninguém precisa lembrar de gravá-las.
     for (const name of STAMPED_TABLES) {
       this.table(name).hook('creating', (_key, row: Stamped) => {
@@ -140,6 +145,7 @@ export class CrescerBemDB extends Dexie {
       this.sleeps,
       this.diapers,
       this.temperatures,
+      this.activities,
     ] as Table<{ babyId: number }, number>[];
   }
 
@@ -184,6 +190,7 @@ const STAMPED_TABLES = [
   'sleeps',
   'diapers',
   'temperatures',
+  'activities',
   'checklist',
   'trackers',
 ] as const;

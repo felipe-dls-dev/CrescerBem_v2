@@ -262,3 +262,13 @@ Recurso 26 do plano (tarefa 64). Nada novo é enviado.
 - **Sinais de atenção:** depois de salvar, valem os mesmos de um sintoma com aquela temperatura (38 °C ou mais, menos de 35,5 °C e, no bebê com menos de 3 meses, febre), sempre com o texto educativo. Para a mãe valem só os limites de temperatura (sem a regra da idade). Valor fora de 34 a 43 °C pede confirmação (como nos sintomas). Esses limites já estavam no app e na revisão; nenhum número novo foi introduzido.
 - Útil também para a mãe no pós-parto (a febre é um dos sinais que o plano trata no item 11, que aguarda a revisão de saúde).
 - Revisão de privacidade pelo QA: pendente.
+
+## 26. Barriga para baixo (atividades cronometradas)
+
+Recurso 27 do plano (tarefa 64). Nada novo é enviado.
+
+- **Dado novo:** a sessão de atividade (tipo, começo, fim, observação), na tabela `activities` do IndexedDB (versão 9 do banco), com `uid` e `updatedAt`. O tipo "atividade" é genérico de propósito: hoje só existe **barriga para baixo** (bebê); o **exercício do assoalho pélvico** (recurso 17, mãe) usará a mesma tabela. Entra na cópia de segurança (**versão 8**; as versões 1 a 7 continuam restaurando, sem atividades), na lixeira, em Hoje, no Calendário, no relatório em PDF (seção "Atividades", com o total e a tabela), na exclusão do bebê e em "Apagar todos os dados". Não entra na Jornada, no Google Agenda nem no link de compartilhar.
+- **Cronômetro:** na aba Rotina, "Começar" liga o cronômetro (o mesmo da seção 21) e "Terminar e salvar" grava a sessão; também dá para registrar uma sessão que já aconteceu. O cartão mostra o total do dia ("Hoje: 8 min em 2 sessões").
+- **Textos (Caderneta de Saúde da Criança, Ministério da Saúde, 12ª edição, 2018):** "Para fortalecer os músculos do pescoço do bebê, deite-o com a barriga para baixo e chame sua atenção com brinquedos ou chamando por ele, estimulando-o a levantar a cabeça" e "O bebê nunca deve dormir de barriga para baixo (de bruços). Recomenda-se que ele durma de barriga para cima". Os dois aparecem no cartão. A Caderneta **não traz duração recomendada**, então o app **não sugere tempo nem meta**; o teste automático garante que os textos não tragam número de minutos ou de vezes. O plano falava em "só com o bebê acordado e com um adulto olhando": isso **não está** no trecho da Caderneta que li, então não foi escrito como orientação oficial.
+- **Aguardam revisão do profissional de saúde:** os dois textos acima e a conferência com a edição vigente da Caderneta.
+- Revisão de privacidade pelo QA: pendente.

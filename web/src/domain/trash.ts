@@ -1,6 +1,7 @@
 // Lixeira: o texto que identifica um registro apagado e a conta dos dias que faltam para ele sumir de vez.
 // Regras puras, sem banco (o banco está em data/repo.ts).
 
+import { activityToTimelineItem } from './activity';
 import { Formats } from './formats';
 import { diaperToTimelineItem } from './diaper';
 import { sleepToTimelineItem } from './sleep';
@@ -17,6 +18,7 @@ import {
 } from './timeline';
 import {
   TRASH_DAYS,
+  type Activity,
   type Appointment,
   type Diaper,
   type Feeding,
@@ -34,7 +36,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Todos os tipos que podem ir para a lixeira. */
-export const TRASHABLE_TYPES: TrashableType[] = ['MOMENT', 'VACCINE', 'APPOINTMENT', 'HEALTH_EVENT', 'GROWTH', 'FEEDING', 'MEDICATION', 'SLEEP', 'DIAPER', 'TEMPERATURE'];
+export const TRASHABLE_TYPES: TrashableType[] = ['MOMENT', 'VACCINE', 'APPOINTMENT', 'HEALTH_EVENT', 'GROWTH', 'FEEDING', 'MEDICATION', 'SLEEP', 'DIAPER', 'TEMPERATURE', 'ACTIVITY'];
 
 /**
  * Texto curto do registro para a lista da lixeira, no mesmo estilo da linha do tempo
@@ -68,6 +70,8 @@ function toTimelineItem(type: TrashableType, row: Record<string, unknown>, today
       return diaperToTimelineItem(row as unknown as Diaper);
     case 'TEMPERATURE':
       return temperatureToTimelineItem(row as unknown as Temperature);
+    case 'ACTIVITY':
+      return activityToTimelineItem(row as unknown as Activity);
   }
 }
 

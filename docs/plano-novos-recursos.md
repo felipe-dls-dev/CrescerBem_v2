@@ -459,3 +459,5 @@ O app Android fica para depois das fases web, porta fase por fase. Três recurso
 > **Andamento (03/12/2026, 5ª entrega):** recurso 23 (registro rápido em Hoje: Mamou, Xixi, Cocô, Dormiu/Acordou e Remédio dado). Botões fixos; a escolha dos 4 botões pela mãe ficou como evolução. O passo do tour para o cartão ainda não foi escrito (o tour da fase 1 é atualizado quando a fase fechar).
 >
 > **Andamento (03/12/2026, 6ª entrega):** recurso 26 (curva de febre: tipo `TEMPERATURE`, tabela `temperatures` na versão 8, cópia na versão 7, formulário com os sinais de atenção que já existiam, tela `#/temperatura` com gráfico do dia e doses já dadas, PDF, Hoje e Calendário; serve ao bebê e à mãe). Sem dose, sem intervalo e sem número clínico novo.
+>
+> **Andamento (03/12/2026, 7ª entrega):** recurso 27 (barriga para baixo: tipo genérico `ACTIVITY` com `kind` `TUMMY_TIME` e `PELVIC_FLOOR`, tabela `activities` na versão 9, cópia na versão 8, cartão na aba Rotina com cronômetro, texto da Caderneta e total do dia, PDF, Hoje e Calendário). O tipo genérico já serve ao recurso 17.

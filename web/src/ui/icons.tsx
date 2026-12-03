@@ -105,6 +105,7 @@ export const RECORD_ICON: Record<RecordType, IconName> = {
   SLEEP: 'moon',
   DIAPER: 'diaper',
   TEMPERATURE: 'sick',
+  ACTIVITY: 'sparkle',
 };
 
 export const RECORD_HINT: Record<RecordType, string> = {
@@ -119,4 +120,5 @@ export const RECORD_HINT: Record<RecordType, string> = {
   SLEEP: 'Sonecas e sono da noite',
   DIAPER: 'Xixi e cocô, com a cor das fezes',
   TEMPERATURE: 'Temperatura medida, com a curva do dia',
+  ACTIVITY: 'Barriga para baixo e exercícios',
 };

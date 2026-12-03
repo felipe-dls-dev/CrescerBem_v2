@@ -12,6 +12,7 @@ import {
   FEEDING_TYPES,
   FOOD_TEXTURES,
   INTENSITIES,
+  ACTIVITY_KINDS,
   ALL_MEASUREMENT_TYPES,
   CHECKLIST_LISTS,
   STOOL_COLORS,
@@ -32,10 +33,10 @@ import { decryptText, encryptText, fromBase64, toBase64, type EncryptedPayload }
 export const BACKUP_FORMAT = 'crescer-bem-backup';
 /**
  * Versão 2 inclui mãe e gestação; a 3, marcos, checklist e contadores; a 4, o `uid` e o `updatedAt` de cada
- * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
+ * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura; a 8, as atividades. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
  * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
  */
-export const BACKUP_VERSION = 7;
+export const BACKUP_VERSION = 8;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -76,6 +77,8 @@ export interface BackupData {
   diapers: Row[];
   /** Só nas cópias a partir da versão 7. */
   temperatures: Row[];
+  /** Só nas cópias a partir da versão 8. */
+  activities: Row[];
 }
 
 interface PlainEnvelope {
@@ -130,6 +133,7 @@ async function snapshot(db: CrescerBemDB): Promise<BackupData> {
     sleeps: rows(await db.sleeps.toArray()),
     diapers: rows(await db.diapers.toArray()),
     temperatures: rows(await db.temperatures.toArray()),
+    activities: rows(await db.activities.toArray()),
   };
 }
 
@@ -388,6 +392,14 @@ const SPECS: Record<keyof BackupData, Spec> = {
     celsius: isNum,
     notes: optional(isString),
   },
+  activities: {
+    id: isId,
+    babyId: isOwnerId,
+    kind: oneOf(ACTIVITY_KINDS),
+    start: isDateTime,
+    end: isDateTime,
+    notes: optional(isString),
+  },
   trackers: {
     id: isId,
     kind: oneOf(TRACKER_KINDS),
@@ -404,7 +416,7 @@ for (const spec of Object.values(SPECS)) {
 }
 
 /** Tabelas que cópias antigas podem não ter. */
-const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps', 'diapers', 'temperatures'];
+const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps', 'diapers', 'temperatures', 'activities'];
 /** Tabelas que não apontam para um bebê (são da mãe). */
 const OWNERLESS_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'checklist', 'trackers'];
 
@@ -503,6 +515,7 @@ export async function restoreBackup(
     await db.sleeps.bulkAdd(data.sleeps as never[]);
     await db.diapers.bulkAdd(data.diapers as never[]);
     await db.temperatures.bulkAdd(data.temperatures as never[]);
+    await db.activities.bulkAdd(data.activities as never[]);
   });
 
   // O bebê ativo salvo pode não existir na cópia.
@@ -519,6 +532,7 @@ export async function restoreBackup(
     data.sleeps.length +
     data.diapers.length +
     data.temperatures.length +
+    data.activities.length +
     data.moments.length;
   return { babies: data.babies.length, records, photos: data.photos.length };
 }

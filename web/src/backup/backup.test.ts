@@ -526,3 +526,42 @@ describe('temperatura na cópia de segurança (versão 7)', () => {
   });
 });
 
+describe('atividades na cópia de segurança (versão 8)', () => {
+  it('ida e volta preserva as sessões do bebê e as da mãe', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveActivity({ babyId, kind: 'TUMMY_TIME', start: '2026-11-19T09:00', end: '2026-11-19T09:05', notes: 'gostou' });
+    await repos.records.saveActivity({ babyId: -1, kind: 'PELVIC_FLOOR', start: '2026-11-19T20:00', end: '2026-11-19T20:10' });
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.activities.toArray()).toEqual(await db.activities.toArray());
+  });
+
+  it('cópia da versão 7 (sem atividades) continua restaurando e esvazia as atuais', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 7;
+    delete envelope.data.activities;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.activities.add({ babyId, kind: 'TUMMY_TIME', start: '2026-11-01T10:00', end: '2026-11-01T10:05' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.activities.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('tipo de atividade desconhecido ou bebê inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveActivity({ babyId, kind: 'TUMMY_TIME', start: '2026-11-19T09:00', end: '2026-11-19T09:05' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.activities[0].kind = 'CORRIDA')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.activities[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+

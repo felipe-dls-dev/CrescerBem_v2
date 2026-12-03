@@ -23,6 +23,7 @@ export const RECORD_TYPES = [
   'SLEEP',
   'DIAPER',
   'TEMPERATURE',
+  'ACTIVITY',
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 
@@ -30,6 +31,20 @@ export type RecordType = (typeof RECORD_TYPES)[number];
 export interface Sleep {
   id?: number;
   babyId: number;
+  start: LocalDateTime;
+  end: LocalDateTime;
+  notes?: string | null;
+}
+
+/** Atividades cronometradas que viram registro: barriga para baixo (bebê) e exercício do assoalho pélvico (mãe). */
+export const ACTIVITY_KINDS = ['TUMMY_TIME', 'PELVIC_FLOOR'] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+/** Uma sessão de atividade, do começo ao fim. A que está em andamento mora no cronômetro (TimerSession). */
+export interface Activity {
+  id?: number;
+  babyId: number;
+  kind: ActivityKind;
   start: LocalDateTime;
   end: LocalDateTime;
   notes?: string | null;

@@ -44,6 +44,7 @@ export const CATEGORY_COLORS: Record<RecordType, string> = {
   SLEEP: '#5E35B1',
   DIAPER: '#8D6E00',
   TEMPERATURE: '#A12A2A',
+  ACTIVITY: '#00695C',
 };
 
 export type EffectiveTheme = 'light' | 'dark';

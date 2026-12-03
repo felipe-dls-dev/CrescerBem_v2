@@ -16,6 +16,7 @@ import {
   yesNo,
 } from './labels';
 import { developmentReportBlocks } from './development';
+import { activityLabel, activityMinutes, formatActivityDuration } from './activity';
 import { describeDiaper } from './diaper';
 import { formatSleepDuration, sleepKind, sleepMinutes } from './sleep';
 import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
@@ -24,6 +25,7 @@ import { medicationReferenceTime, medicationStatusText, symptomsText } from './t
 import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from './vaccineRules';
 import {
   ALL_MEASUREMENT_TYPES,
+  type Activity,
   type Appointment,
   type Baby,
   type Diaper,
@@ -69,6 +71,7 @@ export interface ReportData {
   sleeps: Sleep[];
   diapers: Diaper[];
   temperatures: Temperature[];
+  activities: Activity[];
   /** Identificadores das fotos de cada registro (chave de recordKey). */
   photos: Record<string, number[]>;
   /** Todas as medidas do perfil, de qualquer data: os gráficos de crescimento mostram a história inteira. */
@@ -90,6 +93,7 @@ export const emptyReportData = (): ReportData => ({
   sleeps: [],
   diapers: [],
   temperatures: [],
+  activities: [],
   photos: {},
 });
 
@@ -140,6 +144,8 @@ export function countFor(data: ReportData, type: RecordType): number {
       return data.diapers.length;
     case 'TEMPERATURE':
       return data.temperatures.length;
+    case 'ACTIVITY':
+      return data.activities.length;
     case 'BABY':
       return 0;
   }
@@ -156,6 +162,7 @@ export const REPORTABLE_TYPES: RecordType[] = [
   'SLEEP',
   'DIAPER',
   'TEMPERATURE',
+  'ACTIVITY',
   'MOMENT',
 ];
 
@@ -235,6 +242,12 @@ export function filterReportData(request: ReportRequest, data: ReportData): Repo
           (t) => t.dateTime,
         )
       : [],
+    activities: wants('ACTIVITY')
+      ? byKey(
+          data.activities.filter((a) => a.babyId === babyId && inPeriod(dateOf(a.start))),
+          (a) => a.start,
+        )
+      : [],
     photos: request.includePhotos ? data.photos : {},
   };
 }
@@ -290,6 +303,9 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
         break;
       case 'TEMPERATURE':
         sections.push(temperatureSection(filtered));
+        break;
+      case 'ACTIVITY':
+        sections.push(activitySection(filtered));
         break;
       case 'MOMENT':
         sections.push(momentSection(filtered, request.includePhotos));
@@ -531,6 +547,24 @@ function feedingSection(data: ReportData, includePhotos: boolean): ReportSection
     ),
   );
   return { title: recordTypePluralLabel.FEEDING, blocks };
+}
+
+function activitySection(data: ReportData): ReportSection {
+  const items = data.activities;
+  if (items.length === 0) return emptySection('ACTIVITY');
+  const total = items.reduce((sum, a) => sum + activityMinutes(a), 0);
+  return {
+    title: recordTypePluralLabel.ACTIVITY,
+    blocks: [
+      { kind: 'paragraph', text: `${items.length} ${items.length === 1 ? 'sessão registrada' : 'sessões registradas'}, somando ${formatActivityDuration(total)}.` },
+      {
+        kind: 'table',
+        headers: ['Data e hora', 'Atividade', 'Duração'],
+        rows: items.map((a) => [Formats.dateTime(a.start), activityLabel[a.kind], formatActivityDuration(activityMinutes(a))]),
+        weights: [2, 2.4, 1.4],
+      },
+    ],
+  };
 }
 
 function temperatureSection(data: ReportData): ReportSection {

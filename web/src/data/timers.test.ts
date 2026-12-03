@@ -209,3 +209,40 @@ describe('temperatura', () => {
   });
 });
 
+describe('atividades (barriga para baixo)', () => {
+  it('terminar grava a sessão com o tipo do cronômetro e some com o cronômetro', async () => {
+    const session = await repos.timers.start('TUMMY_TIME', babyId, T0);
+    const { activityId, minutes } = await repos.timers.finishActivity(session, T0 + 6 * MIN);
+    expect(minutes).toBe(6);
+    expect(await repos.records.getActivity(activityId)).toMatchObject({ babyId, kind: 'TUMMY_TIME', start: '2026-11-19T14:30', end: '2026-11-19T14:36' });
+    expect(await db.timers.count()).toBe(0);
+  });
+
+  it('sessão de menos de 1 minuto vale 1 minuto no registro', async () => {
+    const session = await repos.timers.start('TUMMY_TIME', babyId, T0);
+    const { activityId } = await repos.timers.finishActivity(session, T0 + 15_000);
+    expect(await repos.records.getActivity(activityId)).toMatchObject({ start: '2026-11-19T14:30', end: '2026-11-19T14:31' });
+  });
+
+  it('lista por tipo, da mais recente para a mais antiga; cada perfil vê só o seu', async () => {
+    await repos.records.saveActivity({ babyId, kind: 'TUMMY_TIME', start: '2026-11-19T09:00', end: '2026-11-19T09:05' });
+    await repos.records.saveActivity({ babyId, kind: 'TUMMY_TIME', start: '2026-11-19T15:00', end: '2026-11-19T15:04' });
+    await repos.records.saveActivity({ babyId: MOTHER_OWNER, kind: 'PELVIC_FLOOR', start: '2026-11-19T10:00', end: '2026-11-19T10:05' });
+    expect((await repos.records.listActivities(babyId, 'TUMMY_TIME')).map((a) => a.start)).toEqual(['2026-11-19T15:00', '2026-11-19T09:00']);
+    expect(await repos.records.listActivities(babyId, 'PELVIC_FLOOR')).toHaveLength(0);
+    expect(await repos.records.listActivities(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('entra na linha do tempo e no relatório, e vai para a lixeira e volta; some com o bebê', async () => {
+    const id = await repos.records.saveActivity({ babyId, kind: 'TUMMY_TIME', start: '2026-11-19T09:00', end: '2026-11-19T09:05' });
+    const items = await repos.timeline.range(babyId, '2026-11-19', '2026-11-19', '2026-11-19');
+    expect(items.find((i) => i.type === 'ACTIVITY')).toMatchObject({ id, time: '09:00', title: 'Barriga para baixo' });
+    expect((await repos.timeline.loadReportData(babyId, '2026-11-19', '2026-11-19', false)).activities).toHaveLength(1);
+    const trashIds = await repos.records.delete('ACTIVITY', id);
+    expect(await repos.records.getActivity(id)).toBeUndefined();
+    expect(await repos.trash.restore(trashIds)).toBe(1);
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.activities.count()).toBe(0);
+  });
+});
+
