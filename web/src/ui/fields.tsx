@@ -56,7 +56,7 @@ export function TextField({
   hint?: string;
   error?: string | null;
   placeholder?: string;
-  inputMode?: 'text' | 'decimal' | 'numeric';
+  inputMode?: 'text' | 'decimal' | 'numeric' | 'tel';
   required?: boolean;
   multiline?: boolean;
   autoFocus?: boolean;

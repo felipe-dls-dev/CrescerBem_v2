@@ -58,6 +58,7 @@ const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
   { name: 'temperatura', go: async (p) => { await p.goto('/#/temperatura'); } },
   { name: 'rotina-diaria', go: async (p) => { await p.goto('/#/rotina-diaria'); } },
   { name: 'alergias', go: async (p) => { await p.goto('/#/alergias'); } },
+  { name: 'contatos', go: async (p) => { await p.goto('/#/contatos'); } },
   { name: 'form-sono', go: async (p) => { await p.goto('/#/form/SLEEP'); } },
   { name: 'form-fralda', go: async (p) => { await p.goto('/#/form/DIAPER?preset=poop'); } },
   { name: 'form-temperatura', go: async (p) => { await p.goto('/#/form/TEMPERATURE'); } },

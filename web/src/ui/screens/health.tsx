@@ -28,6 +28,7 @@ const TAB_LIST: { value: HealthTab; label: string }[] = [
 /** Atalhos de cuidados e segurança do perfil (alergias, e nas próximas entregas contatos, cartão de emergência e perguntas). */
 function HealthShortcuts({ babyId }: { babyId: number }) {
   const allergies = useLive(() => repos.allergies.list(babyId), [babyId]).value;
+  const contacts = useLive(() => repos.contacts.list(), []).value;
   return (
     <Card>
       <h2>Cuidados e segurança</h2>
@@ -36,6 +37,12 @@ function HealthShortcuts({ babyId }: { babyId: number }) {
         headline="Alergias"
         support={!allergies ? undefined : allergies.length === 0 ? 'Nenhuma anotada' : allergies.map((a) => a.name).join(', ')}
         actionLabel="Abrir alergias"
+      />
+      <Row
+        href="#/contatos"
+        headline="Contatos úteis"
+        support={!contacts ? undefined : contacts.length === 0 ? 'Telefones de emergência e seus contatos de saúde' : `${contacts.length} contato(s) e os telefones de emergência`}
+        actionLabel="Abrir contatos úteis"
       />
     </Card>
   );

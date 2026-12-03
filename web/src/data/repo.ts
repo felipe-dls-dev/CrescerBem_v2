@@ -9,6 +9,7 @@ import { emptyReportData, recordKey, type ReportData } from '../domain/report';
 import { diaperToTimelineItem } from '../domain/diaper';
 import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
+import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
 import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
 import { temperatureToTimelineItem } from '../domain/temperature';
@@ -34,6 +35,7 @@ import type {
   Baby,
   ChecklistItem,
   ChecklistList,
+  Contact,
   Diaper,
   Feeding,
   GrowthMeasurement,
@@ -450,6 +452,45 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         return id;
       });
       return { sleepId, minutes: sleepMinutes(sleep) };
+    },
+  };
+
+  // --- Contatos de saúde (lista da família) ---
+
+  const contacts = {
+    list: async (): Promise<Contact[]> => sortedContacts(await db.contacts.toArray()),
+
+    /** Acrescenta. Retorna { id } ou { error } em linguagem simples (nome vazio, telefone inválido, lista cheia). */
+    async add(input: ContactInput): Promise<{ id: number } | { error: string }> {
+      const checked = checkContact(input);
+      if (!checked.ok) return { error: checked.error };
+      if ((await db.contacts.count()) >= CONTACTS_MAX) return { error: `A lista aceita até ${CONTACTS_MAX} contatos.` };
+      return { id: await db.contacts.add({ ...checked.value }) };
+    },
+
+    /** Troca os dados de um contato (a maternidade escolhida só continua escolhida se ele ainda for uma maternidade). */
+    async update(id: number, input: ContactInput): Promise<{ ok: true } | { error: string }> {
+      const checked = checkContact(input);
+      if (!checked.ok) return { error: checked.error };
+      const current = await db.contacts.get(id);
+      if (!current) return { error: 'Esse contato não existe mais.' };
+      await db.contacts.update(id, { ...checked.value, chosen: checked.value.kind === 'MATERNITY' ? current.chosen === true : false });
+      return { ok: true };
+    },
+
+    remove: (id: number): Promise<void> => db.contacts.delete(id),
+
+    /** Escolhe esta maternidade para o parto (só uma de cada vez). Escolher a que já é a escolhida tira a escolha. */
+    async toggleChosenMaternity(id: number): Promise<void> {
+      await db.transaction('rw', db.contacts, async () => {
+        const target = await db.contacts.get(id);
+        if (!target || target.kind !== 'MATERNITY') return;
+        const wasChosen = target.chosen === true;
+        for (const other of await db.contacts.where('kind').equals('MATERNITY').toArray()) {
+          if (other.chosen) await db.contacts.update(other.id!, { chosen: false });
+        }
+        if (!wasChosen) await db.contacts.update(id, { chosen: true });
+      });
     },
   };
 
@@ -893,7 +934,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

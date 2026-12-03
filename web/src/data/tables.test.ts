@@ -13,7 +13,7 @@ const NOT_IN_BACKUP: Record<string, string> = {
 };
 
 /** Tabelas que não pertencem a um bebê nem à mãe como "dono" (não têm `babyId`). */
-const OWNERLESS: string[] = ['babies', 'mother', 'pregnancies', 'checklist', 'trackers', 'trash'];
+const OWNERLESS: string[] = ['babies', 'mother', 'pregnancies', 'checklist', 'trackers', 'trash', 'contacts'];
 
 describe('tabelas do banco', () => {
   const db = new CrescerBemDB(`teste-${Math.random()}`);

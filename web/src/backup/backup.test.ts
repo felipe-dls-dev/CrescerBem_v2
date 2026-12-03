@@ -654,3 +654,44 @@ describe('alergias na cópia de segurança (versão 10)', () => {
     await expect(restoreBackup(db, bad((d) => (d.allergies[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('contatos na cópia de segurança (versão 11)', () => {
+  it('ida e volta preserva os contatos e a maternidade escolhida', async () => {
+    await fill(repos);
+    await repos.contacts.add({ kind: 'PEDIATRICIAN', name: 'Dra. Bia', phone: '(11) 91234-5678', notes: 'plantão' });
+    const m = (await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade A', address: 'Rua das Flores, 10' })) as { id: number };
+    await repos.contacts.toggleChosenMaternity(m.id);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.contacts.toArray()).toEqual(await db.contacts.toArray());
+  });
+
+  it('cópia da versão 10 (sem contatos) continua restaurando e esvazia os atuais', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 10;
+    delete envelope.data.contacts;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.contacts.add({ kind: 'OTHER', name: 'Será substituído' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.contacts.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('tipo desconhecido, nome que não é texto e escolha que não é verdadeiro ou falso são recusados', async () => {
+    await fill(repos);
+    await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade A' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.contacts[0].kind = 'DENTISTA')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.contacts[0].name = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.contacts[0].chosen = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

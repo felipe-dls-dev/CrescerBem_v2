@@ -36,6 +36,24 @@ export interface Sleep {
   notes?: string | null;
 }
 
+export const CONTACT_KINDS = ['PEDIATRICIAN', 'OBSTETRICIAN', 'MATERNITY', 'MILK_BANK', 'HEALTH_PLAN', 'OTHER'] as const;
+export type ContactKind = (typeof CONTACT_KINDS)[number];
+
+/**
+ * Um contato de saúde que a mãe anotou (pediatra, obstetra, maternidade, banco de leite, plano de saúde...). A lista é da
+ * família toda (não de um perfil). São dados de terceiros: só o necessário (nome, telefone, endereço, observação).
+ * `chosen` marca a maternidade escolhida para o parto (só uma).
+ */
+export interface Contact {
+  id?: number;
+  kind: ContactKind;
+  name: string;
+  phone?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  chosen?: boolean;
+}
+
 export const ALLERGY_KINDS = ['MEDICATION', 'FOOD', 'OTHER'] as const;
 export type AllergyKind = (typeof ALLERGY_KINDS)[number];
 

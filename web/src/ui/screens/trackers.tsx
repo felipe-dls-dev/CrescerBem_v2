@@ -27,6 +27,7 @@ import {
 } from '../../domain/trackers';
 import type { TrackerKind, TrackerSession } from '../../domain/types';
 import { Card, ConfirmDialog, EmptyHint, Loading, Row, Section } from '../components';
+import { ChosenMaternityCard } from '../maternityCard';
 import { Icon } from '../icons';
 import { goBack } from '../router';
 
@@ -190,6 +191,8 @@ export function ContractionsScreen() {
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+
+      <ChosenMaternityCard />
 
       {pattern.reached && (
         <Card tone="error">

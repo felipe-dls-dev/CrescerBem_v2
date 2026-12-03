@@ -304,3 +304,14 @@ Recurso 39 do plano (tarefa 65). Nada é enviado.
 - **PDF:** a seção "Alergias anotadas" entra em qualquer relatório do perfil (de qualquer período), logo depois do resumo, para o profissional vê-las.
 - **Aguardam revisão do profissional de saúde:** o texto do aviso e o da pergunta.
 - Revisão de privacidade pelo QA: pendente.
+
+
+## 30. Contatos úteis e maternidade escolhida
+
+Recursos 41 e 9 do plano (tarefa 65).
+
+- **Dado novo, de terceiros:** a lista de contatos de saúde da **família** (não de um perfil): tipo (pediatra, obstetra, maternidade, banco de leite, plano de saúde, outro), nome (até 80 letras), telefone, endereço e observação (opcionais), e a marca da **maternidade escolhida** (só uma). São nomes e telefones de profissionais, ou seja, dados de outras pessoas: o texto da tela pede para anotar só o necessário. Ficam na tabela `contacts` do IndexedDB (versão 12 do banco), com `uid` e `updatedAt`. Entram na cópia de segurança (**versão 11**; as versões 1 a 10 continuam restaurando, sem contatos) e em "Apagar todos os dados". **Não** somem ao excluir um bebê nem ao apagar a gestação e o perfil da mãe, porque são da família (a mãe apaga contato por contato, com confirmação). Não entram no PDF, na Jornada, no Google Agenda nem no link de compartilhar.
+- **Ligar e mapa só quando a mãe toca:** "Ligar" é um link `tel:` (abre o discador do aparelho; o app não liga sozinho) e "Como chegar" é um link para o Google Maps com o endereço, aberto em outra aba (`rel="noopener noreferrer"`). **O endereço só vai para o Google no momento em que a mãe toca** no botão; a página, sozinha, continua sem nenhuma requisição externa (teste automático). Sem API, sem chave e sem permissão de localização.
+- **Telefones nacionais** (conferidos em 03/12/2026): 192 SAMU, 193 Bombeiros, 136 Disque Saúde e 188 apoio emocional. Fontes: página do SAMU 192 do Ministério da Saúde (https://www.gov.br/saude/pt-br/composicao/saes/samu-192) e a lista de Serviços de Utilidade Pública e de Emergência da Anatel (https://www.gov.br/anatel/pt-br/regulado/numeracao/codigos-nacionais/servicos-de-utilidade-publica-e-de-emergencia). Observação: a Anatel lista o 188 como "Linha da Vida", do Ministério da Saúde, e o serviço é atendido pelo CVV (Centro de Valorização da Vida); o app rotula como "Apoio emocional (CVV)". Se o Ministério mudar a operação do 188, o rótulo deve acompanhar.
+- **Maternidade escolhida (item 9):** o contato do tipo "Maternidade" marcado como escolhido aparece em destaque, com Ligar e Como chegar, na aba **Gestação** e no **contador de contrações**, onde a mãe mais precisa dele. Escolher outra maternidade tira a escolha da anterior; mudar o tipo do contato tira a escolha.
+- Revisão de privacidade pelo QA: pendente.

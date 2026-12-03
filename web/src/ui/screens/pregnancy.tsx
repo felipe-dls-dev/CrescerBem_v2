@@ -8,6 +8,7 @@ import { Formats } from '../../domain/formats';
 import { Gestation, datingMethodLabel } from '../../domain/gestation';
 import type { Mother, Pregnancy } from '../../domain/types';
 import { Card, ConfirmDialog, DisclaimerCard, Loading, Row, showToast } from '../components';
+import { ChosenMaternityCard } from '../maternityCard';
 import { Icon } from '../icons';
 import { Link } from '../link';
 import { goBack, navigate } from '../router';
@@ -122,6 +123,7 @@ export function PregnancyScreen() {
     <>
       {header}
       <PregnancySummary pregnancy={pregnancy} mother={mother} withLinks={false} />
+      <ChosenMaternityCard />
       <ToolsCard />
       <Card>
         <h2>Dados da gestação</h2>

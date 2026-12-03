@@ -374,3 +374,56 @@ describe('alergias', () => {
     expect(await db.allergies.count()).toBe(0);
   });
 });
+
+
+describe('contatos', () => {
+  it('acrescenta limpo, recusa nome vazio e telefone inválido, e lista com a ordem do app', async () => {
+    expect(await repos.contacts.add({ kind: 'OTHER', name: ' ' })).toEqual({ error: 'Digite o nome do contato.' });
+    expect('error' in (await repos.contacts.add({ kind: 'OTHER', name: 'Ana', phone: 'abc' }))).toBe(true);
+    await repos.contacts.add({ kind: 'PEDIATRICIAN', name: 'Dra. Bia', phone: '(11) 91234-5678' });
+    await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade A', address: 'Rua das Flores, 10' });
+    expect((await repos.contacts.list()).map((c) => c.name)).toEqual(['Maternidade A', 'Dra. Bia']);
+  });
+
+  it('a lista aceita até 40 contatos', async () => {
+    for (let i = 0; i < 40; i++) await repos.contacts.add({ kind: 'OTHER', name: 'Contato ' + i });
+    expect(await repos.contacts.add({ kind: 'OTHER', name: 'Mais um' })).toEqual({ error: 'A lista aceita até 40 contatos.' });
+  });
+
+  it('escolher a maternidade: só uma de cada vez, só para o tipo maternidade, e escolher de novo tira a escolha', async () => {
+    const a = (await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade A' })) as { id: number };
+    const b = (await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade B' })) as { id: number };
+    const p = (await repos.contacts.add({ kind: 'PEDIATRICIAN', name: 'Dra. Bia' })) as { id: number };
+    await repos.contacts.toggleChosenMaternity(a.id);
+    await repos.contacts.toggleChosenMaternity(b.id);
+    expect((await repos.contacts.list()).filter((c) => c.chosen).map((c) => c.name)).toEqual(['Maternidade B']);
+    await repos.contacts.toggleChosenMaternity(p.id); // pediatra não vira maternidade escolhida
+    expect((await repos.contacts.list()).filter((c) => c.chosen).map((c) => c.name)).toEqual(['Maternidade B']);
+    await repos.contacts.toggleChosenMaternity(b.id);
+    expect((await repos.contacts.list()).filter((c) => c.chosen)).toEqual([]);
+  });
+
+  it('editar troca os dados; mudar o tipo de uma maternidade escolhida tira a escolha', async () => {
+    const a = (await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade A' })) as { id: number };
+    await repos.contacts.toggleChosenMaternity(a.id);
+    expect(await repos.contacts.update(a.id, { kind: 'MATERNITY', name: 'Maternidade Central', phone: '3333-4444' })).toEqual({ ok: true });
+    expect((await repos.contacts.list())[0]).toMatchObject({ name: 'Maternidade Central', phone: '3333-4444', chosen: true });
+    expect(await repos.contacts.update(a.id, { kind: 'OTHER', name: 'Outro' })).toEqual({ ok: true });
+    expect((await repos.contacts.list())[0].chosen).toBe(false);
+    expect(await repos.contacts.update(999, { kind: 'OTHER', name: 'X' })).toEqual({ error: 'Esse contato não existe mais.' });
+    expect('error' in (await repos.contacts.update(a.id, { kind: 'OTHER', name: '' }))).toBe(true);
+  });
+
+  it('apagar tira só aquele; os contatos são da família: excluir o bebê e apagar o perfil da mãe não os levam', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    const a = (await repos.contacts.add({ kind: 'PEDIATRICIAN', name: 'Dra. Bia' })) as { id: number };
+    await repos.contacts.add({ kind: 'MATERNITY', name: 'Maternidade A' });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    await repos.pregnancies.deleteAll();
+    expect(await db.contacts.count()).toBe(2);
+    await repos.contacts.remove(a.id);
+    expect((await repos.contacts.list()).map((c) => c.name)).toEqual(['Maternidade A']);
+    await repos.eraseEverything(); // apagar tudo leva os contatos
+    expect(await db.contacts.count()).toBe(0);
+  });
+});
