@@ -280,6 +280,8 @@ const SPECS: Record<keyof BackupData, Spec> = {
     type: oneOf(FEEDING_TYPES),
     breastSide: optional(oneOf(BREAST_SIDES)),
     durationMinutes: optional(isNum),
+    leftMinutes: optional(isNum),
+    rightMinutes: optional(isNum),
     amountMl: optional(isNum),
     food: optional(isString),
     texture: optional(oneOf(FOOD_TEXTURES)),

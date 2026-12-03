@@ -211,3 +211,12 @@ Primeira entrega do plano de novos recursos (`docs/plano-novos-recursos.md`, fas
 - **Google Agenda:** um registro na lixeira conta como excluído (o evento sai da agenda); ao restaurar, o evento volta a ser enviado.
 - **Identificador e hora da gravação:** todo registro ganha um `uid` (texto aleatório, sem relação com nenhum dado pessoal) e o `updatedAt` (hora da última gravação). Ficam só no aparelho e entram na cópia de segurança, que passa para a **versão 4** (as cópias das versões 1 a 3 continuam restaurando). Servem à sincronização futura entre aparelhos (item 43 do plano), que só será ligada com consentimento e nova revisão de privacidade.
 - Revisão de privacidade pelo QA: pendente.
+
+## 21. Cronômetros e cronômetro da mamada
+
+Segunda entrega do plano (fase 0, F0.3, e recurso 21; tarefa 64). Nada novo é coletado nem enviado.
+
+- **Cronômetro reutilizável:** tabela `timers` do IndexedDB, com os horários de início, pausa e fim de cada cronômetro em andamento, do bebê ou da mãe. Só existe enquanto o cronômetro não termina: ao terminar, vira o registro de verdade (a mamada, e nas próximas entregas o sono, a barriga para baixo e os exercícios) e a linha some. Por isso **não entra na cópia de segurança**; entra em "Apagar todos os dados" e some junto com o bebê ou com o perfil da mãe.
+- **Mamada cronometrada:** a mamada ganha, além do lado e dos minutos, os minutos de cada peito (`leftMinutes` e `rightMinutes`, opcionais). Entram na cópia de segurança (a versão do arquivo continua 4: são campos opcionais a mais, e cópias antigas restauram sem eles) e na tela da alimentação como "esquerdo 5 min e direito 3 min". Se a mãe mexer à mão no lado ou no total, os minutos por peito são descartados para não ficarem inconsistentes.
+- A tela "Última mamada" mostra só o tempo desde a última mamada registrada e o peito; **não recomenda** qual peito usar nem quanto tempo.
+- Revisão de privacidade pelo QA: pendente.

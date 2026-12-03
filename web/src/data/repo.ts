@@ -6,6 +6,7 @@ import { minutesBetween, now, plusDays, plusMinutes, startOfDay, today } from '.
 import { Gestation } from '../domain/gestation';
 import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
+import { breastfeedingResult, finish, startedAtLocal, startSession } from '../domain/timers';
 import { isTrashExpired, trashLabel } from '../domain/trash';
 import {
   appointmentToTimelineItem,
@@ -37,6 +38,9 @@ import type {
   Photo,
   Pregnancy,
   RecordType,
+  TimerKind,
+  TimerSession,
+  TimerSide,
   TrackerItem,
   TrackerKind,
   TrackerSession,
@@ -356,6 +360,51 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     get: (id: number): Promise<Photo | undefined> => db.photos.get(id),
   };
 
+  // --- Cronômetros (mamada, sono, barriga para baixo, exercícios) ---
+
+  const timers = {
+    /** O cronômetro em andamento deste tipo para este perfil (o mais recente, se por algum motivo houver mais de um). */
+    async active(kind: TimerKind, babyId: number): Promise<TimerSession | undefined> {
+      const rows = await db.timers.where('babyId').equals(babyId).filter((t) => t.kind === kind).toArray();
+      return rows.sort((a, b) => b.startedAt - a.startedAt)[0];
+    },
+
+    /** Devolve o cronômetro em andamento ou começa um novo em [at] (milissegundos). Só há um por tipo e perfil. */
+    async start(kind: TimerKind, babyId: number, at: number, side?: TimerSide): Promise<TimerSession> {
+      const open = await timers.active(kind, babyId);
+      if (open) return open;
+      const session = startSession(kind, babyId, at, side);
+      return { ...session, id: await db.timers.add(session) };
+    },
+
+    /** Grava a sessão depois de pausar, continuar ou trocar de lado. */
+    save: (session: TimerSession): Promise<number> => save(db.timers, session),
+
+    /** Descarta o cronômetro sem registrar nada. */
+    discard: (id: number): Promise<void> => db.timers.delete(id),
+
+    /**
+     * Termina a mamada: grava o registro (começou na hora em que o cronômetro foi ligado, com o lado e os minutos
+     * de cada peito) e apaga o cronômetro, numa transação só. Retorna o id da mamada.
+     */
+    async finishBreastfeeding(session: TimerSession, at: number): Promise<{ feedingId: number; result: ReturnType<typeof breastfeedingResult> }> {
+      const done = finish(session, at);
+      const result = breastfeedingResult(done, at);
+      const feedingId = await db.transaction('rw', db.feedings, db.timers, async () => {
+        const id = await db.feedings.add({
+          babyId: session.babyId,
+          dateTime: startedAtLocal(session),
+          type: 'BREAST_MILK',
+          firstTime: false,
+          ...result,
+        });
+        if (session.id !== undefined) await db.timers.delete(session.id);
+        return id;
+      });
+      return { feedingId, result };
+    },
+  };
+
   // --- Lixeira ---
 
   /** A tabela onde mora cada tipo de registro que pode ir para a lixeira. */
@@ -661,7 +710,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

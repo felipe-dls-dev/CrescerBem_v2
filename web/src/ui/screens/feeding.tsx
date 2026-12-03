@@ -7,6 +7,7 @@ import { Formats } from '../../domain/formats';
 import { feedingTypeLabel } from '../../domain/labels';
 import { describeFeeding } from '../../domain/timeline';
 import type { Feeding, FeedingType } from '../../domain/types';
+import { BreastfeedingTimerCard } from '../breastfeedingTimer';
 import { Card, EmptyHint, Loading, Row, Section, StatTile, TypeBadge } from '../components';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
@@ -58,6 +59,7 @@ export function FeedingScreen() {
   return (
     <>
       <h1 className="sr-only">Alimentação</h1>
+      <BreastfeedingTimerCard babyId={baby.id!} babyName={baby.name} />
       <div className="btn-row" aria-label="Registro rápido" role="group">
         {QUICK.map(([type, label]) => (
           <Link key={type} className="btn tonal small" to={formPath({ type: 'FEEDING', date: day, preset: type })}>

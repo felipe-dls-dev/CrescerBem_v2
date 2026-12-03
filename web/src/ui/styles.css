@@ -565,6 +565,16 @@ dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-e
 
 .logo-mark { color: var(--primary); }
 
+/* Relógio grande dos cronômetros. Números de largura fixa para os dígitos não "pularem" a cada segundo. */
+.clock {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 @media (min-width: 900px) {
   .content { padding-top: 20px; }
 }

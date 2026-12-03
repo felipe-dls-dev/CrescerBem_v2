@@ -151,6 +151,9 @@ export function describeFeeding(f: Feeding): string {
     case 'BREAST_MILK':
       if (f.breastSide) parts.push(`lado ${breastSideLabel[f.breastSide].toLowerCase()}`);
       if (f.durationMinutes != null) parts.push(`${f.durationMinutes} min`);
+      if (f.leftMinutes != null && f.rightMinutes != null && f.leftMinutes > 0 && f.rightMinutes > 0) {
+        parts.push(`esquerdo ${f.leftMinutes} min e direito ${f.rightMinutes} min`);
+      }
       if (f.amountMl != null) parts.push(`${f.amountMl} ml`);
       break;
     case 'FORMULA':

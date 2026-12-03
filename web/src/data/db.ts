@@ -16,6 +16,7 @@ import type {
   Photo,
   Pregnancy,
   Stamped,
+  TimerSession,
   TrackerSession,
   TrashItem,
   Vaccine,
@@ -52,6 +53,7 @@ export class CrescerBemDB extends Dexie {
   checklist!: Table<ChecklistItem, number>;
   trackers!: Table<TrackerSession, number>;
   trash!: Table<TrashItem, number>;
+  timers!: Table<TimerSession, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -87,6 +89,9 @@ export class CrescerBemDB extends Dexie {
         }
       });
 
+    // Versão 5: cronômetros em andamento (mamada, sono...). Só guardam o que está contando; ao terminar viram registros.
+    this.version(5).stores({ timers: '++id, babyId, kind' });
+
     // As marcas são postas aqui, no banco, e não em cada tela: ninguém precisa lembrar de gravá-las.
     for (const name of STAMPED_TABLES) {
       this.table(name).hook('creating', (_key, row: Stamped) => {
@@ -114,6 +119,7 @@ export class CrescerBemDB extends Dexie {
       this.moments,
       this.photos,
       this.milestones,
+      this.timers,
     ] as Table<{ babyId: number }, number>[];
   }
 

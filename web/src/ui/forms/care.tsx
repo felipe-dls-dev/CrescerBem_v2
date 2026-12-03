@@ -226,6 +226,9 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
           type,
           breastSide: isBreast ? side : null,
           durationMinutes: isBreast ? min : null,
+          // Os minutos por peito vêm do cronômetro; se o lado ou o total foram mexidos à mão, deixariam de bater.
+          leftMinutes: isBreast && side === initial?.breastSide && min === (initial?.durationMinutes ?? null) ? (initial?.leftMinutes ?? null) : null,
+          rightMinutes: isBreast && side === initial?.breastSide && min === (initial?.durationMinutes ?? null) ? (initial?.rightMinutes ?? null) : null,
           amountMl: hasAmount ? ml : null,
           food: isFoodType ? nz(food) : null,
           texture: isSolidType ? texture : null,

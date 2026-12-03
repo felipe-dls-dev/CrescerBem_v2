@@ -203,6 +203,9 @@ export interface Feeding {
   type: FeedingType;
   breastSide?: BreastSide | null;
   durationMinutes?: number | null;
+  /** Minutos em cada peito, quando a mamada foi cronometrada (a soma é `durationMinutes`). */
+  leftMinutes?: number | null;
+  rightMinutes?: number | null;
   amountMl?: number | null;
   food?: string | null;
   texture?: FoodTexture | null;
@@ -297,6 +300,39 @@ export interface TrackerSession {
   startedAt: number;
   endedAt?: number | null;
   items: TrackerItem[];
+}
+
+// ---------------------------------------------------------------------------
+// Cronômetros (mamada, sono, barriga para baixo, exercícios)
+// ---------------------------------------------------------------------------
+
+export const TIMER_KINDS = ['BREASTFEEDING', 'SLEEP', 'TUMMY_TIME', 'PELVIC_FLOOR'] as const;
+export type TimerKind = (typeof TIMER_KINDS)[number];
+
+/** Peito usado num trecho da mamada. */
+export type TimerSide = 'LEFT' | 'RIGHT';
+
+/**
+ * Um trecho contado: de quando o cronômetro começou (ou voltou da pausa) até a pausa, a troca de lado ou o fim.
+ * Sem `end`, o trecho está correndo. `side` só existe na mamada.
+ */
+export interface TimerSegment {
+  start: number;
+  end?: number | null;
+  side?: TimerSide;
+}
+
+/**
+ * Um cronômetro em andamento, de um bebê ou da mãe (`babyId`). Só existe enquanto não termina: ao terminar, ele
+ * vira o registro de verdade (a mamada, o sono...) e some. Por guardar só horários (milissegundos desde 1970),
+ * continua certo se o app for fechado e aberto de novo.
+ */
+export interface TimerSession {
+  id?: number;
+  kind: TimerKind;
+  babyId: number;
+  startedAt: number;
+  segments: TimerSegment[];
 }
 
 // ---------------------------------------------------------------------------
