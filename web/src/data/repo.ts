@@ -11,6 +11,7 @@ import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
 import { QUESTIONS_MAX, cleanAnswer, cleanQuestionText } from '../domain/questions';
+import type { SearchData } from '../domain/search';
 import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
 import { temperatureToTimelineItem } from '../domain/temperature';
@@ -624,6 +625,30 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
   };
 
+  // --- Busca: todos os registros do perfil de uma vez (a busca roda em memória) ---
+
+  /** Carrega tudo o que a busca pesquisa: os registros do perfil e a lista de contatos da família. */
+  async function loadSearchData(babyId: number): Promise<SearchData> {
+    const [growth, vaccines, appointments, healthEvents, feedings, medications, moments, sleeps, diapers, temperatures, activities, qs, als, cts, routineItems] = await Promise.all([
+      records.listGrowth(babyId),
+      records.listVaccines(babyId),
+      records.listAppointments(babyId),
+      records.listHealthEvents(babyId),
+      records.listFeedings(babyId),
+      records.listMedications(babyId),
+      records.listMoments(babyId),
+      records.listSleeps(babyId),
+      records.listDiapers(babyId),
+      records.listTemperatures(babyId),
+      records.listActivities(babyId),
+      questions.list(babyId),
+      allergies.list(babyId),
+      contacts.list(),
+      routine.items(babyId),
+    ]);
+    return { growth, vaccines, appointments, healthEvents, feedings, medications, moments, sleeps, diapers, temperatures, activities, questions: qs, allergies: als, contacts: cts, routineItems };
+  }
+
   // --- Lixeira ---
 
   /** A tabela onde mora cada tipo de registro que pode ir para a lixeira. */
@@ -971,7 +996,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

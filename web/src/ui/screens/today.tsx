@@ -121,6 +121,7 @@ export function TodayScreen() {
       </Section>
 
       <Card>
+        <Row href="#/busca" headline="Buscar nos registros" support="Remédios, sintomas, anotações, perguntas e mais" actionLabel="Abrir a busca" />
         <Row href="#/emergencia" headline="Cartão de emergência" support="Alergias, contatos e telefones à mão" actionLabel="Abrir cartão de emergência" />
       </Card>
 

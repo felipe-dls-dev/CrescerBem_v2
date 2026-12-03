@@ -37,6 +37,7 @@ import { EmergencyScreen } from './screens/emergency';
 import { DiapersScreen } from './screens/diapers';
 import { QuestionsScreen } from './screens/questions';
 import { RoutineScreen } from './screens/routine';
+import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import { SleepScreen } from './screens/sleep';
 import { TemperatureScreen } from './screens/temperature';
@@ -60,6 +61,7 @@ const TITLES: Record<string, string> = {
   contatos: 'Contatos úteis',
   emergencia: 'Cartão de emergência',
   perguntas: 'Perguntas para a consulta',
+  busca: 'Buscar nos registros',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -99,6 +101,8 @@ function Screen({ route }: { route: Route }) {
       return <EmergencyScreen />;
     case 'perguntas':
       return <QuestionsScreen />;
+    case 'busca':
+      return <SearchScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;

@@ -477,3 +477,28 @@ describe('perguntas para a consulta', () => {
     expect(await db.questions.count()).toBe(0);
   });
 });
+
+
+describe('busca', () => {
+  it('carrega os registros do perfil e a lista de contatos da família, sem o que está na lixeira nem os de outro perfil', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    const keep = await repos.records.saveMoment({ babyId, dateTime: '2026-11-19T10:00', title: 'Fica' });
+    const gone = await repos.records.saveMoment({ babyId, dateTime: '2026-11-19T11:00', title: 'Vai para a lixeira' });
+    await repos.records.saveMoment({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T12:00', title: 'Da mãe' });
+    await repos.records.saveSleep({ babyId, start: '2026-11-19T13:00', end: '2026-11-19T14:00' });
+    await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Ovo' });
+    await repos.questions.add(babyId, 'Posso dar água?');
+    await repos.contacts.add({ kind: 'PEDIATRICIAN', name: 'Dra. Bia' });
+    await repos.routine.add(babyId, 'Banho');
+    await repos.records.delete('MOMENT', gone);
+
+    const data = await repos.loadSearchData(babyId);
+    expect(data.moments.map((m) => m.id)).toEqual([keep]);
+    expect(data.sleeps).toHaveLength(1);
+    expect(data.allergies.map((a) => a.name)).toEqual(['Ovo']);
+    expect(data.questions.map((q) => q.text)).toEqual(['Posso dar água?']);
+    expect(data.contacts.map((c) => c.name)).toEqual(['Dra. Bia']);
+    expect(data.routineItems.map((r) => r.text)).toEqual(['Banho']);
+    expect((await repos.loadSearchData(MOTHER_OWNER)).moments.map((m) => m.title)).toEqual(['Da mãe']);
+  });
+});

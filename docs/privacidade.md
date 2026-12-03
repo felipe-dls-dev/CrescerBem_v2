@@ -340,3 +340,14 @@ Recurso 36 do plano (tarefa 65). Nada é enviado.
 - **PDF:** as perguntas **em aberto** entram sempre em "Perguntas para a consulta" (é o que a mãe quer levar), e as **respondidas** só as do período, em "Perguntas respondidas".
 - **O app não responde nada e não interpreta a pergunta**: a tela diz que quem responde é o profissional de saúde.
 - Revisão de privacidade pelo QA: pendente.
+
+
+## 33. Busca nos registros
+
+Recurso 48 do plano (tarefa 65). Nenhum dado novo e nada é enviado: a busca roda no aparelho, em memória.
+
+- **O que faz:** a tela `#/busca` (Hoje → "Buscar nos registros") procura um texto nos registros do **perfil ativo** (bebê ou mãe): remédios, vacinas, consultas, sintomas, alimentação, momentos, medidas, sono, fraldas, temperatura, atividades, perguntas e respostas, alergias, hábitos da rotina, e também nos **contatos** da família (nome, tipo, telefone, endereço e observação). Não há diferença de acento nem de maiúsculas ("maca" acha "Maçã"); com mais de uma palavra, **todas** precisam aparecer. Busca de menos de 2 letras não procura nada.
+- **Resultados:** do mais recente para o mais antigo (alergias, contatos e hábitos, que não têm data, vão no fim), até 100 (a tela diz quantos achou). Tocar abre o registro (ou a tela da lista, para alergias, contatos, perguntas e hábitos).
+- **O que não entra:** o que está na **lixeira** (é uma tabela à parte; volta a ser achado quando restaurado) e os registros de **outro perfil**. Fotos e áudio não são pesquisados.
+- **Desempenho:** teste automático com 10 mil registros (cerca de um ano de uso intenso) responde em milissegundos; o índice é refeito na memória quando os dados mudam. Nada é guardado em disco a mais.
+- Revisão de privacidade pelo QA: não se aplica (sem dados novos).
