@@ -18,6 +18,7 @@ import {
 import { developmentReportBlocks } from './development';
 import { activityLabel, activityMinutes, formatActivityDuration } from './activity';
 import { describeAllergy } from './allergy';
+import { answeredBetween, openQuestions } from './questions';
 import { describeDiaper } from './diaper';
 import { formatSleepDuration, sleepKind, sleepMinutes } from './sleep';
 import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
@@ -39,6 +40,7 @@ import {
   type MedicationDose,
   type MilestoneRecord,
   type Moment,
+  type Question,
   type RecordType,
   type Sleep,
   type Temperature,
@@ -82,6 +84,8 @@ export interface ReportData {
   dueDate?: LocalDate | null;
   /** Alergias anotadas no perfil (aparecem no relatório, de qualquer período). */
   allergies?: Allergy[];
+  /** Perguntas e respostas do perfil (as em aberto sempre; as respondidas só as do período). */
+  questions?: Question[];
   /** Marcos do desenvolvimento marcados para o bebê (só no relatório do bebê). */
   milestones?: MilestoneRecord[];
 }
@@ -278,6 +282,7 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
   const selected = REPORTABLE_TYPES.filter((t) => request.types.includes(t));
   const sections: ReportSection[] = [summarySection(selected, filtered)];
   // As alergias valem sempre, não só no período: o profissional precisa vê-las em qualquer relatório.
+  const asked = (data.questions ?? []).filter((q) => q.babyId === baby.id);
   const known = (data.allergies ?? []).filter((a) => a.babyId === baby.id);
   if (known.length > 0) {
     sections.push({
@@ -288,6 +293,25 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
           headers: ['O que causa', 'Tipo e reação'],
           rows: known.map((a) => [a.name, describeAllergy(a)]),
           weights: [2, 3],
+        },
+      ],
+    });
+  }
+  // As perguntas ainda sem resposta valem sempre (é o que a mãe quer levar à consulta); as respondidas, só as do período.
+  const stillOpen = openQuestions(asked);
+  if (stillOpen.length > 0) {
+    sections.push({ title: 'Perguntas para a consulta', blocks: stillOpen.map((q) => ({ kind: 'paragraph' as const, text: `- ${q.text}` })) });
+  }
+  const answeredInPeriod = answeredBetween(asked, request.start, request.end);
+  if (answeredInPeriod.length > 0) {
+    sections.push({
+      title: 'Perguntas respondidas',
+      blocks: [
+        {
+          kind: 'table',
+          headers: ['Pergunta', 'Resposta', 'Data'],
+          rows: answeredInPeriod.map((q) => [q.text, q.answer ?? '', Formats.date(dateOf(q.answeredAt ?? q.createdAt))]),
+          weights: [3, 3.4, 1.4],
         },
       ],
     });

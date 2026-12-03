@@ -36,6 +36,21 @@ export interface Sleep {
   notes?: string | null;
 }
 
+/**
+ * Uma pergunta que a mãe anotou para fazer ao profissional na próxima consulta, do bebê ou dela. Fica "em aberto" até ela
+ * anotar a resposta (na consulta ou na tela de perguntas). É texto livre dela; o app não responde nada.
+ */
+export interface Question {
+  id?: number;
+  babyId: number;
+  text: string;
+  createdAt: LocalDateTime;
+  answer?: string | null;
+  answeredAt?: LocalDateTime | null;
+  /** A consulta em que foi respondida (se a resposta foi dada pelo formulário da consulta). */
+  appointmentId?: number | null;
+}
+
 export const CONTACT_KINDS = ['PEDIATRICIAN', 'OBSTETRICIAN', 'MATERNITY', 'MILK_BANK', 'HEALTH_PLAN', 'OTHER'] as const;
 export type ContactKind = (typeof CONTACT_KINDS)[number];
 

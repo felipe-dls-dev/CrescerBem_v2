@@ -728,3 +728,46 @@ describe('observação do cartão de emergência na cópia de segurança (versã
     await expect(restoreBackup(db, JSON.stringify(envelope), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('perguntas na cópia de segurança (versão 13)', () => {
+  it('ida e volta preserva as perguntas, as respostas e as da mãe', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    const a = (await repos.questions.add(babyId, 'Posso dar água?'))!;
+    await repos.questions.answer(a, 'A partir de 6 meses', 3, '2026-11-20T09:00');
+    await repos.questions.add(babyId, 'Sem resposta ainda');
+    await repos.questions.add(-1, 'Da mãe');
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.questions.toArray()).toEqual(await db.questions.toArray());
+  });
+
+  it('cópia da versão 12 (sem perguntas) continua restaurando e esvazia as atuais', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 12;
+    delete envelope.data.questions;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.questions.add({ babyId, text: 'Será substituída', createdAt: '2026-11-01T10:00' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.questions.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('texto que não é texto, data inválida e bebê inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.questions.add(babyId, 'Posso dar água?');
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.questions[0].text = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.questions[0].createdAt = '2026-13-45T10:00')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.questions[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

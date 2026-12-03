@@ -29,6 +29,8 @@ const TAB_LIST: { value: HealthTab; label: string }[] = [
 function HealthShortcuts({ babyId }: { babyId: number }) {
   const allergies = useLive(() => repos.allergies.list(babyId), [babyId]).value;
   const contacts = useLive(() => repos.contacts.list(), []).value;
+  const questions = useLive(() => repos.questions.list(babyId), [babyId]).value;
+  const openCount = questions ? questions.filter((q) => !q.answer).length : null;
   return (
     <Card>
       <h2>Cuidados e segurança</h2>
@@ -37,6 +39,12 @@ function HealthShortcuts({ babyId }: { babyId: number }) {
         headline="Alergias"
         support={!allergies ? undefined : allergies.length === 0 ? 'Nenhuma anotada' : allergies.map((a) => a.name).join(', ')}
         actionLabel="Abrir alergias"
+      />
+      <Row
+        href="#/perguntas"
+        headline="Perguntas para a consulta"
+        support={openCount === null ? undefined : openCount === 0 ? 'Anote as dúvidas e leve para a consulta' : `${openCount} em aberto`}
+        actionLabel="Abrir perguntas para a consulta"
       />
       <Row
         href="#/emergencia"

@@ -19,6 +19,7 @@ import type {
   Mother,
   Photo,
   Pregnancy,
+  Question,
   RoutineCheck,
   RoutineItem,
   Sleep,
@@ -70,6 +71,7 @@ export class CrescerBemDB extends Dexie {
   routineChecks!: Table<RoutineCheck, number>;
   allergies!: Table<Allergy, number>;
   contacts!: Table<Contact, number>;
+  questions!: Table<Question, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -131,6 +133,9 @@ export class CrescerBemDB extends Dexie {
     // Versão 12: contatos de saúde (da família, não de um perfil).
     this.version(12).stores({ contacts: '++id, kind' });
 
+    // Versão 13: perguntas para a consulta.
+    this.version(13).stores({ questions: '++id, babyId, createdAt' });
+
     // As marcas são postas aqui, no banco, e não em cada tela: ninguém precisa lembrar de gravá-las.
     for (const name of STAMPED_TABLES) {
       this.table(name).hook('creating', (_key, row: Stamped) => {
@@ -166,6 +171,7 @@ export class CrescerBemDB extends Dexie {
       this.routineItems,
       this.routineChecks,
       this.allergies,
+      this.questions,
     ] as Table<{ babyId: number }, number>[];
   }
 
@@ -215,6 +221,7 @@ const STAMPED_TABLES = [
   'routineChecks',
   'allergies',
   'contacts',
+  'questions',
   'checklist',
   'trackers',
 ] as const;

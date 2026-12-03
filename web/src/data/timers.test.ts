@@ -427,3 +427,53 @@ describe('contatos', () => {
     expect(await db.contacts.count()).toBe(0);
   });
 });
+
+
+describe('perguntas para a consulta', () => {
+  it('anota limpo, recusa vazio e lista cheia', async () => {
+    expect(await repos.questions.add(babyId, '   ')).toBeNull();
+    const id = await repos.questions.add(babyId, '  Posso dar   água?  ', '2026-11-19T10:00');
+    expect(id).not.toBeNull();
+    expect(await repos.questions.list(babyId)).toMatchObject([{ text: 'Posso dar água?', createdAt: '2026-11-19T10:00' }]);
+    for (let i = 0; i < 99; i++) await repos.questions.add(babyId, 'Pergunta ' + i);
+    expect(await repos.questions.add(babyId, 'Mais uma')).toBeNull(); // 100 é o limite
+  });
+
+  it('responder guarda o texto, a hora e a consulta; resposta vazia não vale; reabrir limpa', async () => {
+    const id = (await repos.questions.add(babyId, 'Posso dar água?'))!;
+    expect(await repos.questions.answer(id, '   ')).toBe(false);
+    expect(await repos.questions.answer(999, 'ok')).toBe(false);
+    expect(await repos.questions.answer(id, ' A partir de 6 meses ', 7, '2026-11-20T09:00')).toBe(true);
+    expect((await repos.questions.list(babyId))[0]).toMatchObject({ answer: 'A partir de 6 meses', answeredAt: '2026-11-20T09:00', appointmentId: 7 });
+    await repos.questions.reopen(id);
+    expect((await repos.questions.list(babyId))[0]).toMatchObject({ answer: null, answeredAt: null, appointmentId: null });
+  });
+
+  it('renomear recusa vazio e pergunta que não existe', async () => {
+    const id = (await repos.questions.add(babyId, 'Antes'))!;
+    expect(await repos.questions.rename(id, '  ')).toBe(false);
+    expect(await repos.questions.rename(999, 'x')).toBe(false);
+    expect(await repos.questions.rename(id, 'Depois')).toBe(true);
+    expect((await repos.questions.list(babyId))[0].text).toBe('Depois');
+  });
+
+  it('cada perfil vê só as suas; apagar tira só aquela; entra no relatório', async () => {
+    const mine = (await repos.questions.add(babyId, 'Do bebê'))!;
+    await repos.questions.add(MOTHER_OWNER, 'Da mãe');
+    expect((await repos.questions.list(babyId)).map((x) => x.text)).toEqual(['Do bebê']);
+    expect((await repos.timeline.loadReportData(babyId, '2026-11-01', '2026-11-30', false)).questions?.map((x) => x.text)).toEqual(['Do bebê']);
+    await repos.questions.remove(mine);
+    expect(await repos.questions.list(babyId)).toEqual([]);
+    expect(await repos.questions.list(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('excluir o bebê leva as perguntas dele, e apagar o perfil da mãe leva as dela', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.questions.add(babyId, 'Do bebê');
+    await repos.questions.add(MOTHER_OWNER, 'Da mãe');
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.questions.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.questions.count()).toBe(0);
+  });
+});

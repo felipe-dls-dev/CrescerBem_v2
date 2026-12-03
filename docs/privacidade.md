@@ -329,3 +329,14 @@ Recurso 38 do plano (tarefa 65). Só reúne o que a mãe já anotou; nada é env
 - **Ficou de fora de propósito:** o atalho do ícone do app instalado ("Emergência") do plano. O manifesto já tem 5 atalhos e os aparelhos mostram só os primeiros; um 6º ficaria escondido. Fica para decidir com o responsável pelo produto qual atalho sai.
 - **Aguardam revisão do profissional de saúde:** os textos da tela (principalmente "não é a lista de remédios em uso do médico").
 - Revisão de privacidade pelo QA: pendente.
+
+
+## 32. Perguntas para a consulta
+
+Recurso 36 do plano (tarefa 65). Nada é enviado.
+
+- **Dado novo:** as perguntas que a mãe anota para o profissional (texto livre de até 200 letras, a data em que foi anotada e, quando respondida, o texto da resposta de até 400 letras, a data e a consulta), do bebê ou da mãe (até 100 por perfil). Ficam na tabela `questions` do IndexedDB (versão 13 do banco), com `uid` e `updatedAt`. Entram na cópia de segurança (**versão 13**; as versões 1 a 12 continuam restaurando, sem perguntas), em "Apagar todos os dados" e somem junto com o bebê ou com o perfil da mãe. Não têm lixeira (apagar pede confirmação). **Não vão para o Google Agenda** (são texto livre, possivelmente sensível) **nem para o link de compartilhar**.
+- **Onde aparecem:** a tela `#/perguntas` (Saúde → Perguntas para a consulta); um cartão em Hoje, que no dia de uma consulta agendada diz "Hoje tem consulta. Leve estas perguntas"; e uma seção "Suas perguntas" no formulário de consulta: com a consulta agendada, só como lembrete; marcada como **Realizada**, com um campo de resposta por pergunta (opcional), que vira a resposta ao salvar.
+- **PDF:** as perguntas **em aberto** entram sempre em "Perguntas para a consulta" (é o que a mãe quer levar), e as **respondidas** só as do período, em "Perguntas respondidas".
+- **O app não responde nada e não interpreta a pergunta**: a tela diz que quem responde é o profissional de saúde.
+- Revisão de privacidade pelo QA: pendente.

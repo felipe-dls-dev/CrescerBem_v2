@@ -10,6 +10,7 @@ import { diaperToTimelineItem } from '../domain/diaper';
 import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
+import { QUESTIONS_MAX, cleanAnswer, cleanQuestionText } from '../domain/questions';
 import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
 import { temperatureToTimelineItem } from '../domain/temperature';
@@ -48,6 +49,7 @@ import type {
   Mother,
   Photo,
   Pregnancy,
+  Question,
   RecordType,
   RoutineCheck,
   RoutineItem,
@@ -453,6 +455,41 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       });
       return { sleepId, minutes: sleepMinutes(sleep) };
     },
+  };
+
+  // --- Perguntas para a consulta (por perfil) ---
+
+  const questions = {
+    list: async (babyId: number): Promise<Question[]> => db.questions.where('babyId').equals(babyId).toArray(),
+
+    /** Anota uma pergunta. Retorna o id, ou null se o texto ficou vazio ou a lista está cheia. */
+    async add(babyId: number, text: string, at: LocalDateTime = now()): Promise<number | null> {
+      const clean = cleanQuestionText(text);
+      if (!clean) return null;
+      if ((await db.questions.where('babyId').equals(babyId).count()) >= QUESTIONS_MAX) return null;
+      return db.questions.add({ babyId, text: clean, createdAt: at });
+    },
+
+    /** Troca o texto de uma pergunta. Retorna false se ficou vazio ou ela não existe. */
+    async rename(id: number, text: string): Promise<boolean> {
+      const clean = cleanQuestionText(text);
+      if (!clean || !(await db.questions.get(id))) return false;
+      await db.questions.update(id, { text: clean });
+      return true;
+    },
+
+    /** Anota a resposta (opcionalmente ligada à consulta em que foi dada). Resposta vazia não faz nada. */
+    async answer(id: number, answer: string, appointmentId: number | null = null, at: LocalDateTime = now()): Promise<boolean> {
+      const clean = cleanAnswer(answer);
+      if (!clean || !(await db.questions.get(id))) return false;
+      await db.questions.update(id, { answer: clean, answeredAt: at, appointmentId });
+      return true;
+    },
+
+    /** Volta a pergunta para "em aberto" (apaga a resposta). */
+    reopen: (id: number) => db.questions.update(id, { answer: null, answeredAt: null, appointmentId: null }),
+
+    remove: (id: number): Promise<void> => db.questions.delete(id),
   };
 
   // --- Contatos de saúde (lista da família) ---
@@ -920,7 +957,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const growthHistory = await db.growth.where('babyId').equals(babyId).toArray();
       const dueDate = babyId === MOTHER_OWNER ? ((await pregnancies.latest())?.dueDate ?? null) : null;
       const marks = babyId === MOTHER_OWNER ? [] : await milestones.list(babyId);
-      return { ...data, growthHistory, dueDate, milestones: marks, allergies: await allergies.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
+      return { ...data, growthHistory, dueDate, milestones: marks, allergies: await allergies.list(babyId), questions: await questions.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
     },
   };
 
@@ -934,7 +971,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

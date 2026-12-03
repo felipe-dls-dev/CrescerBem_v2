@@ -22,6 +22,8 @@ import {
 } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Loading, showToast } from '../components';
 import { toastDeleted } from '../undo';
+import { useLive } from '../../data/live';
+import { openQuestions } from '../../domain/questions';
 import { ChoiceChips, DateField, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { goBack, type FormTarget } from '../router';
@@ -448,6 +450,8 @@ function AppointmentBody({ babyId, target, initial }: { babyId: number; target: 
   const [guidance, setGuidance] = useState(initial?.guidance ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const photos = usePhotoDraft('APPOINTMENT', initial?.id);
+  const asked = openQuestions(useLive(() => repos.questions.list(babyId), [babyId]).value ?? []);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
 
   const dateTime = atTime(date || today(), time || '00:00');
   const askDone = status === 'SCHEDULED' && !!date && dateTime < now();
@@ -471,6 +475,8 @@ function AppointmentBody({ babyId, target, initial }: { babyId: number; target: 
           notes: nz(notes),
         });
         await photos.commit(babyId, id);
+        // Consulta realizada: as respostas anotadas viram a resposta das perguntas em aberto.
+        if (status === 'DONE') for (const q of asked) if (answers[q.id!]?.trim()) await repos.questions.answer(q.id!, answers[q.id!], id);
         showToast('Consulta salva.');
         goBack();
       }}
@@ -513,6 +519,22 @@ function AppointmentBody({ babyId, target, initial }: { babyId: number; target: 
         onChange={(v) => v && setStatus(v)}
         options={APPOINTMENT_STATUSES.map((s) => ({ value: s, label: appointmentStatusLabel[s] }))}
       />
+      {asked.length > 0 && (
+        <Card>
+          <h2>Suas perguntas</h2>
+          <p className="small-text muted">{status === 'DONE' ? 'Anote o que o profissional respondeu (opcional).' : 'Leve estas perguntas. Depois da consulta, anote as respostas aqui.'}</p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
+            {asked.map((q) => (
+              <li key={q.id}>
+                <p style={{ overflowWrap: 'anywhere', fontWeight: 600 }}>{q.text}</p>
+                {status === 'DONE' && (
+                  <TextField label={`Resposta: ${q.text}`} value={answers[q.id!] ?? ''} onChange={(v) => setAnswers({ ...answers, [q.id!]: v })} multiline maxLength={400} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <TextField label="Profissional (opcional)" value={professional} onChange={setProfessional} />
       <TextField label="Local (opcional)" value={place} onChange={setPlace} />
       <TextField label="Motivo (opcional)" value={reason} onChange={setReason} />
