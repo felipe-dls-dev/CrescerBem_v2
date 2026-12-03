@@ -25,6 +25,22 @@ const TAB_LIST: { value: HealthTab; label: string }[] = [
   { value: 'sintomas', label: 'Sintomas' },
 ];
 
+/** Atalhos de cuidados e segurança do perfil (alergias, e nas próximas entregas contatos, cartão de emergência e perguntas). */
+function HealthShortcuts({ babyId }: { babyId: number }) {
+  const allergies = useLive(() => repos.allergies.list(babyId), [babyId]).value;
+  return (
+    <Card>
+      <h2>Cuidados e segurança</h2>
+      <Row
+        href="#/alergias"
+        headline="Alergias"
+        support={!allergies ? undefined : allergies.length === 0 ? 'Nenhuma anotada' : allergies.map((a) => a.name).join(', ')}
+        actionLabel="Abrir alergias"
+      />
+    </Card>
+  );
+}
+
 export function HealthScreen() {
   const { baby } = useBabyContext();
   const [tab, setTab] = useState<HealthTab>('vacinas');
@@ -32,6 +48,7 @@ export function HealthScreen() {
   return (
     <>
       <h1 className="sr-only">Saúde</h1>
+      <HealthShortcuts babyId={baby.id!} />
       <Tabs tabs={TAB_LIST} value={tab} onChange={setTab} label="Seções de saúde" />
       <TabPanel id={tab}>
         {tab === 'vacinas' && <Vaccines babyId={baby.id!} />}

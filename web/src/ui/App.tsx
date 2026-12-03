@@ -31,6 +31,7 @@ import { SharedJourneyScreen } from './screens/sharedJourney';
 import { ContractionsScreen, MovementsScreen } from './screens/trackers';
 import { RecordPicker } from './screens/picker';
 import { ReportScreen } from './screens/report';
+import { AllergiesScreen } from './screens/allergies';
 import { DiapersScreen } from './screens/diapers';
 import { RoutineScreen } from './screens/routine';
 import { SettingsScreen } from './screens/settings';
@@ -52,6 +53,7 @@ const TITLES: Record<string, string> = {
   fraldas: 'Fraldas',
   temperatura: 'Curva de temperatura',
   'rotina-diaria': 'Rotina do dia',
+  alergias: 'Alergias',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -83,6 +85,8 @@ function Screen({ route }: { route: Route }) {
       return <TemperatureScreen />;
     case 'rotina-diaria':
       return <RoutineScreen />;
+    case 'alergias':
+      return <AllergiesScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;

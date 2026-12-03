@@ -36,6 +36,21 @@ export interface Sleep {
   notes?: string | null;
 }
 
+export const ALLERGY_KINDS = ['MEDICATION', 'FOOD', 'OTHER'] as const;
+export type AllergyKind = (typeof ALLERGY_KINDS)[number];
+
+/**
+ * Uma alergia (ou intolerância) que a mãe anotou, do bebê ou dela: o que causa e, se quiser, a reação. É uma lista do
+ * perfil, sem data. O app não conclui nada: só repete o que foi anotado e avisa ao registrar algo de mesmo nome.
+ */
+export interface Allergy {
+  id?: number;
+  babyId: number;
+  kind: AllergyKind;
+  name: string;
+  reaction?: string | null;
+}
+
 /** Um hábito da rotina diária (banho, passeio, leitura...), do bebê ou da mãe. Escrito por ela; o app não sugere nada clínico. */
 export interface RoutineItem {
   id?: number;

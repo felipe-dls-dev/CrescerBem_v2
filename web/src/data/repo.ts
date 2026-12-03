@@ -8,6 +8,7 @@ import { motherOwner } from '../domain/owner';
 import { emptyReportData, recordKey, type ReportData } from '../domain/report';
 import { diaperToTimelineItem } from '../domain/diaper';
 import { activityToTimelineItem } from '../domain/activity';
+import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
 import { temperatureToTimelineItem } from '../domain/temperature';
@@ -28,6 +29,7 @@ import {
 import { VaccineSchedule, vaccineReferenceDate } from '../domain/vaccineRules';
 import type {
   Activity,
+  Allergy,
   Appointment,
   Baby,
   ChecklistItem,
@@ -451,6 +453,32 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
   };
 
+  // --- Alergias (lista do perfil) ---
+
+  const allergies = {
+    list: async (babyId: number): Promise<Allergy[]> => sortedAllergies(await db.allergies.where('babyId').equals(babyId).toArray()),
+
+    /** Acrescenta. Retorna o id, ou null se o nome ficou vazio ou a mesma alergia já está na lista. */
+    async add(babyId: number, input: AllergyInput): Promise<number | null> {
+      const clean = cleanAllergy(input);
+      if (!clean) return null;
+      if (hasAllergy(await allergies.list(babyId), clean)) return null;
+      return db.allergies.add({ babyId, ...clean });
+    },
+
+    /** Troca os dados de uma alergia. Retorna false se o nome ficou vazio ou repete outra da lista. */
+    async update(id: number, input: AllergyInput): Promise<boolean> {
+      const clean = cleanAllergy(input);
+      const current = await db.allergies.get(id);
+      if (!clean || !current) return false;
+      if (hasAllergy(await allergies.list(current.babyId), clean, id)) return false;
+      await db.allergies.update(id, clean);
+      return true;
+    },
+
+    remove: (id: number): Promise<void> => db.allergies.delete(id),
+  };
+
   // --- Rotina diária (hábitos e marcações por dia) ---
 
   const routine = {
@@ -851,7 +879,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const growthHistory = await db.growth.where('babyId').equals(babyId).toArray();
       const dueDate = babyId === MOTHER_OWNER ? ((await pregnancies.latest())?.dueDate ?? null) : null;
       const marks = babyId === MOTHER_OWNER ? [] : await milestones.list(babyId);
-      return { ...data, growthHistory, dueDate, milestones: marks, photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
+      return { ...data, growthHistory, dueDate, milestones: marks, allergies: await allergies.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
     },
   };
 
@@ -865,7 +893,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

@@ -17,6 +17,7 @@ import {
 } from './labels';
 import { developmentReportBlocks } from './development';
 import { activityLabel, activityMinutes, formatActivityDuration } from './activity';
+import { describeAllergy } from './allergy';
 import { describeDiaper } from './diaper';
 import { formatSleepDuration, sleepKind, sleepMinutes } from './sleep';
 import { babyGrowthParts, pregnancyMeasureParts, pregnancyWeightParts, type ChartBlock } from './reportCharts';
@@ -26,6 +27,7 @@ import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccin
 import {
   ALL_MEASUREMENT_TYPES,
   type Activity,
+  type Allergy,
   type Appointment,
   type Baby,
   type Diaper,
@@ -78,6 +80,8 @@ export interface ReportData {
   growthHistory?: GrowthMeasurement[];
   /** Data provável do parto da gestação atual (só no relatório da mãe). */
   dueDate?: LocalDate | null;
+  /** Alergias anotadas no perfil (aparecem no relatório, de qualquer período). */
+  allergies?: Allergy[];
   /** Marcos do desenvolvimento marcados para o bebê (só no relatório do bebê). */
   milestones?: MilestoneRecord[];
 }
@@ -273,6 +277,21 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
   ];
   const selected = REPORTABLE_TYPES.filter((t) => request.types.includes(t));
   const sections: ReportSection[] = [summarySection(selected, filtered)];
+  // As alergias valem sempre, não só no período: o profissional precisa vê-las em qualquer relatório.
+  const known = (data.allergies ?? []).filter((a) => a.babyId === baby.id);
+  if (known.length > 0) {
+    sections.push({
+      title: 'Alergias anotadas',
+      blocks: [
+        {
+          kind: 'table',
+          headers: ['O que causa', 'Tipo e reação'],
+          rows: known.map((a) => [a.name, describeAllergy(a)]),
+          weights: [2, 3],
+        },
+      ],
+    });
+  }
   for (const type of selected) {
     switch (type) {
       case 'GROWTH':

@@ -33,6 +33,8 @@ import {
 } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Loading, showToast } from '../components';
 import { toastDeleted } from '../undo';
+import { useAllergyGuard } from '../allergyGuard';
+import { matchAllergies } from '../../domain/allergy';
 import { CheckField, ChoiceChips, DateField, MultiChips, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { useBabyContext } from '../context';
@@ -199,6 +201,8 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
   const [reaction, setReaction] = useState(initial?.reaction ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const photos = usePhotoDraft('FEEDING', initial?.id);
+  const guard = useAllergyGuard(babyId, 'FOOD');
+  const [offer, setOffer] = useState<{ food: string; reaction: string } | null>(null);
 
   const isBreast = type === 'BREAST_MILK';
   const hasAmount = type !== 'FRUIT' && type !== 'SOLID_MEAL';
@@ -214,11 +218,35 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
     !date && 'Informe a data.',
   ].filter(Boolean) as string[];
 
+  const finishFeeding = () => {
+    showToast('Alimentação salva.');
+    goBack();
+  };
+
   return (
+    <>
+    {guard.dialog}
+    <ConfirmDialog
+      open={offer !== null}
+      title="Anotar como alergia?"
+      message={offer ? `Você anotou uma reação a “${offer.food}”. Quer anotar ${offer.food} na lista de alergias? O app não conclui que é alergia: quem avalia é o profissional de saúde.` : null}
+      confirmLabel="Anotar"
+      cancelLabel="Agora não"
+      onCancel={() => {
+        setOffer(null);
+        finishFeeding();
+      }}
+      onConfirm={async () => {
+        const current = offer;
+        setOffer(null);
+        if (current) await repos.allergies.add(babyId, { kind: 'FOOD', name: current.food, reaction: current.reaction });
+        finishFeeding();
+      }}
+    />
     <FormPage
       title={initial ? 'Editar alimentação' : 'Registrar alimentação'}
       errors={errors}
-      onSave={async () => {
+      onSave={() => guard.check(isFoodType ? food : '', async () => {
         const id = await repos.records.saveFeeding({
           ...(initial ?? {}),
           babyId,
@@ -238,9 +266,15 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
           notes: nz(notes),
         });
         await photos.commit(babyId, id);
-        showToast('Alimentação salva.');
-        goBack();
-      }}
+        // Se a mãe anotou uma reação a um alimento que ainda não está na lista de alergias, pergunta (sem concluir nada).
+        const reactionText = isFoodType ? nz(reaction) : null;
+        const foodName = isFoodType ? nz(food) : null;
+        if (reactionText && foodName && matchAllergies(guard.allergies, foodName, 'FOOD').length === 0) {
+          setOffer({ food: foodName, reaction: reactionText });
+          return;
+        }
+        finishFeeding();
+      })}
       onDelete={
         initial
           ? async () => {
@@ -286,6 +320,7 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
       <TextField label="Observações (opcional)" value={notes} onChange={setNotes} multiline />
       <PhotoAttachments draft={photos} />
     </FormPage>
+    </>
   );
 }
 
@@ -368,18 +403,23 @@ function MedicationBody({ babyId, target, initial, followingCount }: { babyId: n
   const shifted = initial ? minutesBetween(initial.scheduledAt, scheduledAt) !== 0 : false;
   const changed = !!initial && (initial.name !== name.trim() || (initial.dosage ?? '') !== dosage.trim() || shifted || (initial.notes ?? '') !== notes.trim());
 
+  const guard = useAllergyGuard(babyId, 'MEDICATION');
+
   return (
     <>
+      {guard.dialog}
       <FormPage
         title={initial ? 'Editar medicamento' : givenPreset ? 'Registrar dose dada' : 'Novo medicamento'}
         errors={errors}
-        onSave={() => {
-          if (initial && followingCount > 0 && changed) {
-            setAsk({ kind: 'save' });
-            return;
-          }
-          return persist('one');
-        }}
+        onSave={() =>
+          guard.check(name, () => {
+            if (initial && followingCount > 0 && changed) {
+              setAsk({ kind: 'save' });
+              return;
+            }
+            return persist('one');
+          })
+        }
         onDelete={
           initial
             ? async () => {

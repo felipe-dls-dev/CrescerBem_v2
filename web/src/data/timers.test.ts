@@ -328,3 +328,49 @@ describe('rotina diária', () => {
     expect(await db.routineItems.count()).toBe(0);
   });
 });
+
+
+describe('alergias', () => {
+  it('acrescenta limpo, recusa vazio e repetido, e lista por nome', async () => {
+    expect(await repos.allergies.add(babyId, { kind: 'FOOD', name: '   ' })).toBeNull();
+    expect(await repos.allergies.add(babyId, { kind: 'MEDICATION', name: 'Penicilina', reaction: 'manchas' })).not.toBeNull();
+    expect(await repos.allergies.add(babyId, { kind: 'MEDICATION', name: 'penicilina' })).toBeNull(); // repetida
+    expect(await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Penicilina' })).not.toBeNull(); // outro tipo
+    await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Ácaro' });
+    expect((await repos.allergies.list(babyId)).map((a) => a.name)).toEqual(['Ácaro', 'Penicilina', 'Penicilina']);
+  });
+
+  it('editar recusa vazio e repetido, e aceita os mesmos dados do próprio item', async () => {
+    const a = (await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Ovo' }))!;
+    await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Leite' });
+    expect(await repos.allergies.update(a, { kind: 'FOOD', name: 'leite' })).toBe(false);
+    expect(await repos.allergies.update(a, { kind: 'FOOD', name: '  ' })).toBe(false);
+    expect(await repos.allergies.update(a, { kind: 'FOOD', name: 'Ovo', reaction: 'vômito' })).toBe(true);
+    expect((await repos.allergies.list(babyId)).find((x) => x.id === a)?.reaction).toBe('vômito');
+    expect(await repos.allergies.update(999, { kind: 'FOOD', name: 'Qualquer' })).toBe(false);
+  });
+
+  it('apagar tira só aquela; cada perfil vê só as suas', async () => {
+    const a = (await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Ovo' }))!;
+    await repos.allergies.add(MOTHER_OWNER, { kind: 'MEDICATION', name: 'Dipirona' });
+    await repos.allergies.remove(a);
+    expect(await repos.allergies.list(babyId)).toEqual([]);
+    expect((await repos.allergies.list(MOTHER_OWNER)).map((x) => x.name)).toEqual(['Dipirona']);
+  });
+
+  it('as alergias entram no relatório do perfil, de qualquer período', async () => {
+    await repos.allergies.add(babyId, { kind: 'MEDICATION', name: 'Penicilina' });
+    const data = await repos.timeline.loadReportData(babyId, '2026-11-19', '2026-11-19', false);
+    expect(data.allergies?.map((a) => a.name)).toEqual(['Penicilina']);
+  });
+
+  it('excluir o bebê leva as alergias dele, e apagar o perfil da mãe leva as dela', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Ovo' });
+    await repos.allergies.add(MOTHER_OWNER, { kind: 'MEDICATION', name: 'Dipirona' });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.allergies.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.allergies.count()).toBe(0);
+  });
+});

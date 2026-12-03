@@ -291,3 +291,16 @@ Recurso 22 do plano (tarefa 64). Só aparência; nenhum dado de saúde.
 - **Guardado só no aparelho** (localStorage, como o tema): o tema escolhido e o horário (ligado, começo, fim). Nada é enviado; as preferências não entram na cópia de segurança.
 - **Acessibilidade:** a varredura do axe (WCAG 2.2 AA) roda em todas as telas nos três temas (claro, escuro e madrugada), inclusive nas telas novas.
 - Revisão de privacidade pelo QA: não se aplica (sem dados).
+
+
+## 29. Alergias
+
+Recurso 39 do plano (tarefa 65). Nada é enviado.
+
+- **Dado novo:** a lista de alergias do perfil, do bebê ou da mãe: o que causa (remédio, alimento ou outra), o nome (até 60 letras) e, se a mãe quiser, a reação (até 120 letras). Fica na tabela `allergies` do IndexedDB (versão 11 do banco), com `uid` e `updatedAt`. Entra na cópia de segurança (**versão 10**; as versões 1 a 9 continuam restaurando, sem alergias), em "Apagar todos os dados" e some junto com o bebê ou com o perfil da mãe. Não tem lixeira (lista curta, com confirmação ao apagar). Não entra no Google Agenda nem no link de compartilhar.
+- **Onde:** Saúde → "Cuidados e segurança" → Alergias (`#/alergias`): anotar, editar e apagar.
+- **Aviso:** ao salvar um **remédio** ou um **alimento** cujo nome contém o de uma alergia anotada do mesmo tipo (ou "Outra"), sem diferença de maiúsculas ou acentos (e também se a mãe digitou só o começo do nome), o app abre o aviso "Possível alergia": "Foi anotada alergia a X. Confira com o pediatra ou o profissional de saúde antes de usar (ou oferecer). O app só repete o que foi anotado." A mãe pode **corrigir** ou **salvar mesmo assim**. Textos de menos de 3 letras não disparam o aviso.
+- **O app não conclui nada:** nunca diz que "é alergia", nem o que fazer. Depois de salvar uma alimentação com **reação** a um alimento que ainda não está na lista, apenas **pergunta** "Anotar como alergia?" (o texto repete que quem avalia é o profissional de saúde); "Agora não" só salva a alimentação.
+- **PDF:** a seção "Alergias anotadas" entra em qualquer relatório do perfil (de qualquer período), logo depois do resumo, para o profissional vê-las.
+- **Aguardam revisão do profissional de saúde:** o texto do aviso e o da pergunta.
+- Revisão de privacidade pelo QA: pendente.

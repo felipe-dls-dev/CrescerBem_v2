@@ -464,3 +464,5 @@ O app Android fica para depois das fases web, porta fase por fase. Três recurso
 
 >
 > **Andamento (03/12/2026, 8ª entrega):** fecha a fase 1. Recurso 28 (rotina diária: tabelas `routineItems` e `routineChecks` na versão 10, cópia na versão 9, cartão em Hoje com marcação imediata, tela `#/rotina-diaria` com a tabela de 7 dias; botões fixos, sem lixeira por ser lista leve) e recurso 22 (modo madrugada: tema `NIGHT`, horário automático, botão do topo para sair). O tour do bebê ganhou os passos "Registro rápido" e "Rotina do dia" (14 passos) e a varredura de acessibilidade passou a rodar em três temas e em todas as telas novas. O sono, as fraldas, a temperatura e as atividades ainda não entram no resumo de evolução nem no resumo da consulta (37).
+>
+> **Andamento (03/12/2026, 9ª entrega, fase 2 começa):** recurso 39 (alergias: tabela `allergies` na versão 11, cópia na versão 10, tela `#/alergias`, atalho em Saúde, aviso "Possível alergia" ao salvar remédio ou alimento de mesmo nome, pergunta "Anotar como alergia?" depois de uma reação, seção no PDF). Fica a lista de revisão de saúde (seção 12) com o texto do aviso e o da pergunta.

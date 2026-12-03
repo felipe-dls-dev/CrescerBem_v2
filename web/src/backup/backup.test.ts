@@ -613,3 +613,44 @@ describe('rotina diária na cópia de segurança (versão 9)', () => {
     await expect(restoreBackup(db, bad((d) => (d.routineItems[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('alergias na cópia de segurança (versão 10)', () => {
+  it('ida e volta preserva as alergias do bebê e as da mãe', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.allergies.add(babyId, { kind: 'MEDICATION', name: 'Penicilina', reaction: 'manchas' });
+    await repos.allergies.add(-1, { kind: 'FOOD', name: 'Camarão' });
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, await createBackup(db, PASSWORD, undefined, FAST), PASSWORD);
+    expect(await other.allergies.toArray()).toEqual(await db.allergies.toArray());
+  });
+
+  it('cópia da versão 9 (sem alergias) continua restaurando e esvazia as atuais', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 9;
+    delete envelope.data.allergies;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.allergies.add({ babyId, kind: 'FOOD', name: 'Será substituída' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.allergies.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('tipo desconhecido, nome que não é texto e bebê inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.allergies.add(babyId, { kind: 'FOOD', name: 'Ovo' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.allergies[0].kind = 'POEIRA')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.allergies[0].name = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.allergies[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
