@@ -18,7 +18,7 @@ describe('catálogo do checklist', () => {
 describe('montar o checklist', () => {
   it('sem nenhuma linha no banco, mostra todas as sugestões desmarcadas', () => {
     const groups = buildChecklist([]);
-    expect(groups).toHaveLength(4);
+    expect(groups).toHaveLength(5); // as quatro listas da maternidade e a da volta ao trabalho
     const total = CHECKLIST_DEFS.reduce((n, d) => n + d.items.length, 0);
     expect(checklistTotals(groups)).toEqual({ done: 0, total });
     expect(groups[0].entries[0]).toMatchObject({ key: 'docs-id', done: false, custom: false });

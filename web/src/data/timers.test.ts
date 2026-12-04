@@ -736,3 +736,45 @@ describe('humor e bem-estar', () => {
     expect(await db.moods.count()).toBe(0);
   });
 });
+
+
+describe('ordenha e estoque de leite', () => {
+  beforeEach(async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+  });
+
+  it('guarda, lista da mais recente para a mais antiga, edita e apaga; recusa ml impossível e corta a observação', async () => {
+    expect(await repos.milk.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 0, storage: 'FRIDGE' })).toBe(false);
+    expect(await repos.milk.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 9999, storage: 'FRIDGE' })).toBe(false);
+    expect(await repos.milk.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 100, storage: 'FRIDGE', notes: 'x'.repeat(500) })).toBe(true);
+    expect(await repos.milk.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T12:00', side: 'BOTH', ml: 150, storage: 'FREEZER' })).toBe(true);
+    const list = await repos.milk.list(MOTHER_OWNER);
+    expect(list.map((e) => e.ml)).toEqual([150, 100]);
+    expect(list[1].notes!.length).toBe(200);
+    await repos.milk.save({ ...list[1], ml: 110 });
+    expect((await db.milkExpressions.get(list[1].id!))!.ml).toBe(110);
+    await repos.milk.remove(list[0].id!);
+    expect(await repos.milk.list(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('usado e descartado dão baixa um no lugar do outro, e voltar ao estoque desfaz', async () => {
+    await repos.milk.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 100, storage: 'FREEZER' });
+    const id = (await repos.milk.list(MOTHER_OWNER))[0].id!;
+    await repos.milk.markUsed(id, '2026-11-20T09:00');
+    expect(await db.milkExpressions.get(id)).toMatchObject({ usedAt: '2026-11-20T09:00', discardedAt: null });
+    await repos.milk.markDiscarded(id, '2026-11-20T10:00');
+    expect(await db.milkExpressions.get(id)).toMatchObject({ usedAt: null, discardedAt: '2026-11-20T10:00' });
+    await repos.milk.reopen(id);
+    expect(await db.milkExpressions.get(id)).toMatchObject({ usedAt: null, discardedAt: null });
+  });
+
+  it('fica fora do relatório e da busca; apagar o perfil da mãe leva a lista; excluir um bebê não mexe nela', async () => {
+    await repos.milk.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 100, storage: 'FREEZER', notes: 'segredo' });
+    expect(JSON.stringify(await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false))).not.toContain('segredo');
+    expect(JSON.stringify(await repos.loadSearchData(MOTHER_OWNER))).not.toContain('segredo');
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.milkExpressions.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.milkExpressions.count()).toBe(0);
+  });
+});

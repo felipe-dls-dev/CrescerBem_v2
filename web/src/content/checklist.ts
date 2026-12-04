@@ -71,6 +71,19 @@ export const CHECKLIST_DEFS: ChecklistListDef[] = [
       { key: 'casa-contatos', text: 'Telefones à mão: maternidade, pediatra e a sua equipe do pré-natal' },
     ],
   },
+  {
+    list: 'WORK',
+    title: 'Volta ao trabalho',
+    hint: 'Itens para organizar a volta com calma. Tire o que não serve para você.',
+    items: [
+      { key: 'work-care', text: 'Definir quem vai cuidar do bebê enquanto você trabalha: creche, escola ou cuidador' },
+      { key: 'work-adapt', text: 'Combinar o período de adaptação do bebê com quem vai cuidar dele' },
+      { key: 'work-pump', text: 'Combinar com o trabalho um local e horários para ordenhar o leite' },
+      { key: 'work-stock', text: 'Montar o estoque de leite (veja Ordenha e estoque)' },
+      { key: 'work-offer', text: 'Combinar com quem vai cuidar do bebê como oferecer o leite (copo, colher ou mamadeira)' },
+      { key: 'work-docs', text: 'Reunir os documentos e os combinados do trabalho (horários, licença)' },
+    ],
+  },
 ];
 
 export const CHECKLIST_INTRO =

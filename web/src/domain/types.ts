@@ -83,6 +83,27 @@ export interface MoodEntry {
   notes?: string | null;
 }
 
+export const MILK_SIDES = ['LEFT', 'RIGHT', 'BOTH'] as const;
+export type MilkSide = (typeof MILK_SIDES)[number];
+
+/** Onde o leite ordenhado foi guardado: geladeira, congelador (ou freezer) ou uso imediato. */
+export const MILK_STORAGES = ['FRIDGE', 'FREEZER', 'NOW'] as const;
+export type MilkStorage = (typeof MILK_STORAGES)[number];
+
+/** Uma ordenha de leite materno da mãe, com onde foi guardada e, depois, se foi usada ou descartada. */
+export interface MilkExpression {
+  id?: number;
+  /** Dono: o perfil da mãe. */
+  babyId: number;
+  dateTime: LocalDateTime;
+  side: MilkSide;
+  ml: number;
+  storage: MilkStorage;
+  usedAt?: LocalDateTime | null;
+  discardedAt?: LocalDateTime | null;
+  notes?: string | null;
+}
+
 export const EXAM_PERIODS = ['T1', 'T2', 'T3', 'BIRTH', 'OTHER'] as const;
 export type ExamPeriodKey = (typeof EXAM_PERIODS)[number];
 
@@ -331,6 +352,10 @@ export interface Mother {
   tracksGlucose?: boolean;
   /** Metas máximas por momento, como a equipe passou (o app não traz metas padrão). */
   glucoseTargets?: GlucoseTarget[];
+  /** Data em que ela volta ao trabalho (opcional). */
+  returnToWorkDate?: LocalDate | null;
+  /** Meta de estoque de leite até a volta, em ml, digitada por ela (opcional). */
+  milkGoalMl?: number | null;
 }
 
 export const PREGNANCY_STATUSES = ['ACTIVE', 'BORN', 'ENDED'] as const;
@@ -490,7 +515,7 @@ export interface MilestoneRecord {
   achievedDate: LocalDate;
 }
 
-export const CHECKLIST_LISTS = ['DOCUMENTS', 'MOTHER_BAG', 'BABY_BAG', 'HOME'] as const;
+export const CHECKLIST_LISTS = ['DOCUMENTS', 'MOTHER_BAG', 'BABY_BAG', 'HOME', 'WORK'] as const;
 export type ChecklistList = (typeof CHECKLIST_LISTS)[number];
 
 /**

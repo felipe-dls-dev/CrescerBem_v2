@@ -48,6 +48,9 @@ function HealthShortcuts({ babyId }: { babyId: number }) {
         actionLabel="Abrir perguntas para a consulta"
       />
       {mine?.isMother && <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />}
+      {mine?.isMother && <Row href="#/volta-ao-trabalho" headline="Volta ao trabalho" support="Data, estoque de leite e checklist" actionLabel="Abrir a volta ao trabalho" />}
+      {mine?.isMother && <Row href="#/assoalho-pelvico" headline="Assoalho pélvico" support="Cronômetro guiado com os tempos que você combinou com a equipe" actionLabel="Abrir o exercício do assoalho pélvico" />}
+      {mine?.isMother && <Row href="#/leite" headline="Ordenha e estoque de leite" support="O que ordenhou, onde guardou e o que usar primeiro" actionLabel="Abrir a ordenha e o estoque de leite" />}
       {mine?.isMother && <Row href="#/humor" headline="Humor e bem-estar" support="Um registro curto por dia, só seu" actionLabel="Abrir o humor e bem-estar" />}
       {mine?.isMother && <Row href="#/pos-parto" headline="Pós-parto" support="Sinais de alerta, amamentação, emoções e cuidados" actionLabel="Abrir o pós-parto" />}
       {mine?.isMother && <Row href="#/exames" headline="Exames do pré-natal" support="O que foi pedido e feito, com resultado e foto do laudo" actionLabel="Abrir os exames do pré-natal" />}

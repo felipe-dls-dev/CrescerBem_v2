@@ -11,6 +11,7 @@ import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
 import { QUESTIONS_MAX, cleanAnswer, cleanQuestionText } from '../domain/questions';
+import { MILK_ML_RANGE } from '../domain/milk';
 import { cleanMoodNote, isEnergy, isMood } from '../domain/mood';
 import { examDate, examToTimelineItem, sortedExams } from '../domain/exams';
 import { cleanOther, cleanPerson, cleanWishes, emptyBirthPlan } from '../domain/birthPlan';
@@ -59,6 +60,7 @@ import type {
   BabyName,
   BirthPlan,
   Exam,
+  MilkExpression,
   MoodEntry,
   GlucoseReading,
   GlucoseTarget,
@@ -543,6 +545,30 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       for (const { name, vote } of matched) await db.babyNames.update(name.id!, { partnerScore: vote.s, partnerNote: cleanNote(vote.x) });
       return matched.length;
     },
+  };
+
+  // --- Ordenha e estoque de leite materno (do perfil da mãe) ---
+
+  const milk = {
+    list: async (ownerId: number): Promise<MilkExpression[]> => (await db.milkExpressions.where('babyId').equals(ownerId).toArray()).sort((a, b) => (a.dateTime < b.dateTime ? 1 : a.dateTime > b.dateTime ? -1 : (b.id ?? 0) - (a.id ?? 0))),
+
+    /** Guarda (ou troca) uma ordenha. Devolve false se os ml não forem um inteiro possível. */
+    async save(item: MilkExpression): Promise<boolean> {
+      if (!Number.isInteger(item.ml) || item.ml < MILK_ML_RANGE.min || item.ml > MILK_ML_RANGE.max) return false;
+      await save(db.milkExpressions, { ...item, notes: item.notes?.trim().slice(0, 200) || null });
+      return true;
+    },
+
+    /** Marca como usado (dá baixa no estoque). */
+    markUsed: (id: number, at: LocalDateTime = now()) => db.milkExpressions.update(id, { usedAt: at, discardedAt: null }),
+
+    /** Marca como descartado (o leite que venceu ou sobrou). */
+    markDiscarded: (id: number, at: LocalDateTime = now()) => db.milkExpressions.update(id, { discardedAt: at, usedAt: null }),
+
+    /** Volta ao estoque (desfaz "usado" ou "descartado"). */
+    reopen: (id: number) => db.milkExpressions.update(id, { usedAt: null, discardedAt: null }),
+
+    remove: (id: number): Promise<void> => db.milkExpressions.delete(id),
   };
 
   // --- Humor e bem-estar (um registro por dia, do perfil da mãe) ---
@@ -1129,7 +1155,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, glucose, birthPlans, moods, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, glucose, birthPlans, moods, milk, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

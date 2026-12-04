@@ -495,3 +495,33 @@ Item 12 do plano, **versão reduzida** (tarefa 64). Tabela nova `moods` (banco n
 - **O que o app NÃO faz:** não é questionário, não pontua e não diagnostica. **O questionário de Edimburgo (EPDS) não foi incluído**: o plano exigia a versão validada em português com citação e permissão de uso conferidas, e isso não foi verificado; fica para quando houver essa confirmação e a revisão de saúde. Por isso também não há a "pergunta 10" nem ponto de corte.
 - **Quando ela marca "precisei de ajuda hoje":** a tela mostra "Você não precisa passar por isso sozinha" com o texto do SUS da caderneta (6.8.3), o CVV 188 e o SAMU 192, o link para os sinais de alerta emocionais (tela de Pós-parto) e os contatos úteis.
 - Revisão de privacidade pelo QA: pendente (dado sensível de saúde mental). Revisão de saúde dos textos: pendente.
+
+
+## 46. Ordenha e estoque de leite
+
+Item 15 do plano (tarefa 64). Tabela nova `milkExpressions` (banco na versão 19, cópia de segurança na versão 20; cópias antigas continuam restaurando e a tabela fica vazia), do **perfil da mãe**: some com "Apagar dados da mãe" e "Apagar todos os dados", entra na cópia de segurança, **não entra no PDF nem na busca** (testes automáticos conferem) e não tem lixeira (lista leve, com confirmação ao apagar).
+
+- **O que guarda:** data e hora da ordenha, o lado (esquerdo, direito ou os dois), os **ml** (inteiro de 1 a 1.500), **onde guardou** (geladeira, congelador ou freezer, ou uso imediato), uma observação (200 letras) e, depois, quando foi usada ou descartada.
+- **Prazos (conferidos na fonte oficial):** *Guia Alimentar para Crianças Brasileiras Menores de 2 Anos, versão resumida* (Ministério da Saúde, 2021), seção "Como guardar o leite retirado do peito": **congelador ou freezer, até 15 dias** (para doar a um Banco de Leite Humano, transportar antes desse prazo) e, na **prateleira da geladeira mais próxima ao congelador, até 12 horas**; "se ultrapassar esses prazos de armazenamento, o leite deverá ser descartado". Para os números foi lida a versão resumida, porque o PDF completo tem a fonte quebrada e os números sumiram do texto extraído. O texto "como guardar e oferecer" da tela é o do guia (etiqueta com a data, validade contada da primeira coleta quando se junta no mesmo frasco, descongelar em banho-maria com o fogo apagado, não ferver nem aquecer no micro-ondas, não congelar de novo e usar em até 12 horas na geladeira).
+- **O que mostra:** o estoque (ml total, na geladeira e no congelador), a lista "use primeiro" (vence antes primeiro) com o tempo que falta, um aviso do que vence nas próximas 24 horas (limite do app para ordenar a lista, não é recomendação clínica), o que venceu à parte, pedindo para descartar (como o guia manda), e o histórico (usadas, descartadas e de uso imediato).
+- **O que o app NÃO faz:** não diz que um leite "está bom" nem "próprio para consumo": só calcula a validade pelos prazos do guia e manda descartar o vencido. **Divergência do plano:** dar baixa pela mamada de leite materno na mamadeira **não é automático** (a mamada é do bebê e o estoque é da mãe): a baixa é manual ("Usei").
+- Revisão de saúde dos textos: pendente (são os do guia).
+
+
+## 47. Volta ao trabalho
+
+Item 18 do plano (tarefa 64). Dois campos opcionais novos no perfil da mãe, **só neste aparelho**: a **data da volta** e a **meta de estoque de leite** em ml (cópia de segurança na versão 21; cópias antigas continuam restaurando). Apagar o perfil da mãe apaga os dois.
+
+- **O que faz:** a tela "Volta ao trabalho" (Saúde, perfil da mãe) guarda a data, mostra a contagem ("Faltam N dias para a volta ao trabalho", também em Hoje nos 60 dias antes) e, se ela digitou uma meta, faz a conta com o estoque da tela Ordenha e estoque: "faltam X ml em Y dias (cerca de Z ml por dia)". O checklist da maternidade ganhou a lista **"Volta ao trabalho"** (creche ou cuidador, adaptação, ordenha no trabalho, estoque de leite, como oferecer o leite, documentos e combinados).
+- **O que o app NÃO faz:** **não sabe quanto leite o bebê precisa e não sugere meta**: a meta é só o número que ela digitar (a tela diz isso). **Sem conteúdo jurídico** (o item 10 do plano ficou de fora): os itens do checklist são só de organização.
+- Revisão de privacidade pelo QA: não se aplica a dado novo sensível (uma data e um número).
+
+
+## 48. Exercício do assoalho pélvico
+
+Item 17 do plano (tarefa 64). **Nenhuma tabela nova**: as sessões terminadas viram registros do tipo `ACTIVITY` (o mesmo da "barriga para baixo" do bebê), com `kind` `PELVIC_FLOOR` no perfil da mãe, que já entram na cópia de segurança, na lixeira, no PDF e na busca como qualquer atividade. A configuração (tempos, repetições e séries) fica **só neste aparelho** (`localStorage`), conferida de novo ao ler.
+
+- **O que faz:** um cronômetro guiado (Saúde → Assoalho pélvico, perfil da mãe): mostra "Contraia", "Relaxe" e "Descanse" com a contagem de segundos, a série e a repetição, uma barra de progresso, avisa cada troca de passo para leitor de tela (sem repetir a cada segundo) e vibra levemente se o aparelho deixar. Ao acabar o último passo a sessão é salva sozinha; "Terminar agora e salvar" salva o que foi feito até ali e "Cancelar sem salvar" não grava nada. O histórico mostra as sessões por dia.
+- **Os tempos são só os que a mãe digitar** (contrair, relaxar, repetições, séries e descanso, cada um com limites de bom senso: 1 a 60 s, 1 a 50 repetições, 1 a 20 séries, até 300 s de descanso). **O app não traz valores recomendados e não ensina a técnica**: a Caderneta Brasileira da Gestante (2026) não trata do exercício do assoalho pélvico, então o texto manda pedir a orientação à equipe de saúde (UBS, fisioterapeuta ou equipe multiprofissional). Sem tempos digitados não dá para começar.
+- **Divergência do plano:** o lembrete pela Agenda do Google não foi criado (a Agenda só leva consultas, vacinas e remédios).
+- Revisão de saúde dos textos: pendente (são avisos curtos, sem conteúdo clínico próprio).

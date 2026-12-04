@@ -1019,3 +1019,75 @@ describe('humor e bem-estar na cópia de segurança', () => {
     await expect(restoreBackup(db, bad((d) => (d.moods[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('ordenha e estoque de leite na cópia de segurança', () => {
+  it('ida e volta mantém as ordenhas, com o que foi usado e descartado', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.milk.save({ babyId: -1, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 100, storage: 'FRIDGE', notes: 'manhã' });
+    await repos.milk.save({ babyId: -1, dateTime: '2026-11-18T08:00', side: 'RIGHT', ml: 80, storage: 'FREEZER' });
+    await repos.milk.markUsed((await repos.milk.list(-1))[1].id!, '2026-11-19T10:00');
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.milkExpressions.toArray()).toEqual(await db.milkExpressions.toArray());
+  });
+
+  it('cópia da versão 19 (sem leite) continua restaurando e esvazia a atual', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 19;
+    delete envelope.data.milkExpressions;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.mother.add({ name: 'Mãe Teste' });
+    await other.milkExpressions.add({ babyId: -1, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 100, storage: 'FRIDGE' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.milkExpressions.count()).toBe(0);
+  });
+
+  it('lado ou lugar desconhecido, ml que não é inteiro, data inválida e dono inexistente são recusados', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.milk.save({ babyId: -1, dateTime: '2026-11-19T08:00', side: 'LEFT', ml: 100, storage: 'FRIDGE' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.milkExpressions[0].side = 'CIMA')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.milkExpressions[0].storage = 'PORTA')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.milkExpressions[0].ml = 10.5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.milkExpressions[0].dateTime = '2026-13-45T08:00')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.milkExpressions[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+
+
+describe('volta ao trabalho na cópia de segurança', () => {
+  it('ida e volta mantém a data e a meta de estoque', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste', returnToWorkDate: '2027-02-01', milkGoalMl: 800 });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.mother.toCollection().first()).toMatchObject({ returnToWorkDate: '2027-02-01', milkGoalMl: 800 });
+  });
+
+  it('data inválida e meta que não é inteira são recusadas', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste', returnToWorkDate: '2027-02-01', milkGoalMl: 800 });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.mother[0].returnToWorkDate = '2027-13-45')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.mother[0].milkGoalMl = 800.5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
