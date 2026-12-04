@@ -20,19 +20,19 @@ test.describe('com animações ligadas', () => {
     await nav.getByRole('link', { name: 'Calendário' }).click();
     await expect(page).toHaveURL(/#\/calendario$/);
     await expect(screen(page)).toHaveAttribute('data-motion', 'swap');
-    expect(await animationName(page)).toBe('screen-swap');
+    expect(await animationName(page)).toContain('screen-rise');
 
     // De uma aba para uma tela aberta a partir dela: avança.
     await page.goto('/#/sono');
     await expect(page.getByRole('heading', { name: 'Sono', level: 1 })).toBeVisible();
     await expect(screen(page)).toHaveAttribute('data-motion', 'forward');
-    expect(await animationName(page)).toBe('screen-forward');
+    expect(await animationName(page)).toContain('screen-from-right');
 
     // Do botão voltar do aparelho para a aba: volta.
     await page.goBack();
     await expect(page).toHaveURL(/#\/calendario$/);
     await expect(screen(page)).toHaveAttribute('data-motion', 'back');
-    expect(await animationName(page)).toBe('screen-back');
+    expect(await animationName(page)).toContain('screen-from-left');
   });
 
   test('um formulário avança e, ao voltar, a tela anterior volta', async ({ page }) => {

@@ -345,7 +345,7 @@ details.section > summary {
 details.section > summary::-webkit-details-marker { display: none; }
 details.section > summary .titles { flex: 1; min-width: 0; }
 details.section > summary .title { font-weight: 600; }
-details.section > summary .chev { transition: transform var(--motion) var(--ease-out); }
+details.section > summary .chev { transition: transform var(--motion) var(--ease-standard); }
 details.section[open] > summary .chev { transform: rotate(180deg); }
 details.section > .body { padding: 0 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 details.section > .body > .pad { padding: 0 8px; }
@@ -634,22 +634,27 @@ dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-e
 }
 
 /* ---------- Movimento ---------- */
-/* Tempos e curva de todo o app. As animações são curtas (até 0,26 s) e só de entrada, para ninguém esperar por elas. Com "reduzir
-   movimento" ligado no aparelho e no modo madrugada nenhuma roda (regras acima e no tema 'night'). */
+/* Tempos e curvas de todo o app. São curtos (até ~0,35 s) e só de entrada, para ninguém esperar por eles. Com "reduzir movimento"
+   ligado no aparelho e no modo madrugada nenhuma animação roda (regras acima e no tema 'night').
+   Cuidado com a curva: uma muito "de arranque" (ex.: 0.2,0,0,1) já está em 84% com 90 ms e o olho vê um piscar, não uma
+   transição. Fade e tamanho usam a curva padrão (começa devagar, espalha o movimento); só o deslize usa a de desaceleração. */
 :root {
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --motion-fast: 160ms;
-  --motion: 240ms;
+  --motion: 300ms;
 }
 
-/* Troca de tela: quem entra desliza da direção em que a pessoa está indo (avançar: da direita; voltar: da esquerda). Entre abas
-   só sobe um pouco e esmaece. data-motion vem de navMotion() em router.ts; sem ele (primeira carga) a tela só aparece. */
-.screen[data-motion='forward'] { animation: screen-forward 260ms var(--ease-out); }
-.screen[data-motion='back'] { animation: screen-back 260ms var(--ease-out); }
-.screen[data-motion='swap'] { animation: screen-swap 200ms var(--ease-out); }
-@keyframes screen-forward { from { opacity: 0; transform: translateX(24px); } }
-@keyframes screen-back { from { opacity: 0; transform: translateX(-24px); } }
-@keyframes screen-swap { from { opacity: 0; transform: translateY(8px); } }
+/* Troca de tela: quem entra esmaece e desliza da direção em que a pessoa está indo (avançar: da direita; voltar: da esquerda).
+   Entre abas só sobe um pouco. data-motion vem de navMotion() em router.ts; sem ele (primeira carga) a tela só aparece.
+   Duas animações em cada tela: o fade (opacity) e o deslize (transform) têm curvas diferentes. */
+.screen[data-motion='forward'] { animation: screen-fade 320ms var(--ease-standard), screen-from-right 360ms var(--ease-out); }
+.screen[data-motion='back'] { animation: screen-fade 320ms var(--ease-standard), screen-from-left 360ms var(--ease-out); }
+.screen[data-motion='swap'] { animation: screen-fade 300ms var(--ease-standard), screen-rise 340ms var(--ease-out); }
+@keyframes screen-fade { from { opacity: 0; } }
+@keyframes screen-from-right { from { transform: translateX(32px); } }
+@keyframes screen-from-left { from { transform: translateX(-32px); } }
+@keyframes screen-rise { from { transform: translateY(12px); } }
 
 /* Diálogos e a folha "Registrar" (menos o tour, que tem a sua própria animação do destaque). */
 dialog:not(.tour)[open] { animation: dialog-in var(--motion) var(--ease-out); }
@@ -668,13 +673,13 @@ dialog:not(.tour)[open]::backdrop { animation: fade-in var(--motion) ease-out; }
     block-size: 0;
     opacity: 0;
     overflow: clip;
-    transition: block-size var(--motion) var(--ease-out), opacity var(--motion) var(--ease-out), content-visibility var(--motion) allow-discrete;
+    transition: block-size var(--motion) var(--ease-standard), opacity var(--motion) var(--ease-standard), content-visibility var(--motion) allow-discrete;
   }
   :is(details.section, details.chart-data, details.milestone-how)[open]::details-content {
     block-size: auto;
     opacity: 1;
     overflow: visible;
-    transition: block-size var(--motion) var(--ease-out), opacity var(--motion) var(--ease-out), content-visibility var(--motion) allow-discrete, overflow 0s var(--motion) allow-discrete;
+    transition: block-size var(--motion) var(--ease-standard), opacity var(--motion) var(--ease-standard), content-visibility var(--motion) allow-discrete, overflow 0s var(--motion) allow-discrete;
   }
 }
 
@@ -684,7 +689,7 @@ dialog:not(.tour)[open]::backdrop { animation: fade-in var(--motion) ease-out; }
   display: grid;
   grid-template-rows: 0fr;
   margin-block-start: calc(var(--collapse-gap, 8px) * -1);
-  transition: grid-template-rows var(--motion) var(--ease-out), margin-block-start var(--motion) var(--ease-out);
+  transition: grid-template-rows var(--motion) var(--ease-standard), margin-block-start var(--motion) var(--ease-standard);
 }
 .collapse[data-open='true'] { grid-template-rows: 1fr; margin-block-start: 0; }
 .collapse-inner {
@@ -692,7 +697,7 @@ dialog:not(.tour)[open]::backdrop { animation: fade-in var(--motion) ease-out; }
   overflow: hidden;
   opacity: 0;
   visibility: hidden; /* fechado: fora do teclado e do leitor de tela (só some depois do recolher terminar) */
-  transition: opacity var(--motion) var(--ease-out), visibility 0s var(--motion);
+  transition: opacity var(--motion) var(--ease-standard), visibility 0s var(--motion);
 }
 .collapse[data-open='true'] > .collapse-inner { opacity: 1; visibility: visible; transition-delay: 0s; }
 /* Já montado aberto (primeira vez que aparece): começa fechado e abre. */

@@ -16,6 +16,11 @@ export default defineConfig({
     timezoneId: 'America/Sao_Paulo',
     acceptDownloads: true,
     trace: 'retain-on-failure',
+    // Os testes rodam sem animações (o mesmo que "reduzir movimento" no aparelho): o axe mede o contraste no meio de um fade de
+    // entrada e acusa texto "claro demais" que no estado final está certo, e cliques no meio de um deslize ficam instáveis.
+    // Quem testa as animações (transicoes.spec.ts) liga de volta com `contextOptions: { reducedMotion: 'no-preference' }`.
+    // Contextos criados à mão (`browser.newContext`) não herdam isto: passe `reducedMotion: 'reduce'` neles.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: {
     command: 'npm run preview',

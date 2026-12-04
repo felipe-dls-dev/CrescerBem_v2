@@ -49,7 +49,7 @@ async function openAll(page: Page) {
 
 /** Abre o link como outra pessoa: um navegador novo, sem nenhum dado do app. */
 async function openAsVisitor(browser: Browser, url: string) {
-  const context = await browser.newContext({ viewport: { width: 412, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 412, height: 900 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const problems: string[] = [];
   const outside: string[] = [];

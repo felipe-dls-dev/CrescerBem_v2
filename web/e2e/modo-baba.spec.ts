@@ -10,7 +10,7 @@ const WIDE_FONT = 'Verdana, "DejaVu Sans", sans-serif';
 /** Um segundo aparelho: sem nenhum dado do Crescer Bem. */
 async function newDevice(browser: Browser, page: Page): Promise<Page> {
   const viewport = page.viewportSize();
-  const context = await browser.newContext({ baseURL: 'http://localhost:4173/', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', ...(viewport ? { viewport } : {}) });
+  const context = await browser.newContext({ baseURL: 'http://localhost:4173/', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce', ...(viewport ? { viewport } : {}) });
   return context.newPage();
 }
 
