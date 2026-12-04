@@ -118,15 +118,15 @@ Evite ilustrações que escondam a ação ou exijam rolagem para alcançá-la.
 
 ## Movimento (versão web)
 
-Princípio: o movimento mostra **de onde a tela veio e para onde ela vai**; nunca é enfeite e nunca faz a pessoa esperar. Tempos e curvas ficam em `--motion-fast` (160 ms), `--motion` (300 ms), `--ease-standard` e `--ease-out`, no início da seção "Movimento" de `web/src/ui/styles.css`.
+Princípio: o movimento mostra **de onde a tela veio e para onde ela vai**; nunca é enfeite e nunca faz a pessoa esperar. Tempos e curvas ficam em `--motion-fast` (160 ms), `--motion` (**500 ms**, a duração única de telas, seções, QR code e diálogos; para testar outro valor, basta mudar essa variável), `--ease-standard` e `--ease-out`, no início da seção "Movimento" de `web/src/ui/styles.css`.
 
-**Curva importa mais que duração.** Uma curva de arranque forte, como `cubic-bezier(0.2, 0, 0, 1)`, já está em 84% com 90 ms: mesmo numa animação de 200 ms o olho vê um piscar, não uma transição. Por isso fade e mudança de tamanho usam `--ease-standard` (`0.4, 0, 0.2, 1`: 6% em 45 ms, 32% em 90 ms, 66% em 135 ms), e só o deslize, que precisa "assentar", usa `--ease-out`. Ao ajustar, congele a animação em instantes exatos (`el.getAnimations()[0].currentTime = ms`) e olhe os quadros em vez de confiar no número.
+**Curva importa mais que duração.** Uma curva de arranque forte, como `cubic-bezier(0.2, 0, 0, 1)`, já está em 84% com 90 ms numa animação de 200 ms: o olho vê um piscar, não uma transição. Por isso fade e mudança de tamanho usam `--ease-standard` (`0.4, 0, 0.2, 1`; em 500 ms: 13% em 100 ms, 37% em 150 ms, 61% em 200 ms, 88% em 300 ms), e o deslize, que precisa "assentar", usa `--ease-out` (`0.25, 0.46, 0.45, 0.94`: 37% em 100 ms, 67% em 200 ms). Ao ajustar, congele a animação em instantes exatos (`el.getAnimations()[0].currentTime = ms`) e olhe os quadros em vez de confiar no número.
 
 | Situação | Movimento | Onde |
 | --- | --- | --- |
-| Avançar (aba → tela → formulário) | A tela nova entra deslizando 32 px da direita, com fade (320 ms) | `.screen[data-motion='forward']` |
+| Avançar (aba → tela → formulário) | A tela nova entra deslizando 32 px da direita, com fade (500 ms) | `.screen[data-motion='forward']` |
 | Voltar (formulário → tela → aba) | Entra deslizando 32 px da esquerda, com fade | `data-motion='back'` |
-| Trocar de aba, ou de tela no mesmo nível | Sobe 12 px com fade (300 ms), sem direção | `data-motion='swap'` |
+| Trocar de aba, ou de tela no mesmo nível | Sobe 12 px com fade, sem direção | `data-motion='swap'` |
 | Abrir ou fechar uma seção (`<details>`) | A altura vai de 0 ao tamanho do conteúdo, com fade; a seta gira | `Section`, gráficos e "Como observar" |
 | Mostrar ou esconder um bloco por estado (QR code) | A linha da grade vai de 0fr a 1fr; fechado, o conteúdo sai do teclado e do leitor de tela | `Collapse` em `components.tsx` |
 | Folha "Registrar" e diálogos | A folha sobe de baixo; diálogos sobem 16 px com fade; o fundo escurece | `dialog[open]` |

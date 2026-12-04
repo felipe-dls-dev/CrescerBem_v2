@@ -634,23 +634,24 @@ dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-e
 }
 
 /* ---------- Movimento ---------- */
-/* Tempos e curvas de todo o app. São curtos (até ~0,35 s) e só de entrada, para ninguém esperar por eles. Com "reduzir movimento"
-   ligado no aparelho e no modo madrugada nenhuma animação roda (regras acima e no tema 'night').
-   Cuidado com a curva: uma muito "de arranque" (ex.: 0.2,0,0,1) já está em 84% com 90 ms e o olho vê um piscar, não uma
+/* Tempos e curvas de todo o app. Só a entrada anima (a tela que sai some na hora). Com "reduzir movimento" ligado no aparelho e no
+   modo madrugada nenhuma animação roda (regras acima e no tema 'night').
+   Cuidado com a curva: uma muito "de arranque" (ex.: 0.2,0,0,1) já está em 84% com 90 ms (numa animação de 200 ms) e o olho vê um piscar, não uma
    transição. Fade e tamanho usam a curva padrão (começa devagar, espalha o movimento); só o deslize usa a de desaceleração. */
 :root {
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --motion-fast: 160ms;
-  --motion: 300ms;
+  /* Duração única das transições (telas, seções, QR code, diálogos). Para testar outro valor, é só mudar aqui. */
+  --motion: 500ms;
 }
 
 /* Troca de tela: quem entra esmaece e desliza da direção em que a pessoa está indo (avançar: da direita; voltar: da esquerda).
    Entre abas só sobe um pouco. data-motion vem de navMotion() em router.ts; sem ele (primeira carga) a tela só aparece.
    Duas animações em cada tela: o fade (opacity) e o deslize (transform) têm curvas diferentes. */
-.screen[data-motion='forward'] { animation: screen-fade 320ms var(--ease-standard), screen-from-right 360ms var(--ease-out); }
-.screen[data-motion='back'] { animation: screen-fade 320ms var(--ease-standard), screen-from-left 360ms var(--ease-out); }
-.screen[data-motion='swap'] { animation: screen-fade 300ms var(--ease-standard), screen-rise 340ms var(--ease-out); }
+.screen[data-motion='forward'] { animation: screen-fade var(--motion) var(--ease-standard), screen-from-right var(--motion) var(--ease-out); }
+.screen[data-motion='back'] { animation: screen-fade var(--motion) var(--ease-standard), screen-from-left var(--motion) var(--ease-out); }
+.screen[data-motion='swap'] { animation: screen-fade var(--motion) var(--ease-standard), screen-rise var(--motion) var(--ease-out); }
 @keyframes screen-fade { from { opacity: 0; } }
 @keyframes screen-from-right { from { transform: translateX(32px); } }
 @keyframes screen-from-left { from { transform: translateX(-32px); } }
