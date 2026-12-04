@@ -47,6 +47,12 @@ function HealthShortcuts({ babyId }: { babyId: number }) {
         actionLabel="Abrir perguntas para a consulta"
       />
       <Row
+        href="#/relatorio?aba=consulta"
+        headline="Resumo desde a última consulta"
+        support="O que foi anotado depois da consulta, para levar à próxima"
+        actionLabel="Abrir o resumo desde a última consulta"
+      />
+      <Row
         href="#/emergencia"
         headline="Cartão de emergência"
         support="Tipo sanguíneo, alergias, contatos e telefones, com PDF para imprimir"

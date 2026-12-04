@@ -115,6 +115,7 @@ export function FeedingScreen() {
       })}
 
       <Section title="Alimentos já experimentados" subtitle={foods.length === 0 ? 'Nenhum ainda' : `${foods.length} alimento(s)`} icon={<Icon name="food" />}>
+        <Row href="#/alimentos" headline="Alimentos novos" support="O que já foi oferecido e o que falta, por grupo do Guia Alimentar" actionLabel="Abrir alimentos novos" />
         {foods.length === 0 && <EmptyHint>Os alimentos registrados na introdução alimentar aparecem aqui.</EmptyHint>}
         {foods.map((f) => (
           <Row key={f.food.toLowerCase()} headline={f.food} support={`desde ${Formats.date(f.firstDateTime.slice(0, 10))}`} />

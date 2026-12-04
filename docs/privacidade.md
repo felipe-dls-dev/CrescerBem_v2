@@ -351,3 +351,26 @@ Recurso 48 do plano (tarefa 65). Nenhum dado novo e nada é enviado: a busca rod
 - **O que não entra:** o que está na **lixeira** (é uma tabela à parte; volta a ser achado quando restaurado) e os registros de **outro perfil**. Fotos e áudio não são pesquisados.
 - **Desempenho:** teste automático com 10 mil registros (cerca de um ano de uso intenso) responde em milissegundos; o índice é refeito na memória quando os dados mudam. Nada é guardado em disco a mais.
 - Revisão de privacidade pelo QA: não se aplica (sem dados novos).
+
+
+## 34. Resumo desde a última consulta
+
+Recurso 37 do plano (tarefa 65). Nenhum dado novo é guardado: o resumo é montado na hora, no aparelho, com o que já foi anotado.
+
+- **O que faz:** a aba "Consulta" de Relatórios (e o bloco "Resumo desde a última consulta" dentro do formulário de uma consulta agendada, fechado até a mãe abrir) junta o que foi anotado **depois da última consulta marcada como "Realizada"**: orientações dessa consulta, medidas (a última até o dia da consulta contra a última de agora, com a diferença e a média de peso por semana), alimentação (médias por dia e alimentos novos), sono, fraldas, sintomas e temperatura (maior valor anotado), remédios (dadas, puladas, sem registro), vacinas aplicadas, marcos novos, alergias, perguntas em aberto e respondidas, e a próxima consulta agendada.
+- **Período:** do dia da consulta até hoje. Sem nenhuma consulta realizada, cobre os últimos 30 dias e diz isso. Com mais de uma consulta feita, a mãe pode escolher outra como ponto de partida (as 6 mais recentes).
+- **O que o texto faz e não faz:** só descreve (totais, médias, maior valor). Não diz se algo está normal, não manda ligar nem recomenda nada. Os textos fixos são só rótulos e avisos de método (por exemplo, o que significa "Sem registro" nas doses).
+- **PDF:** o botão "Baixar o PDF do resumo" gera o arquivo no aparelho, com o mesmo gerador do relatório de acompanhamento (o gerador só é carregado quando ela pede). O PDF tem dados de saúde: ao compartilhar, a tela avisa para escolher com cuidado o destinatário. Um mês típico cabe em até 2 páginas (teste automático).
+- **O que sai do aparelho:** nada, a não ser que ela baixe ou compartilhe o PDF por conta própria.
+- Revisão de privacidade pelo QA: não se aplica a dados novos; a revisão de saúde dos rótulos fica pendente com os demais textos clínicos.
+
+
+## 35. Alimentos novos
+
+Recurso 24 do plano (tarefa 65). Nenhum dado novo é guardado e nada sai do aparelho: a tela `#/alimentos` cruza o que a mãe já anotou na alimentação (campo "O que foi oferecido?") com um catálogo que vem junto do app.
+
+- **O que faz:** mostra, por grupo do Guia Alimentar (cereais, raízes e tubérculos, feijões, legumes e verduras, frutas, carnes e ovos, leites e queijos, amendoim/castanhas/nozes), quais alimentos já foram oferecidos (com a primeira data e quantas vezes) e quais ainda não, com um botão "Anotar" que abre a alimentação já com o alimento e "primeira vez" marcados. O que a mãe escreveu e não está no catálogo aparece em "Outros alimentos que você anotou". Não há campo novo no registro: o reconhecimento é feito pelo texto, sem acento e sem diferença de maiúsculas (e com apelidos como "jerimum" e "aipim"), então registros antigos também contam.
+- **Fonte do conteúdo:** *Guia Alimentar para Crianças Brasileiras Menores de 2 Anos*, Ministério da Saúde, 2019. A lista de alimentos e os cuidados de cada grupo seguem as seções de cada grupo do guia; a lista "O que o guia manda não oferecer" (açúcar, mel, pipoca, ultraprocessados, bebidas com cafeína) vem das seções correspondentes. O PDF foi lido por completo na cópia hospedada pela Fiocruz (Portal de Boas Práticas); o texto do PDF tem uma fonte com codificação quebrada em vários trechos, que foi decodificada à mão, e **só entraram frases cujos números estavam legíveis ou que o contexto confirma**.
+- **O que o app NÃO faz, de propósito:** o guia não traz lista de "alimentos alergênicos" para a introdução alimentar nem "dias de observação" entre um alimento novo e outro, então o app **não inventa nenhum**. O destaque de alergia usa só o que o guia diz (na parte sobre amamentação): "o alimento ingerido pela mãe que mais causa alergia na criança é o leite de vaca, mas outros alimentos também podem causar alergia", e os sinais que ele cita (sangue nas fezes, refluxo, irritabilidade), com a orientação de procurar o médico. O leite de vaca recebe só um lembrete para ler esse aviso.
+- **Perfil da mãe:** a tela explica que é do bebê.
+- Revisão de privacidade pelo QA: não se aplica a dados novos. **Revisão de saúde pendente** para os textos de cuidado de cada grupo e para o aviso de alergia.

@@ -28,6 +28,7 @@ import { ChoiceChips, DateField, TextField, TimeField } from '../fields';
 import { PhotoAttachments, usePhotoDraft } from '../photos';
 import { goBack, type FormTarget } from '../router';
 import { useBabyContext } from '../context';
+import { VisitSummaryDetails } from '../visitSummary';
 import { FormPage, nz, NeedsBaby, useLoaded } from './common';
 
 // ---------------------------------------------------------------------------
@@ -519,6 +520,7 @@ function AppointmentBody({ babyId, target, initial }: { babyId: number; target: 
         onChange={(v) => v && setStatus(v)}
         options={APPOINTMENT_STATUSES.map((s) => ({ value: s, label: appointmentStatusLabel[s] }))}
       />
+      {status === 'SCHEDULED' && <VisitSummaryDetails babyId={babyId} />}
       {asked.length > 0 && (
         <Card>
           <h2>Suas perguntas</h2>

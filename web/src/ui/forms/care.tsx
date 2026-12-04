@@ -194,10 +194,10 @@ function FeedingBody({ babyId, target, initial }: { babyId: number; target: Form
   const [side, setSide] = useState(initial?.breastSide ?? null);
   const [minutes, setMinutes] = useState(initial?.durationMinutes != null ? String(initial.durationMinutes) : '');
   const [amount, setAmount] = useState(initial?.amountMl != null ? String(initial.amountMl) : '');
-  const [food, setFood] = useState(initial?.food ?? '');
+  const [food, setFood] = useState(initial?.food ?? target.food ?? '');
   const [texture, setTexture] = useState(initial?.texture ?? null);
   const [acceptance, setAcceptance] = useState(initial?.acceptance ?? null);
-  const [firstTime, setFirstTime] = useState(initial?.firstTime ?? false);
+  const [firstTime, setFirstTime] = useState(initial?.firstTime ?? target.firstTime ?? false);
   const [reaction, setReaction] = useState(initial?.reaction ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const photos = usePhotoDraft('FEEDING', initial?.id);

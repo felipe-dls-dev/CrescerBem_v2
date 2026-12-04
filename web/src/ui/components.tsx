@@ -66,16 +66,19 @@ export function Section({
   subtitle,
   icon,
   defaultOpen = false,
+  onToggle,
   children,
 }: {
   title: string;
   subtitle?: string;
   icon?: ReactNode;
   defaultOpen?: boolean;
+  /** Avisa quando abre ou fecha (para só carregar o conteúdo pesado depois de aberto). */
+  onToggle?: (open: boolean) => void;
   children: ReactNode;
 }) {
   return (
-    <details className="section" open={defaultOpen}>
+    <details className="section" open={defaultOpen} onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}>
       <summary>
         {icon}
         <span className="titles">

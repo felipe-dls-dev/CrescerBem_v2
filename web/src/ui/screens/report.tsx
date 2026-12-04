@@ -18,6 +18,7 @@ import { useRoute } from '../router';
 import { EvolutionTab } from './evolution';
 import { JourneyTab } from './journey';
 import { NoBaby } from './shared';
+import { VisitSummaryPanel } from '../visitSummary';
 
 type Preset = 'week' | 'month' | 'birth' | 'custom';
 
@@ -29,13 +30,14 @@ interface Ready {
   end: LocalDate;
 }
 
-type ReportTab = 'evolucao' | 'jornada' | 'pdf';
+type ReportTab = 'evolucao' | 'jornada' | 'consulta' | 'pdf';
 const REPORT_TABS: { value: ReportTab; label: string }[] = [
   { value: 'evolucao', label: 'Evolução' },
   { value: 'jornada', label: 'Jornada' },
+  { value: 'consulta', label: 'Consulta' },
   { value: 'pdf', label: 'PDF' },
 ];
-const tabFromRoute = (param: string | null): ReportTab => (param === 'pdf' || param === 'jornada' ? param : 'evolucao');
+const tabFromRoute = (param: string | null): ReportTab => (param === 'pdf' || param === 'jornada' || param === 'consulta' ? param : 'evolucao');
 
 /** Relatórios: gráficos de evolução e o PDF para levar ao profissional de saúde. */
 export function ReportScreen() {
@@ -64,6 +66,7 @@ export function ReportScreen() {
           <TabPanel id={tab}>
             {tab === 'evolucao' && <EvolutionTab key={selected.id} owner={selected} />}
             {tab === 'jornada' && <JourneyTab key={selected.id} owner={selected} />}
+            {tab === 'consulta' && <VisitSummaryPanel key={selected.id} owner={selected} />}
             {tab === 'pdf' && <PdfReport key={selected.id} selected={selected} />}
           </TabPanel>
         </>
