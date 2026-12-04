@@ -6,6 +6,8 @@ import type { PdfPhoto, PhotoLoader } from './pdfReport';
 /** Maior lado, em pixels, das fotos guardadas (mesmo limite do app Android). */
 export const MAX_STORED_PHOTO_SIDE = 1600;
 const THUMB_DECODE_PX = 330;
+/** Maior lado das fotos do livro: boa para imprimir em A4 sem pesar no celular (veja BOOK_MAX_PHOTOS em domain/book.ts). */
+export const BOOK_PHOTO_SIDE = 1100;
 
 /** Fator de escala para caber em [maxSide] sem ampliar. */
 export function scaleFactor(width: number, height: number, maxSide: number): number {
@@ -62,6 +64,20 @@ export function pdfPhotoLoader(repos: Repos): PhotoLoader {
       return { dataUrl: await blobToDataUrl(thumb.blob), width: thumb.width, height: thumb.height };
     } catch {
       return null; // foto ilegível: o relatório sai sem ela
+    }
+  };
+}
+
+/** Carregador das fotos do livro do primeiro ano: resolução de impressão, lidas do IndexedDB uma a uma. */
+export function bookPhotoLoader(repos: Repos): PhotoLoader {
+  return async (photoId: number): Promise<PdfPhoto | null> => {
+    const photo = await repos.photos.get(photoId);
+    if (!photo) return null;
+    try {
+      const printed = await drawScaled(photo.blob, BOOK_PHOTO_SIDE, 0.85);
+      return { dataUrl: await blobToDataUrl(printed.blob), width: printed.width, height: printed.height };
+    } catch {
+      return null; // foto ilegível: o livro sai sem ela
     }
   };
 }

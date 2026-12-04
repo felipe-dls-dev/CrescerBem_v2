@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { repos } from '../data/repo';
+import { formatBytes, isPlayable, limitsText, mediaFileError, mediaKindOf, storageWarning } from '../domain/media';
 import type { Photo, RecordType } from '../domain/types';
 import { prepareStoredPhoto } from '../report/photoLoader';
 import { showToast } from './components';
 import { Icon } from './icons';
+import { MediaRecorderDialog } from './mediaRecorder';
 
 interface Added {
   key: string;
@@ -23,6 +25,8 @@ export interface PhotoDraft {
   added: Added[];
   busy: boolean;
   add: (files: FileList | File[]) => Promise<void>;
+  /** Áudio ou vídeo (gravado ou escolhido): entra no rascunho como as fotos, dentro dos limites da D7. */
+  addMedia: (file: Blob) => void;
   removeExisting: (photoId: number) => void;
   removeAdded: (key: string) => void;
   /** Grava as mudanças: apaga as removidas e salva as novas. */
@@ -84,32 +88,77 @@ export function usePhotoDraft(type: RecordType, ownerId: number | undefined): Ph
     }
   }, []);
 
+  const addMedia = useCallback((file: Blob) => {
+    const problem = mediaFileError({ type: file.type, size: file.size });
+    if (problem) return showToast(problem);
+    const url = URL.createObjectURL(file);
+    urls.current.push(url);
+    setAdded((list) => [...list, { key: `${Date.now()}-${Math.random()}`, blob: file, url }]);
+  }, []);
+
   return {
     existing,
     added,
     busy,
     add,
+    addMedia,
     removeExisting: (photoId) => setExisting((list) => list.filter((e) => e.photo.id !== photoId)),
     removeAdded: (key) => setAdded((list) => list.filter((a) => a.key !== key)),
-    commit: (babyId, id) =>
-      repos.photos.sync(
+    commit: async (babyId, id) => {
+      await repos.photos.sync(
         babyId,
         type,
         id,
         existing.map((e) => e.photo.id!),
         added.map((a) => a.blob),
-      ),
+      );
+      // Vídeo e áudio pesam: pede ao navegador para não apagar os dados sozinho quando o espaço apertar.
+      if (added.some((a) => isPlayable(a.blob.type))) void navigator.storage?.persist?.().catch(() => undefined);
+    },
     count: existing.length + added.length,
   };
 }
 
-export function PhotoAttachments({ draft, label = 'Fotos', hint = 'Opcional. As fotos ficam só neste aparelho.' }: { draft: PhotoDraft; label?: string; hint?: string }) {
+export function PhotoAttachments({
+  draft,
+  label = 'Fotos',
+  hint = 'Opcional. As fotos ficam só neste aparelho.',
+  media = false,
+}: {
+  draft: PhotoDraft;
+  label?: string;
+  hint?: string;
+  /** Também aceita áudio e vídeo (gravados ou escolhidos): só nos momentos. */
+  media?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
+  const mediaInput = useRef<HTMLInputElement>(null);
+  const [recording, setRecording] = useState<'AUDIO' | 'VIDEO' | null>(null);
+  const [space, setSpace] = useState<string | null>(null);
+
+  // Quem anexa vídeo ou áudio vê um aviso se o espaço do navegador estiver acabando.
+  useEffect(() => {
+    if (!media) return;
+    void navigator.storage
+      ?.estimate?.()
+      .then(({ usage, quota }) => setSpace(storageWarning(usage, quota)))
+      .catch(() => undefined);
+  }, [media]);
+
+  const imagesOf = <T extends { blob?: Blob; photo?: Photo }>(items: T[]) => items.filter((i) => mediaKindOf((i.blob ?? i.photo!.blob).type) !== 'AUDIO' && mediaKindOf((i.blob ?? i.photo!.blob).type) !== 'VIDEO');
+  const existingImages = imagesOf(draft.existing);
+  const addedImages = imagesOf(draft.added);
+  const existingMedia = draft.existing.filter((e) => isPlayable(e.photo.blob.type));
+  const addedMedia = draft.added.filter((a) => isPlayable(a.blob.type));
+
+  const player = (kind: 'AUDIO' | 'VIDEO', url: string, name: string) =>
+    kind === 'AUDIO' ? <audio controls src={url} aria-label={name} style={{ width: '100%' }} /> : <video controls playsInline src={url} aria-label={name} style={{ width: '100%', borderRadius: 12 }} />;
+
   return (
     <fieldset className="field">
       <legend>{label}</legend>
       <div className="photos">
-        {draft.existing.map(({ photo, url }, i) => (
+        {existingImages.map(({ photo, url }, i) => (
           <div className="photo" key={photo.id}>
             <img src={url} alt={`Foto ${i + 1}`} />
             <button type="button" aria-label={`Remover foto ${i + 1}`} onClick={() => draft.removeExisting(photo.id!)}>
@@ -117,7 +166,7 @@ export function PhotoAttachments({ draft, label = 'Fotos', hint = 'Opcional. As 
             </button>
           </div>
         ))}
-        {draft.added.map((a, i) => (
+        {addedImages.map((a, i) => (
           <div className="photo" key={a.key}>
             <img src={a.url} alt={`Foto nova ${i + 1}`} />
             <button type="button" aria-label={`Remover foto nova ${i + 1}`} onClick={() => draft.removeAdded(a.key)}>
@@ -126,7 +175,43 @@ export function PhotoAttachments({ draft, label = 'Fotos', hint = 'Opcional. As 
           </div>
         ))}
       </div>
-      <div>
+
+      {media && (existingMedia.length > 0 || addedMedia.length > 0) && (
+        <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {existingMedia.map(({ photo, url }, i) => {
+            const kind = mediaKindOf(photo.blob.type) as 'AUDIO' | 'VIDEO';
+            const name = `${kind === 'AUDIO' ? 'Áudio' : 'Vídeo'} ${i + 1}`;
+            return (
+              <div role="listitem" key={photo.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {player(kind, url, name)}
+                <span className="small-text muted">
+                  {name} · {formatBytes(photo.blob.size)}
+                </span>
+                <button type="button" className="btn text small" onClick={() => draft.removeExisting(photo.id!)}>
+                  Remover {name.toLowerCase()}
+                </button>
+              </div>
+            );
+          })}
+          {addedMedia.map((a, i) => {
+            const kind = mediaKindOf(a.blob.type) as 'AUDIO' | 'VIDEO';
+            const name = `${kind === 'AUDIO' ? 'Áudio' : 'Vídeo'} novo ${i + 1}`;
+            return (
+              <div role="listitem" key={a.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {player(kind, a.url, name)}
+                <span className="small-text muted">
+                  {name} · {formatBytes(a.blob.size)}
+                </span>
+                <button type="button" className="btn text small" onClick={() => draft.removeAdded(a.key)}>
+                  Remover {name.toLowerCase()}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="btn-row">
         <input
           ref={input}
           type="file"
@@ -144,8 +229,48 @@ export function PhotoAttachments({ draft, label = 'Fotos', hint = 'Opcional. As 
           <Icon name="camera" size={20} />
           {draft.busy ? 'Preparando…' : 'Adicionar foto'}
         </button>
+        {media && (
+          <>
+            <input
+              ref={mediaInput}
+              type="file"
+              accept="audio/*,video/*"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="Escolher áudio ou vídeo neste aparelho"
+              onChange={(e) => {
+                for (const file of Array.from(e.target.files ?? [])) draft.addMedia(file);
+                e.target.value = '';
+              }}
+            />
+            <button type="button" className="btn tonal small" onClick={() => setRecording('AUDIO')}>
+              Gravar áudio
+            </button>
+            <button type="button" className="btn tonal small" onClick={() => setRecording('VIDEO')}>
+              Gravar vídeo
+            </button>
+            <button type="button" className="btn text small" onClick={() => mediaInput.current?.click()}>
+              Escolher áudio ou vídeo
+            </button>
+          </>
+        )}
       </div>
-      <span className="hint">{hint}</span>
+      <span className="hint">{media ? `${hint} ${limitsText}` : hint}</span>
+      {media && space && (
+        <p className="small-text" role="status" style={{ fontWeight: 600 }}>
+          {space}
+        </p>
+      )}
+      {recording && (
+        <MediaRecorderDialog
+          kind={recording}
+          onClose={() => setRecording(null)}
+          onUse={(blob) => {
+            draft.addMedia(blob);
+            setRecording(null);
+          }}
+        />
+      )}
     </fieldset>
   );
 }

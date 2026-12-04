@@ -48,6 +48,10 @@ import { MilkScreen } from './screens/milk';
 import { MoodScreen } from './screens/mood';
 import { BirthStoryScreen } from './screens/birthStory';
 import { TeethScreen } from './screens/teeth';
+import { PlayScreen } from './screens/play';
+import { BellyAlbumScreen } from './screens/bellyAlbum';
+import { MonthCardScreen } from './screens/monthCard';
+import { BookScreen } from './screens/book';
 import { LettersScreen } from './screens/letters';
 import { PackScreen } from './screens/pack';
 import { VisitsScreen } from './screens/visits';
@@ -91,6 +95,10 @@ const TITLES: Record<string, string> = {
   cartas: 'Cartas para o bebê',
   visitas: 'Visitas e presentes',
   dentes: 'Dentes de leite',
+  brincadeiras: 'Brincadeiras por idade',
+  'album-da-barriga': 'Álbum da barriga',
+  mesversario: 'Foto do mês',
+  livro: 'Livro do primeiro ano',
   'relato-de-parto': 'Relato do parto',
   'assoalho-pelvico': 'Assoalho pélvico',
   'volta-ao-trabalho': 'Volta ao trabalho',
@@ -162,6 +170,14 @@ function Screen({ route }: { route: Route }) {
       return <VisitsScreen />;
     case 'dentes':
       return <TeethScreen />;
+    case 'brincadeiras':
+      return <PlayScreen />;
+    case 'album-da-barriga':
+      return <BellyAlbumScreen />;
+    case 'mesversario':
+      return <MonthCardScreen />;
+    case 'livro':
+      return <BookScreen />;
     case 'relato-de-parto':
       return <BirthStoryScreen />;
     case 'assoalho-pelvico':

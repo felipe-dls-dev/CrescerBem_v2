@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createBaby, dayOffset, freshStart, goTab, openSection } from './helpers';
+import { createBaby, dayOffset, expectRowsReadable, freshStart, goTab, openSection } from './helpers';
 
 // Dentes de leite: desenho da boca, lista dos 20 dentes, primeiro dente na Jornada. Dados fictícios.
 
@@ -97,6 +97,7 @@ test('a tela passa no axe e cabe em 320 px, também com fonte larga e com o diá
   await openSection(page, 'O que dizem as fontes oficiais');
   await page.evaluate((f) => document.body.style.setProperty('font-family', f, 'important'), WIDE_FONT);
   await check(page, 'dentes, fonte larga');
+  await expectRowsReadable(page, 'dentes, fonte larga');
   await page.getByRole('button', { name: /^Mudar a data ?: ?Primeiro molar superior esquerdo/ }).click();
   await check(page, 'dentes, diálogo');
 });

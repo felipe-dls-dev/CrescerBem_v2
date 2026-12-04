@@ -566,3 +566,61 @@ Item 25 do plano (tarefa 64). Tabela nova `teeth` (versão 21 do banco, cópia d
 - **O que o app NÃO faz:** **caninos e segundos molares ficam sem idade**, porque as fontes lidas não trazem; o app não inventa. **Não avalia se a criança está no tempo certo**, não alerta por atraso e não faz diagnóstico: a tela diz que cada criança tem o seu tempo e manda conversar com a equipe de saúde ou o dentista em caso de dúvida. O dente não é um registro de linha do tempo: não vai para Hoje, Calendário, lixeira, PDF do relatório nem busca; desmarcar apaga a data (sem lixeira).
 - **Divergência do plano:** o desenho é simples (20 elipses em dois arcos), sem a ordem típica completa de erupção, pelo motivo acima.
 - Revisão de saúde dos textos: pendente (são os trechos oficiais acima, parafraseados).
+
+
+
+## 53. Brincadeiras por idade
+
+Item 29 do plano (tarefa 64). **Nenhuma tabela nova e nenhum dado novo guardado**: é conteúdo fixo do app (`content/stimulation.ts`), sem coleta.
+
+- **Fonte (conferida em 04/12/2026):** *Caderneta de Saúde da Criança*, Ministério da Saúde (12ª edição, 2018), seção "Estimulando o desenvolvimento da criança com afeto", **páginas 19 a 22**, em 10 faixas de idade: do nascimento a 2 meses, 2 a 4, 4 a 6, 6 a 9, 9 meses a 1 ano, 1 ano a 1 ano e 3 meses, 1 ano e 3 a 1 ano e 6, 1 ano e 6 a 2 anos, 2 anos a 2 anos e 6 meses e 2 anos e 6 meses a 3 anos. O texto da caderneta foi só ajustado de redação para caber numa frase por item. O **aviso de segurança** da brincadeira com objetos pequenos ("sempre com um adulto por perto... muito cuidado para ela não colocar esses objetos na boca, no nariz ou nos ouvidos") fica junto da brincadeira, e um teste confere isso. A seção "Se tiver dúvida no desenvolvimento" traz as orientações da caderneta ("converse com o profissional de saúde").
+- **O que faz:** a tela "Brincadeiras por idade" mostra a faixa atual aberta e as outras fechadas, e o cartão "Ideia do dia" em Hoje (perfil do bebê, até os 3 anos) sugere uma brincadeira da faixa. A ideia **não sorteia**: anda uma por dia pelas brincadeiras da faixa e é a mesma o dia inteiro. Só entram na ideia do dia as brincadeiras, não as orientações de cuidado ("seja firme e claro", controle de fezes e urina). A tela de Marcos do desenvolvimento ganhou um atalho para cá.
+- **O que o app NÃO faz:** **não são metas e o app não avalia o desenvolvimento**; a tela diz que cada criança tem o seu ritmo. A idade usada é a **do nascimento** (a caderneta não pede idade corrigida para as brincadeiras). Depois dos 3 anos a caderneta não traz mais sugestões: a ideia do dia some e a tela avisa.
+- Revisão de saúde dos textos: **pendente** (são os da caderneta, com ajuste de redação).
+
+
+## 54. Álbum da barriga
+
+Item 6 do plano (tarefa 64). **Nenhuma tabela nova**: as fotos usam a tabela de fotos que já existe, com o novo dono `BELLY` (no fim de `RECORD_TYPES`), no perfil da mãe. O `ownerId` junta a gestação e a semana (gestação × 100 + semana), assim duas gestações não se misturam. Cópia de segurança na versão 25 (cópias antigas continuam restaurando).
+
+- **O que faz:** uma foto por semana de gestação (da 4ª à 42ª), em grade; a semana atual vem destacada. Dá para trocar e remover (com confirmação), **comparar duas semanas lado a lado** e **montar uma colagem** (das duas semanas ou do álbum todo) para baixar ou compartilhar.
+- **Privacidade:** é foto do corpo da mãe, então a tela repete que as fotos ficam só neste aparelho. Ao escolher a foto, o app a reduz (lado maior de 1.600 px) e a **regrava do zero como JPEG, o que descarta os metadados da câmera (como a localização)**. A colagem é desenhada **no aparelho** (canvas), só quando a mãe pede, com no máximo 4.096 px de lado; a imagem só sai do aparelho se ela baixar ou compartilhar. Nada é enviado a servidor.
+- **Onde NÃO aparece:** não é registro de linha do tempo, então não vai para Hoje, Calendário, busca, PDF do relatório, Jornada, links nem Agenda do Google, e **não passa pela lixeira** (remover apaga a foto na hora, depois de confirmar). Entra na cópia de segurança como as outras fotos (e sai com "Apagar todos os dados" e ao apagar o perfil da mãe). Excluir o perfil da mãe leva o álbum.
+- **Divergência do plano:** o app guarda **uma foto por semana** (trocar substitui), não várias.
+- Revisão de privacidade pelo QA: **pendente** (foto do corpo; a cópia de segurança leva as fotos sem proteção extra, como as outras).
+
+
+## 55. Foto do mês (mesversário)
+
+Item 30 do plano (tarefa 64). **Nenhuma tabela nova**: a foto do mês é **um momento** do bebê (`moments`) com os campos novos opcionais `kind` = `MONTHLY` e `month` (1 a 12), mais a foto anexada ao momento, como qualquer outra. Cópia de segurança na versão 25.
+
+- **O que faz:** no dia do mesversário (de 1 a 12 meses) e **nos 7 dias seguintes**, Hoje mostra "Hoje <nome> completa N meses!" com o atalho "Fazer a foto do mês" (some quando a foto daquele mês já foi guardada). A tela deixa escolher o mês, a foto e **uma entre 3 molduras** (suave, colorido, estrelas), mostra o cartão pronto (foto, "N meses" e o nome) e oferece **baixar, compartilhar e "Guardar nos momentos"**. Guardar cria o momento "N meses" na data do mesversário (aparece na Jornada) e **guardar de novo troca a foto**: só há um por mês. O "Álbum mês a mês" mostra os 12 meses com a miniatura de cada um. Quem nasceu num dia que não existe no mês (31) tem o mesversário no último dia do mês.
+- **Peso e altura vêm desligados:** só entram no cartão se a mãe marcar, e usam a última medida registrada (a caixa mostra o valor que entraria; sem medida registrada, a opção avisa).
+- **Privacidade:** a imagem do cartão é gerada **no aparelho** e só sai se a mãe baixar ou compartilhar; a foto é reduzida e regravada do zero (sem os metadados da câmera, como a localização). O momento guardado guarda a **foto original reduzida**, não o cartão com a moldura.
+- **O que o app NÃO faz:** não manda a imagem para lugar nenhum, não publica e não sugere o cartão depois dos 12 meses. As molduras são desenhadas pelo próprio app (código), não por designer (a ideia do plano de molduras desenhadas à mão ficou de fora).
+- Revisão de privacidade pelo QA: **pendente** (foto de bebê; mesmo tratamento das fotos dos momentos).
+
+
+
+## 56. Livro do primeiro ano
+
+Item 31 do plano (tarefa 64). **Nenhuma tabela nova e nenhum dado novo guardado**: o livro é um PDF montado sob demanda com o que a mãe já registrou, e não fica guardado no app.
+
+- **O que faz:** a tela "Livro do primeiro ano" (Hoje, perfil do bebê) deixa ligar ou desligar cinco capítulos: **A espera** (data provável do parto e álbum da barriga), **O nascimento** (data, hora, semanas de gestação e o relato do parto), **Mês a mês** (foto do mês, momentos com as fotos, primeiros alimentos, dentes, marcos e peso, altura e perímetro cefálico), **Como cresceu** (as curvas de crescimento do relatório, com a referência da OMS; precisam do sexo do bebê) e **Cartas**. A foto da capa é a do último mês com foto, ou a que ela escolher entre as fotos do mês. Um resumo mostra quantos capítulos e fotos entram; "Montar o livro" mostra uma barra de progresso (uma foto por vez) e, no fim, oferece **baixar o PDF** e **compartilhar**.
+- **Privacidade:** o PDF é montado **no aparelho** (jsPDF, dentro do app), só quando a mãe pede, e só sai daqui se ela baixar ou compartilhar. Nada é enviado a servidor. **Cartas lacradas e as que já chegaram ao dia mas ainda não foram abertas nunca entram**: só as já abertas (a carta continua surpresa). **Nomes de visitas nunca entram.** O capítulo "A espera" **inclui as fotos do álbum da barriga**, que são fotos do corpo da mãe: a opção diz isso e dá para desligá-la. O livro é do bebê: nada do perfil da mãe (glicemia, humor, ordenha) entra.
+- **Limites:** no máximo **150 fotos** por livro (a da capa não conta), cada uma com o lado maior de 1.100 px, carregadas uma a uma com um respiro entre elas para o celular não travar; o que passar disso fica de fora e a tela avisa quantas. O teste com **300 fotos de exemplo** gera o livro com 150 em cerca de 3 s (fotos de 1 pixel: o tempo real no celular depende de decodificar as fotos e **não foi medido num aparelho**).
+- **Divergências do plano:** não há escolha de meses dentro do capítulo; o teto de 150 fotos e a capa automática foram decisões desta entrega; o PDF é montado de uma vez no fim (só o carregamento das fotos é em partes, com a barra de progresso). As curvas são as do relatório (referência educativa da OMS, 0 a 24 meses).
+- Revisão de privacidade pelo QA: **pendente** (o PDF reúne fotos e textos pessoais num arquivo que a mãe pode compartilhar).
+
+
+
+## 57. Áudio e vídeo nos momentos
+
+Item 33 do plano (tarefa 64, decisão D7). **Nenhuma tabela nova**: o arquivo fica na tabela de fotos (`photos`, campo `blob`), com o dono `MOMENT`, e o tipo vem do próprio arquivo (`audio/*`, `video/*`). A cópia de segurança (versão 25) passou a aceitar `audio/*` e `video/*` no campo `mime`, inclusive com o codec ("audio/webm;codecs=opus"), e continua recusando qualquer outro tipo.
+
+- **O que faz:** no formulário de **momento** (e só nele): "Gravar áudio" (até **2 minutos**), "Gravar vídeo" (até **30 segundos**) e "Escolher áudio ou vídeo" (arquivo de até **50 MB**). A gravação usa o gravador do próprio navegador (`MediaRecorder`), mostra a prévia da câmera, um relógio e **para sozinha no limite**; antes de usar dá para ouvir ou ver a gravação, gravar de novo ou cancelar. Ao reabrir o momento, o áudio e o vídeo tocam ali mesmo, e dá para remover.
+- **Privacidade:** a câmera e o microfone **só são pedidos ao navegador quando a mãe toca em gravar** (e são desligados ao fechar), e a gravação **fica só neste aparelho**: nada vai a servidor. Áudio e vídeo **não entram no PDF do relatório, no livro do primeiro ano, na busca, nos links nem na Agenda**. Entram na **cópia de segurança**, e a tela de Ajustes oferece **"Não incluir os vídeos"** (só aparece quando há vídeo guardado; os vídeos continuam no aparelho) e mostra o tamanho do arquivo da cópia, avisando quando ele está grande por causa dos vídeos. O momento com áudio ou vídeo vai para a lixeira e volta com tudo.
+- **Espaço:** ao salvar áudio ou vídeo o app pede ao navegador que **não apague os dados sozinhos** (`storage.persist()`), e o formulário avisa quando o espaço do navegador está acabando (80% de uso ou menos de 200 MB livres).
+- **O que NÃO foi verificado:** o comportamento da **cota pequena de armazenamento do Safari no iPhone** e o **uso de memória ao gerar uma cópia com muito vídeo** (o arquivo é montado em memória, em base64, um terço maior que o original) não foram medidos em aparelho real; a opção "sem vídeos" existe por isso. O formato gravado é o do navegador (webm na maioria, mp4 no Safari): uma cópia com webm restaurada num navegador que não toca webm guarda o arquivo mas não consegue tocá-lo.
+- **Divergências do plano:** a **Jornada não toca** o áudio nem o vídeo (só o momento, ao ser reaberto); a cópia não é gerada em partes.
+- Revisão de privacidade pelo QA: **pendente** (voz e imagem de pessoas, inclusive do bebê, num arquivo de cópia sem proteção extra além da senha da cópia).

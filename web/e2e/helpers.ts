@@ -78,3 +78,13 @@ export async function clickSave(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page).not.toHaveURL(formUrl);
 }
+
+/**
+ * Nenhuma linha de lista pode ficar com o texto espremido (largura quase zero) por causa dos botões ao lado: com fonte larga, o
+ * nome sumia da tela e o axe não percebe. Os botões devem passar para baixo do texto.
+ */
+export async function expectRowsReadable(page: Page, where: string): Promise<void> {
+  const widths = await page.locator('.row .headline').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 0).map((e) => Math.round(e.getBoundingClientRect().width)));
+  expect(widths.length, `${where}: não há linhas para conferir`).toBeGreaterThan(0);
+  expect(Math.min(...widths), `${where}: texto da linha espremido`).toBeGreaterThan(60);
+}

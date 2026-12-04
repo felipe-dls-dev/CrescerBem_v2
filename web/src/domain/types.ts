@@ -25,6 +25,8 @@ export const RECORD_TYPES = [
   'TEMPERATURE',
   'ACTIVITY',
   'EXAM',
+  // Dono só de fotos do álbum da barriga (ownerId = gestação * 100 + semana, veja domain/bellyAlbum.ts); não é registro da linha do tempo.
+  'BELLY',
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 
@@ -528,8 +530,10 @@ export interface Moment {
   dateTime: LocalDateTime;
   title: string;
   description?: string | null;
-  /** Momento especial: o relato de parto (um por bebê). */
-  kind?: 'BIRTH_STORY' | null;
+  /** Momento especial: o relato de parto (um por bebê) ou a foto do mês (um por mês de vida). */
+  kind?: 'BIRTH_STORY' | 'MONTHLY' | null;
+  /** Mês de vida (1 a 12) da foto do mês, quando `kind` é MONTHLY. */
+  month?: number | null;
   /** As respostas do relato, quando `kind` é BIRTH_STORY. */
   story?: BirthStory | null;
 }
@@ -647,7 +651,7 @@ export interface Stamped {
 export const TRASH_DAYS = 30;
 
 /** Tipos de registro que vão para a lixeira (o bebê não: excluir o bebê é definitivo, com dupla confirmação). */
-export type TrashableType = Exclude<RecordType, 'BABY'>;
+export type TrashableType = Exclude<RecordType, 'BABY' | 'BELLY'>;
 
 /**
  * Registro apagado, guardado inteiro (a linha e as fotos) por [TRASH_DAYS] dias. Ele sai de verdade da tabela

@@ -43,7 +43,12 @@ export const BACKUP_FORMAT = 'crescer-bem-backup';
  * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura; a 8, as atividades; a 9, a rotina diária; a 10, as alergias; a 11, os contatos; a 12, a observação do cartão de emergência (campo opcional do bebê e da mãe); a 13, as perguntas para a consulta. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
  * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
  */
-export const BACKUP_VERSION = 24;
+export const BACKUP_VERSION = 25;
+
+export interface BackupOptions {
+  /** Não leva os vídeos: a cópia fica bem menor (os vídeos continuam no aparelho). */
+  withoutVideos?: boolean;
+}
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -141,10 +146,11 @@ export interface ImportSummary {
 // Exportar
 // ---------------------------------------------------------------------------
 
-async function snapshot(db: CrescerBemDB): Promise<BackupData> {
+async function snapshot(db: CrescerBemDB, options: BackupOptions): Promise<BackupData> {
   const photos = await db.photos.toArray();
   const photoRows: PhotoRow[] = [];
   for (const { blob, ...rest } of photos) {
+    if (options.withoutVideos && blob.type.toLowerCase().startsWith('video/')) continue; // cópia menor: sem os vídeos
     photoRows.push({ ...rest, mime: blob.type || 'image/jpeg', base64: toBase64(new Uint8Array(await blob.arrayBuffer())) });
   }
   const rows = (items: object[]) => items as Row[];
@@ -193,8 +199,9 @@ export async function createBackup(
   password: string | null,
   exportedAt: string = new Date().toISOString(),
   iterations?: number,
+  options: BackupOptions = {},
 ): Promise<string> {
-  const data = await snapshot(db);
+  const data = await snapshot(db, options);
   if (password === null) {
     const envelope: PlainEnvelope = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt, encrypted: false, data };
     return JSON.stringify(envelope);
@@ -252,6 +259,7 @@ const isBool: Check = (v) => typeof v === 'boolean';
 /** O relato de parto: só as quatro respostas conhecidas, cada uma um texto. */
 const isBirthStory: Check = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v as Record<string, unknown>).every(([k, x]) => ['started', 'who', 'meeting', 'remember'].includes(k) && typeof x === 'string');
 /** Dono de um registro: id de um bebê ou o perfil da mãe (-1). */
+const isMonthOfLife: Check = (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 12;
 const isToothCodeValue: Check = (v) => isToothCode(v);
 const isOwnerId: Check = (v) => isId(v) || v === MOTHER_OWNER;
 const oneOf =
@@ -373,7 +381,8 @@ const SPECS: Record<keyof BackupData, Spec> = {
     dateTime: isDateTime,
     title: isString,
     description: optional(isString),
-    kind: optional(oneOf(['BIRTH_STORY'] as const)),
+    kind: optional(oneOf(['BIRTH_STORY', 'MONTHLY'] as const)),
+    month: optional(isMonthOfLife),
     story: optional(isBirthStory),
   },
   photos: {
@@ -383,7 +392,8 @@ const SPECS: Record<keyof BackupData, Spec> = {
     ownerId: isId,
     addedAt: isDateTime,
     caption: optional(isString),
-    mime: (v) => typeof v === 'string' && /^image\/[a-z0-9.+-]+$/i.test(v),
+    // Foto, áudio ou vídeo; o tipo pode trazer o codec, como "audio/webm;codecs=opus".
+    mime: (v) => typeof v === 'string' && /^(image|audio|video)\/[a-z0-9.+-]+(;[ a-z0-9.=,_-]{1,60})?$/i.test(v),
     base64: (v) => typeof v === 'string' && /^[A-Za-z0-9+/]*={0,2}$/.test(v),
   },
   mother: {

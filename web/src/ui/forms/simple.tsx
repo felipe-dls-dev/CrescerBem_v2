@@ -81,7 +81,7 @@ function MomentBody({ babyId, target, initial }: { babyId: number; target: FormT
         <TimeField label="Hora" value={time} onChange={setTime} />
       </div>
       <TextField label="Descrição (opcional)" value={description} onChange={setDescription} multiline />
-      <PhotoAttachments draft={photos} />
+      <PhotoAttachments draft={photos} media label="Fotos, áudios e vídeos" hint="Opcional. Ficam só neste aparelho." />
     </FormPage>
   );
 }

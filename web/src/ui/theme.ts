@@ -47,6 +47,7 @@ export const CATEGORY_COLORS: Record<RecordType, string> = {
   TEMPERATURE: '#A12A2A',
   ACTIVITY: '#00695C',
   EXAM: '#5E35B1',
+  BELLY: '#C2185B',
 };
 
 export type EffectiveTheme = 'light' | 'dark' | 'night';

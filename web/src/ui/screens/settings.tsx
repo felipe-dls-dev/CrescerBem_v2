@@ -12,6 +12,7 @@ import { useLive } from '../../data/live';
 import { Formats } from '../../domain/formats';
 import { Texts } from '../../domain/texts';
 import { today } from '../../domain/dates';
+import { backupSizeText } from '../../domain/media';
 import { TRASH_DAYS, type Baby } from '../../domain/types';
 import { Card, ConfirmDialog, Dialog, Row, Section, showToast } from '../components';
 import { useBabyContext } from '../context';
@@ -310,11 +311,15 @@ function BackupSection() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [withoutVideos, setWithoutVideos] = useState(false);
+  const [sizeText, setSizeText] = useState<string | null>(null);
   const [pending, setPending] = useState<{ text: string; encrypted: boolean } | null>(null);
   const [importPassword, setImportPassword] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const hasData = (useLive(() => repos.db.babies.count(), []).value ?? 0) > 0;
+  // Só pergunta pelos vídeos se houver algum guardado (o navegador não lê o arquivo para saber o tipo e o tamanho).
+  const videos = useLive(async () => (await repos.db.photos.toArray()).filter((p) => p.blob.type.toLowerCase().startsWith('video/')).length, []).value ?? 0;
 
   const passwordError =
     password === '' ? null : password.length < MIN_PASSWORD_LENGTH ? `Use pelo menos ${MIN_PASSWORD_LENGTH} caracteres.` : confirm !== '' && confirm !== password ? 'As senhas não são iguais.' : null;
@@ -323,8 +328,9 @@ function BackupSection() {
   const doExport = async () => {
     setExporting(true);
     try {
-      const file = await createBackup(repos.db, password);
+      const file = await createBackup(repos.db, password, undefined, undefined, { withoutVideos });
       downloadFile(file, backupFileName(today()), 'application/json');
+      setSizeText(backupSizeText(new Blob([file]).size, videos > 0 && !withoutVideos));
       Prefs.setLastBackup(today());
       showToast('Cópia de segurança salva. Guarde o arquivo e a senha em lugar seguro.');
       setPassword('');
@@ -371,6 +377,7 @@ function BackupSection() {
       </p>
       <TextField label="Senha da cópia" value={password} onChange={setPassword} secret hint={`Pelo menos ${MIN_PASSWORD_LENGTH} caracteres. Se esquecer, não há como recuperar a cópia.`} error={passwordError} />
       <TextField label="Repita a senha" value={confirm} onChange={setConfirm} secret />
+      {videos > 0 && <CheckField label="Não incluir os vídeos (a cópia fica bem menor; eles continuam neste aparelho)" checked={withoutVideos} onChange={setWithoutVideos} />}
       <div>
         <button type="button" className="btn" disabled={!canExport} onClick={() => void doExport()}>
           <Icon name="download" size={20} />
@@ -378,6 +385,11 @@ function BackupSection() {
         </button>
       </div>
       {!hasData && <p className="small-text muted">Cadastre um bebê para poder fazer uma cópia.</p>}
+      {sizeText && (
+        <p className="small-text" role="status">
+          {sizeText}
+        </p>
+      )}
       <hr className="divider" />
       <p className="label-text">Restaurar uma cópia</p>
       <p className="small-text muted">Os dados que estão agora neste navegador serão trocados pelos da cópia.</p>

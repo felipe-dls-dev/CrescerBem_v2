@@ -170,6 +170,7 @@ export function countFor(data: ReportData, type: RecordType): number {
     case 'EXAM':
       return data.exams.length;
     case 'BABY':
+    case 'BELLY':
       return 0;
   }
 }

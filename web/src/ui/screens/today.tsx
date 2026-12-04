@@ -8,6 +8,8 @@ import { vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccin
 import type { Appointment, FeedingType, LocalDate, MeasurementType, Vaccine } from '../../domain/types';
 import { Card, DisclaimerCard, EmptyHint, Loading, Row, Section, StatTile, StatusPill, TimelineRow, TypeBadge } from '../components';
 import { FirstStepsCard } from '../firstSteps';
+import { IdeaCard } from '../stimulationCard';
+import { MonthiversaryCard } from '../monthiversaryCard';
 import { QuestionsCard } from '../questionsCard';
 import { QuickLogCard } from '../quickLog';
 import { RoutineCard } from '../routineCard';
@@ -102,6 +104,10 @@ export function TodayScreen() {
 
       <FirstStepsCard />
 
+      <MonthiversaryCard baby={baby} />
+
+      <IdeaCard baby={baby} />
+
       {!baby.isMother && <QuickLogCard babyId={baby.id!} />}
 
       <RoutineCard babyId={baby.id!} />
@@ -134,6 +140,8 @@ export function TodayScreen() {
         {!baby.isMother && <LettersRow babyId={baby.id!} />}
         <Row href="#/visitas" headline="Visitas e presentes" support="Quem visitou e quem falta agradecer" actionLabel="Abrir visitas e presentes" />
         {!baby.isMother && <Row href="#/dentes" headline="Dentes de leite" support="Marque a data em que cada dente apareceu" actionLabel="Abrir os dentes de leite" />}
+        {!baby.isMother && <Row href="#/livro" headline="Livro do primeiro ano" support="Um PDF para imprimir com a história do bebê" actionLabel="Abrir o livro do primeiro ano" />}
+        {!baby.isMother && <Row href="#/mesversario" headline="Foto do mês" support="Cartão do mesversário com moldura, para guardar ou mandar" actionLabel="Abrir a foto do mês" />}
         {!baby.isMother && <Row href="#/relato-de-parto" headline="Relato do parto" support="Guarde como foi o nascimento, do seu jeito" actionLabel="Abrir o relato do parto" />}
         {!baby.isMother && <Row href="#/modo-baba" headline="Modo babá" support="Mande um resumo do dia para quem vai cuidar do bebê" actionLabel="Abrir o modo babá" />}
       </Card>

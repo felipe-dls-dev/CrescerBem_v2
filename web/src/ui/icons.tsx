@@ -107,6 +107,7 @@ export const RECORD_ICON: Record<RecordType, IconName> = {
   TEMPERATURE: 'sick',
   ACTIVITY: 'sparkle',
   EXAM: 'report',
+  BELLY: 'camera',
 };
 
 export const RECORD_HINT: Record<RecordType, string> = {
@@ -123,4 +124,5 @@ export const RECORD_HINT: Record<RecordType, string> = {
   TEMPERATURE: 'Temperatura medida, com a curva do dia',
   ACTIVITY: 'Barriga para baixo e exercícios',
   EXAM: 'Pedidos, resultados e laudos do pré-natal',
+  BELLY: 'Uma foto por semana de gestação',
 };

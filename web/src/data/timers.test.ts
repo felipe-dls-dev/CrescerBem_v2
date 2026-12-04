@@ -890,3 +890,87 @@ describe('dentes de leite', () => {
     expect(JSON.stringify(await repos.loadSearchData(babyId))).not.toContain('"code":51');
   });
 });
+
+
+describe('foto do mês (mesversário)', () => {
+  it('guarda como o momento "N meses" com a foto; guardar de novo troca a foto sem duplicar', async () => {
+    const id = await repos.records.saveMonthly(babyId, 2, '2026-11-01', new Blob(['a']));
+    expect(id).not.toBeNull();
+    expect(await repos.records.saveMonthly(babyId, 2, '2026-11-01', new Blob(['bb']))).toBe(id);
+    const monthly = (await repos.records.listMoments(babyId)).filter((m) => m.kind === 'MONTHLY');
+    expect(monthly).toHaveLength(1);
+    expect(monthly[0]).toMatchObject({ title: '2 meses', month: 2, dateTime: '2026-11-01T12:00' });
+    const photos = await repos.photos.forOwner('MOMENT', id!);
+    expect(photos).toHaveLength(1);
+    expect(photos[0].blob.size).toBe(2);
+  });
+
+  it('cada mês tem o seu momento, e o texto da descrição que a mãe escreveu depois fica', async () => {
+    await repos.records.saveMonthly(babyId, 1, '2026-10-01', new Blob(['a']));
+    const id = await repos.records.saveMonthly(babyId, 3, '2026-12-01', new Blob(['b']));
+    await db.moments.update(id!, { description: 'Sorriu pela primeira vez' });
+    await repos.records.saveMonthly(babyId, 3, '2026-12-01', new Blob(['c']));
+    const monthly = (await repos.records.listMoments(babyId)).filter((m) => m.kind === 'MONTHLY');
+    expect(monthly.map((m) => m.month).sort()).toEqual([1, 3]);
+    expect(monthly.find((m) => m.month === 3)!.description).toBe('Sorriu pela primeira vez');
+  });
+
+  it('recusa mês fora de 1 a 12', async () => {
+    expect(await repos.records.saveMonthly(babyId, 0, '2026-11-01', new Blob(['a']))).toBeNull();
+    expect(await repos.records.saveMonthly(babyId, 13, '2026-11-01', new Blob(['a']))).toBeNull();
+    expect(await repos.records.saveMonthly(babyId, 2.5, '2026-11-01', new Blob(['a']))).toBeNull();
+    expect(await db.moments.count()).toBe(0);
+  });
+});
+
+describe('álbum da barriga (fotos com o dono BELLY)', () => {
+  const owner = (pregnancy: number, week: number) => pregnancy * 100 + week;
+
+  it('uma foto por semana: trocar substitui, remover apaga, e cada gestação tem as suas', async () => {
+    await repos.photos.sync(MOTHER_OWNER, 'BELLY', owner(1, 12), [], [new Blob(['a'])]);
+    await repos.photos.sync(MOTHER_OWNER, 'BELLY', owner(1, 12), [], [new Blob(['bb'])]); // troca
+    await repos.photos.sync(MOTHER_OWNER, 'BELLY', owner(1, 20), [], [new Blob(['c'])]);
+    await repos.photos.sync(MOTHER_OWNER, 'BELLY', owner(2, 12), [], [new Blob(['d'])]);
+    const first = await repos.photos.forType(MOTHER_OWNER, 'BELLY', 1);
+    expect(first.map((p) => p.ownerId % 100).sort((x, y) => x - y)).toEqual([12, 20]);
+    expect(first.find((p) => p.ownerId % 100 === 12)!.blob.size).toBe(2);
+    expect(await repos.photos.forType(MOTHER_OWNER, 'BELLY', 2)).toHaveLength(1);
+    await repos.photos.sync(MOTHER_OWNER, 'BELLY', owner(1, 12), [], []);
+    expect(await repos.photos.forType(MOTHER_OWNER, 'BELLY', 1)).toHaveLength(1);
+  });
+
+  it('as fotos do álbum não entram nos dados do relatório e não vão para a lixeira', async () => {
+    await repos.photos.sync(MOTHER_OWNER, 'BELLY', owner(1, 12), [], [new Blob(['a'])]);
+    expect(await repos.photos.idsByOwner(MOTHER_OWNER)).toEqual({});
+    await expect(repos.records.delete('BELLY', owner(1, 12))).rejects.toThrow();
+    expect(await db.photos.count()).toBe(1);
+  });
+
+  it('os outros tipos de dono não aparecem na lista do álbum', async () => {
+    const id = await repos.records.saveMoment({ babyId, dateTime: '2026-11-02T10:00', title: 'Um momento' });
+    await repos.photos.sync(babyId, 'MOMENT', id, [], [new Blob(['a'])]);
+    expect(await repos.photos.forType(babyId, 'BELLY', 1)).toEqual([]);
+    expect(await repos.photos.forType(babyId, 'MOMENT')).toHaveLength(1);
+  });
+});
+
+
+describe('áudio e vídeo nos momentos', () => {
+  it('ficam fora dos dados de fotos do relatório e do livro, mas continuam no momento', async () => {
+    const id = await repos.records.saveMoment({ babyId, dateTime: '2026-11-02T10:00', title: 'Com mídia' });
+    await repos.photos.sync(babyId, 'MOMENT', id, [], [new Blob(['f'], { type: 'image/jpeg' }), new Blob(['a'], { type: 'audio/webm;codecs=opus' }), new Blob(['v'], { type: 'video/mp4' })]);
+    const map = await repos.photos.idsByOwner(babyId);
+    expect(map[`MOMENT:${id}`]).toHaveLength(1); // só a foto
+    const all = await repos.photos.forOwner('MOMENT', id);
+    expect(all.map((p) => p.blob.type.split('/')[0]).sort()).toEqual(['audio', 'image', 'video']);
+  });
+
+  it('o momento com mídia vai para a lixeira com tudo e volta com tudo', async () => {
+    const id = await repos.records.saveMoment({ babyId, dateTime: '2026-11-02T10:00', title: 'Lixeira' });
+    await repos.photos.sync(babyId, 'MOMENT', id, [], [new Blob(['a'], { type: 'audio/webm' }), new Blob(['v'], { type: 'video/webm' })]);
+    const trash = await repos.records.delete('MOMENT', id);
+    expect(await db.photos.count()).toBe(0);
+    await repos.trash.restore(trash);
+    expect((await repos.photos.forOwner('MOMENT', (await repos.records.listMoments(babyId))[0].id!)).map((p) => p.blob.type).sort()).toEqual(['audio/webm', 'video/webm']);
+  });
+});

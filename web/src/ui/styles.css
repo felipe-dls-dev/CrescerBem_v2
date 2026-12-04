@@ -351,8 +351,9 @@ details.section > .body > .pad { padding: 0 8px; }
 
 .row {
   display: flex;
+  flex-wrap: wrap; /* os botões da direita passam para baixo do texto quando não cabem, em vez de espremê-lo */
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   width: 100%;
   min-height: 64px;
   padding: 8px 8px;
@@ -364,11 +365,11 @@ details.section > .body > .pad { padding: 0 8px; }
   color: inherit;
 }
 a.row:hover, button.row:hover { background: var(--surface-high); }
-.row .main { flex: 1; min-width: 0; }
+.row .main { flex: 1 1 11rem; min-width: 0; }
 .row .overline { font-size: 0.75rem; color: var(--text-muted); }
 .row .headline { font-weight: 600; overflow-wrap: anywhere; }
 .row .support { font-size: 0.875rem; color: var(--text-muted); overflow-wrap: anywhere; }
-.row .trail { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.row .trail { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .row.static { cursor: default; }
 
 .badge {

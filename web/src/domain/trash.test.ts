@@ -23,8 +23,8 @@ describe('texto de cada registro na lixeira', () => {
     expect(trashLabel('VACCINE', { name: 'Hepatite B', status: 'SCHEDULED' }, today)).toBe('Vacina: Hepatite B');
   });
 
-  it('todo tipo de registro, menos o bebê, pode ir para a lixeira', () => {
-    expect([...TRASHABLE_TYPES].sort()).toEqual(RECORD_TYPES.filter((t) => t !== 'BABY').sort());
+  it('todo tipo de registro, menos o bebê e o dono das fotos do álbum da barriga, pode ir para a lixeira', () => {
+    expect([...TRASHABLE_TYPES].sort()).toEqual(RECORD_TYPES.filter((t) => t !== 'BABY' && t !== 'BELLY').sort());
   });
 });
 

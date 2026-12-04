@@ -17,9 +17,9 @@ export interface PdfPhoto {
 
 export type PhotoLoader = (photoId: number) => Promise<PdfPhoto | null>;
 
-const PAGE_WIDTH = 595.28;
-const PAGE_HEIGHT = 841.89;
-const MARGIN = 40;
+export const PAGE_WIDTH = 595.28;
+export const PAGE_HEIGHT = 841.89;
+export const MARGIN = 40;
 const FOOTER_HEIGHT = 34;
 const SECTION_BAND = 24;
 const CELL_PAD = 4;
@@ -27,12 +27,12 @@ const THUMB_SIZE = 110;
 const PHOTOS_PER_ROW = 4;
 const LINE_FACTOR = 1.25;
 
-type Rgb = [number, number, number];
-const INK: Rgb = [27, 28, 26];
-const MUTED: Rgb = [100, 104, 102];
-const BRAND: Rgb = [47, 111, 106];
-const BRAND_DARK: Rgb = [30, 80, 76];
-const BAND: Rgb = [219, 238, 234];
+export type Rgb = [number, number, number];
+export const INK: Rgb = [27, 28, 26];
+export const MUTED: Rgb = [100, 104, 102];
+export const BRAND: Rgb = [47, 111, 106];
+export const BRAND_DARK: Rgb = [30, 80, 76];
+export const BAND: Rgb = [219, 238, 234];
 const HEADER_FILL: Rgb = [234, 240, 238];
 const ZEBRA: Rgb = [248, 248, 246];
 const RULE: Rgb = [205, 208, 205];
@@ -56,22 +56,23 @@ export function toPdfText(text: string): string {
     .replace(/[^\n -~ -ÿ]/gu, '?');
 }
 
-interface TextStyle {
+export interface TextStyle {
   size: number;
   bold?: boolean;
   color?: Rgb;
 }
 
-class Renderer {
+/** O desenhista de PDF do relatório; o livro do primeiro ano (bookPdf.ts) o reaproveita (texto, gráficos, rodapé). */
+export class Renderer {
   readonly pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
-  private y = MARGIN;
-  private pages = 1;
-  private readonly contentWidth = PAGE_WIDTH - 2 * MARGIN;
-  private readonly contentBottom = PAGE_HEIGHT - MARGIN - FOOTER_HEIGHT;
+  protected y = MARGIN;
+  protected pages = 1;
+  protected readonly contentWidth = PAGE_WIDTH - 2 * MARGIN;
+  protected readonly contentBottom = PAGE_HEIGHT - MARGIN - FOOTER_HEIGHT;
 
   constructor(
-    private readonly footer: string,
-    private readonly loadPhoto: PhotoLoader | null,
+    protected readonly footer: string,
+    protected readonly loadPhoto: PhotoLoader | null,
   ) {
     this.pdf.setProperties({ title: 'Relatório de acompanhamento - Crescer Bem', creator: 'Crescer Bem' });
   }
@@ -80,28 +81,28 @@ class Renderer {
     return this.pages;
   }
 
-  private applyStyle({ size, bold = false, color = INK }: TextStyle) {
+  protected applyStyle({ size, bold = false, color = INK }: TextStyle) {
     this.pdf.setFont('helvetica', bold ? 'bold' : 'normal');
     this.pdf.setFontSize(size);
     this.pdf.setTextColor(...color);
   }
 
-  private wrap(text: string, style: TextStyle, width: number): string[] {
+  protected wrap(text: string, style: TextStyle, width: number): string[] {
     this.applyStyle(style);
     return this.pdf.splitTextToSize(toPdfText(text), width) as string[];
   }
 
-  private lineHeight(style: TextStyle): number {
+  protected lineHeight(style: TextStyle): number {
     return style.size * LINE_FACTOR;
   }
 
-  private drawLines(lines: string[], style: TextStyle, x: number, y: number) {
+  protected drawLines(lines: string[], style: TextStyle, x: number, y: number) {
     this.applyStyle(style);
     lines.forEach((line, i) => this.pdf.text(line, x, y + i * this.lineHeight(style), { baseline: 'top' }));
   }
 
   /** Desenha um parágrafo, quebrando de página linha a linha se for preciso. */
-  private textBlock(text: string, style: TextStyle, x: number, width: number, after: number) {
+  protected textBlock(text: string, style: TextStyle, x: number, width: number, after: number) {
     const lines = this.wrap(text, style, width);
     const lh = this.lineHeight(style);
     let index = 0;
@@ -116,17 +117,17 @@ class Renderer {
     this.y += after;
   }
 
-  private hr(y = this.y) {
+  protected hr(y = this.y) {
     this.pdf.setDrawColor(...RULE);
     this.pdf.setLineWidth(0.6);
     this.pdf.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
   }
 
-  private ensureSpace(height: number) {
+  protected ensureSpace(height: number) {
     if (this.y + height > this.contentBottom) this.newPage();
   }
 
-  private newPage() {
+  protected newPage() {
     this.pdf.addPage();
     this.pages += 1;
     this.y = MARGIN;
@@ -208,7 +209,7 @@ class Renderer {
    * Gráfico de linhas em vetor (nítido e leve), com as faixas de referência da OMS quando houver.
    * Tudo o que o gráfico mostra também está escrito: tabela de medidas, legenda e texto da última medida.
    */
-  private chart(block: ChartBlock) {
+  protected chart(block: ChartBlock) {
     this.ensureSpace(CHART_HEIGHT + 34);
     this.textBlock(`${block.title} (${block.yLabel})`, { size: 10.5, bold: true }, MARGIN, this.contentWidth, 2);
     const top = this.y;

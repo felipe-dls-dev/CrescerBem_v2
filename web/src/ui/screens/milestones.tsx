@@ -8,7 +8,7 @@ import { today } from '../../domain/dates';
 import { MILESTONE_BANDS, MILESTONES_INTRO, MILESTONES_PRETERM_NOTE, MILESTONES_SOURCE } from '../../content/milestones';
 import { achievedKeys, bandProgress, currentBand, developmentAgeMonths } from '../../domain/development';
 import type { Baby } from '../../domain/types';
-import { Card, Loading, Section } from '../components';
+import { Card, Loading, Row, Section } from '../components';
 import { useBabyContext } from '../context';
 import { CheckField, DateField } from '../fields';
 import { Icon } from '../icons';
@@ -47,6 +47,9 @@ function Milestones({ baby }: { baby: Baby }) {
   return (
     <>
       <p className="muted">{MILESTONES_INTRO}</p>
+      <Card>
+        <Row href="#/brincadeiras" headline="Brincadeiras para esta idade" support="Ideias de como estimular, da Caderneta de Saúde da Criança" actionLabel="Abrir as brincadeiras por idade" />
+      </Card>
       {age.corrected && <p className="small-text muted">{MILESTONES_PRETERM_NOTE}</p>}
       {MILESTONE_BANDS.map((band) => {
         const progress = bandProgress(band, keys, age.months);

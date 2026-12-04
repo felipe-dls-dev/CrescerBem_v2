@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createBaby, dayOffset, freshStart, goTab, middayToday, openSection } from './helpers';
+import { createBaby, dayOffset, expectRowsReadable, freshStart, goTab, middayToday, openSection } from './helpers';
 
 // Memórias: relato de parto, cartas para o bebê (lacradas até a data) e visitas e presentes. Dados fictícios.
 
@@ -166,6 +166,7 @@ test('as telas passam no axe e cabem em 320 px, também com fonte larga', async 
   await check(page, 'visitas');
   await page.evaluate((f) => document.body.style.setProperty('font-family', f, 'important'), WIDE_FONT);
   await check(page, 'visitas, fonte larga');
+  await expectRowsReadable(page, 'visitas, fonte larga');
   await page.goto('/#/cartas');
   await check(page, 'cartas, fonte larga');
   await page.goto('/#/relato-de-parto');

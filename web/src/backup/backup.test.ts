@@ -1210,3 +1210,111 @@ describe('dentes na cópia de segurança', () => {
     await expect(restoreBackup(db, bad((d) => (d.teeth[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('foto do mês e álbum da barriga na cópia de segurança', () => {
+  it('ida e volta mantém o momento MONTHLY, a foto do mês e as fotos do álbum da barriga', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveMonthly(babyId, 2, '2026-11-01', new Blob([new Uint8Array([9, 8, 7])], { type: 'image/jpeg' }));
+    await repos.photos.sync(-1, 'BELLY', 112, [], [new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' })]);
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    const monthly = (await other.moments.toArray()).filter((m) => m.kind === 'MONTHLY');
+    expect(monthly).toHaveLength(1);
+    expect(monthly[0]).toMatchObject({ month: 2, title: '2 meses' });
+    const belly = (await other.photos.toArray()).filter((p) => p.ownerType === 'BELLY');
+    expect(belly).toHaveLength(1);
+    expect(belly[0]).toMatchObject({ babyId: -1, ownerId: 112 });
+    expect(belly[0].blob.size).toBe(3);
+  });
+
+  it('mês de vida fora de 1 a 12, tipo de momento desconhecido e foto do álbum de quem não tem perfil de mãe são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveMonthly(babyId, 2, '2026-11-01', new Blob(['a'], { type: 'image/jpeg' }));
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    const monthly = (d: Record<string, any[]>) => d.moments.find((m) => m.kind === 'MONTHLY');
+    await expect(restoreBackup(db, bad((d) => (monthly(d).month = 13)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (monthly(d).month = 2.5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (monthly(d).kind = 'OUTRO')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(
+      restoreBackup(db, bad((d) => d.photos.push({ ...d.photos[0], id: 999, babyId: -1, ownerType: 'BELLY', ownerId: 112 })), null),
+    ).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+
+  it('cópia de antes do mesversário (momento sem kind MONTHLY nem month) continua restaurando', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 24;
+    for (const m of envelope.data.moments) {
+      delete m.kind;
+      delete m.month;
+    }
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.moments.count()).toBeGreaterThan(0);
+  });
+});
+
+
+describe('áudio e vídeo na cópia de segurança', () => {
+  const clip = (type: string, bytes: number[]) => new Blob([new Uint8Array(bytes)], { type });
+
+  it('ida e volta mantém áudio e vídeo (inclusive o tipo com codec) e a foto', async () => {
+    const babyId = await fill(repos);
+    const momentId = await repos.records.saveMoment({ babyId, dateTime: '2026-11-03T10:00', title: 'Com áudio e vídeo' });
+    await repos.photos.sync(babyId, 'MOMENT', momentId, [], [clip('audio/webm;codecs=opus', [1, 2, 3, 4]), clip('video/mp4', [9, 8, 7, 6, 5])]);
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    const back = (await other.photos.toArray()).filter((p) => p.ownerType === 'MOMENT' && p.ownerId === momentId);
+    expect(back.map((p) => [p.blob.type, p.blob.size]).sort()).toEqual([
+      ['audio/webm;codecs=opus', 4],
+      ['video/mp4', 5],
+    ]);
+    expect((await other.photos.toArray()).length).toBe((await db.photos.toArray()).length);
+  });
+
+  it('"sem vídeos" tira só os vídeos: a foto e o áudio continuam, e a cópia fica menor', async () => {
+    const babyId = await fill(repos);
+    const momentId = await repos.records.saveMoment({ babyId, dateTime: '2026-11-03T10:00', title: 'Com mídia' });
+    await repos.photos.sync(babyId, 'MOMENT', momentId, [], [clip('audio/webm', [1, 2, 3]), clip('video/webm', Array.from({ length: 5000 }, (_, i) => i % 250))]);
+    const full = await createBackup(db, null);
+    const light = await createBackup(db, null, undefined, undefined, { withoutVideos: true });
+    expect(light.length).toBeLessThan(full.length);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, light, null);
+    const kinds = (await other.photos.toArray()).map((p) => p.blob.type.split('/')[0]).sort();
+    expect(kinds).toContain('audio');
+    expect(kinds).toContain('image');
+    expect(kinds).not.toContain('video');
+    // Os vídeos continuam no aparelho de origem.
+    expect((await db.photos.toArray()).some((p) => p.blob.type.startsWith('video/'))).toBe(true);
+  });
+
+  it('tipo de arquivo que não é foto, áudio nem vídeo, ou com texto estranho, é recusado', async () => {
+    const babyId = await fill(repos);
+    const momentId = await repos.records.saveMoment({ babyId, dateTime: '2026-11-03T10:00', title: 'Mídia' });
+    await repos.photos.sync(babyId, 'MOMENT', momentId, [], [clip('audio/webm', [1, 2, 3])]);
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mime: string) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      copy.data.photos[copy.data.photos.length - 1].mime = mime;
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad('application/pdf'), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad('text/html'), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad('video/mp4;<script>alert(1)</script>'), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad('audio/webm;codecs=opus'), null)).resolves.toBeDefined();
+  });
+});

@@ -15,6 +15,9 @@ import { BIRTH_STORY_TITLE, birthStoryOf, cleanStory, composeStory, isStoryEmpty
 import { cleanLetterText, cleanLetterTitle } from '../domain/letters';
 import { cleanGift, cleanVisitNotes, cleanWho } from '../domain/visits';
 import { isToothCode, validTeeth } from '../domain/teeth';
+import { bellyPregnancyOf } from '../domain/bellyAlbum';
+import { monthTitle } from '../domain/monthiversary';
+import { isPlayable } from '../domain/media';
 import { MILK_ML_RANGE } from '../domain/milk';
 import { cleanMoodNote, isEnergy, isMood } from '../domain/mood';
 import { examDate, examToTimelineItem, sortedExams } from '../domain/exams';
@@ -389,13 +392,21 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const all = (await db.photos.where('babyId').equals(babyId).toArray()).sort(byDateAscIdAsc((p) => p.addedAt));
       const result: Record<string, number[]> = {};
       for (const p of all) {
-        if (p.ownerType === 'BABY') continue;
+        if (p.ownerType === 'BABY' || p.ownerType === 'BELLY') continue; // as fotos do álbum da barriga não são de um registro
+        if (isPlayable(p.blob.type)) continue; // áudio e vídeo não vão para o PDF nem para o livro
         (result[recordKey(p.ownerType, p.ownerId)] ??= []).push(p.id!);
       }
       return result;
     },
 
     get: (id: number): Promise<Photo | undefined> => db.photos.get(id),
+
+    /** As fotos de um tipo de dono do perfil, da mais antiga para a mais nova. No álbum da barriga, só as da gestação pedida. */
+    async forType(babyId: number, type: RecordType, pregnancyId?: number): Promise<Photo[]> {
+      const all = (await db.photos.where('babyId').equals(babyId).toArray()).filter((p) => p.ownerType === type);
+      const scoped = pregnancyId === undefined ? all : all.filter((p) => bellyPregnancyOf(p.ownerId) === pregnancyId);
+      return scoped.sort(byDateAscIdAsc((p) => p.addedAt));
+    },
   };
 
   // --- Cronômetros (mamada, sono, barriga para baixo, exercícios) ---
@@ -1143,11 +1154,24 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
 
     /**
+     * Guarda a foto do mês (mesversário) como o momento "N meses" do bebê, no dia do mesversário. Só há um por mês: guardar de novo
+     * troca a foto. Devolve o id do momento, ou null se o mês não estiver entre 1 e 12.
+     */
+    async saveMonthly(babyId: number, months: number, date: LocalDate, photo: Blob): Promise<number | null> {
+      if (!Number.isInteger(months) || months < 1 || months > 12 || !date) return null;
+      const existing = (await db.moments.where('babyId').equals(babyId).toArray()).find((m) => m.kind === 'MONTHLY' && m.month === months);
+      const id = await save(db.moments, { ...(existing ?? {}), babyId, dateTime: `${date}T12:00`, title: monthTitle(months), kind: 'MONTHLY', month: months });
+      await photos.sync(babyId, 'MOMENT', id, [], [photo]);
+      return id;
+    },
+
+    /**
      * Manda o registro e as fotos dele para a lixeira (ficam lá por 30 dias, com "Desfazer").
      * Retorna os ids na lixeira, para desfazer.
      */
     async delete(type: RecordType, id: number): Promise<number[]> {
       if (type === 'BABY') throw new Error('Use babies.delete para excluir um bebê.');
+      if (type === 'BELLY') throw new Error('As fotos do álbum da barriga não vão para a lixeira: use photos.sync.');
       return moveToTrash(type, [id]);
     },
   };
