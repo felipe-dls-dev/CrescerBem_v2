@@ -6,8 +6,9 @@ import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
 import { today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
+import { HEIGHT_RANGE, WEIGHT_PRE_RANGE } from '../../domain/weightGain';
 import { Gestation, datingMethodLabel, type DatingInput, type DatingMethod } from '../../domain/gestation';
-import { DATING_METHODS, MOTHER_OWNER, type Pregnancy } from '../../domain/types';
+import { DATING_METHODS, MOTHER_OWNER, type Mother, type Pregnancy } from '../../domain/types';
 import { Card, Loading, showToast } from '../components';
 import { CheckField, ChoiceChips, DateField, SelectField, TextField, TimeField } from '../fields';
 import { Link } from '../link';
@@ -19,12 +20,15 @@ const BLOOD_TYPES = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 export function PregnancyForm() {
   const state = useLive(async () => ({ pregnancy: await repos.pregnancies.active(), mother: await repos.mother.get() }), []);
   if (state.loading || !state.value) return <Loading />;
-  return <PregnancyBody initial={state.value.pregnancy} initialName={state.value.mother?.name ?? ''} initialBlood={state.value.mother?.bloodType ?? ''} />;
+  return <PregnancyBody initial={state.value.pregnancy} mother={state.value.mother} />;
 }
 
-function PregnancyBody({ initial, initialName, initialBlood }: { initial?: Pregnancy; initialName: string; initialBlood: string }) {
-  const [motherName, setMotherName] = useState(initialName);
-  const [bloodType, setBloodType] = useState(initialBlood);
+function PregnancyBody({ initial, mother }: { initial?: Pregnancy; mother?: Mother }) {
+  const initialHeight = mother?.heightCm;
+  const [motherName, setMotherName] = useState(mother?.name ?? '');
+  const [preWeight, setPreWeight] = useState(initial?.preWeightKg != null ? String(initial.preWeightKg).replace('.', ',') : '');
+  const [height, setHeight] = useState(initialHeight != null ? String(initialHeight).replace('.', ',') : '');
+  const [bloodType, setBloodType] = useState(mother?.bloodType ?? '');
   const [babyName, setBabyName] = useState(initial?.babyName ?? '');
   const [babiesCount, setBabiesCount] = useState(String(initial?.babiesCount ?? 1));
   const [method, setMethod] = useState<DatingMethod>(initial?.method ?? 'LMP');
@@ -38,14 +42,19 @@ function PregnancyBody({ initial, initialName, initialBlood }: { initial?: Pregn
   const dating: DatingInput = { method, lmp, ultrasoundDate: usDate, ultrasoundWeeks: usWeeks, ultrasoundDays: usDays, dueDate };
   const due = Gestation.resolveDue(dating);
   const datingError = Gestation.datingError(dating, day);
-  const errors = [datingError].filter(Boolean) as string[];
+  const weightValue = Formats.parseDecimal(preWeight);
+  const heightValue = Formats.parseDecimal(height);
+  const preWeightError = preWeight.trim() !== '' && (weightValue === null || weightValue < WEIGHT_PRE_RANGE.min || weightValue > WEIGHT_PRE_RANGE.max) ? `Informe o peso em kg, entre ${WEIGHT_PRE_RANGE.min} e ${WEIGHT_PRE_RANGE.max}.` : null;
+  const heightError = height.trim() !== '' && (heightValue === null || heightValue < HEIGHT_RANGE.min || heightValue > HEIGHT_RANGE.max) ? `Informe a altura em cm, entre ${HEIGHT_RANGE.min} e ${HEIGHT_RANGE.max}.` : null;
+  const errors = [datingError, preWeightError, heightError].filter(Boolean) as string[];
 
   return (
     <FormPage
       title={initial ? 'Dados da gestação' : 'Cadastrar gestação'}
       errors={errors}
       onSave={async () => {
-        await repos.mother.save({ name: nz(motherName), bloodType: nz(bloodType) });
+        // Mantém o resto do perfil (observação do cartão de emergência etc.): este formulário só troca nome, tipo sanguíneo e altura.
+        await repos.mother.save({ ...(mother ?? {}), name: nz(motherName), bloodType: nz(bloodType), heightCm: heightValue !== null && heightValue > 0 ? heightValue : null });
         const wasNew = !initial;
         await repos.pregnancies.save({
           ...(initial ?? { status: 'ACTIVE' as const }),
@@ -57,6 +66,7 @@ function PregnancyBody({ initial, initialName, initialBlood }: { initial?: Pregn
           ultrasoundWeeks: method === 'ULTRASOUND' ? Number(usWeeks) : null,
           ultrasoundDays: method === 'ULTRASOUND' ? Number(usDays || 0) : null,
           dueDate: due!,
+          preWeightKg: weightValue !== null && weightValue > 0 ? weightValue : null,
         });
         // Gestação nova: o tour da gestação começa ao chegar em Hoje (para quem ainda não o viu).
         if (wasNew && Prefs.getTour('gestacao') !== 'done') Prefs.setTour('pending', 'gestacao');
@@ -69,6 +79,10 @@ function PregnancyBody({ initial, initialName, initialBlood }: { initial?: Pregn
       <TextField label="Como você quer ser chamada (opcional)" value={motherName} onChange={setMotherName} autoFocus={!initial} />
       <SelectField label="Seu tipo sanguíneo (opcional)" value={bloodType} onChange={setBloodType} options={BLOOD_TYPES.map((t) => ({ value: t, label: t || 'Não informar' }))} />
 
+      <div className="field-row">
+        <TextField label="Peso antes da gestação, em kg (opcional)" value={preWeight} onChange={setPreWeight} inputMode="decimal" error={preWeightError} hint="Com a altura, mostra o ganho de peso." />
+        <TextField label="Altura, em cm (opcional)" value={height} onChange={setHeight} inputMode="decimal" error={heightError} />
+      </div>
       <TextField label="Nome ou apelido do bebê (opcional)" value={babyName} onChange={setBabyName} hint="Pode ser mudado depois, quando o bebê nascer." />
       <ChoiceChips
         legend="Quantos bebês"

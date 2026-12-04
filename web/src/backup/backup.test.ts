@@ -818,3 +818,26 @@ describe('lista de nomes na cópia de segurança', () => {
     await expect(restoreBackup(db, bad((d) => (d.mother = [])), null)).rejects.toBeInstanceOf(InvalidBackupError); // nomes da mãe sem o perfil dela
   });
 });
+
+
+describe('altura e peso de antes da gestação na cópia de segurança', () => {
+  it('ida e volta mantém os dois campos', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste', heightCm: 165.5 });
+    await repos.pregnancies.save({ status: 'ACTIVE', babiesCount: 1, method: 'LMP', lmp: '2026-05-25', dueDate: '2027-03-01', preWeightKg: 60.4 });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect((await other.mother.toCollection().first())!.heightCm).toBe(165.5);
+    expect((await other.pregnancies.toCollection().first())!.preWeightKg).toBe(60.4);
+  });
+
+  it('valor que não é número é recusado', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste', heightCm: 165 });
+    const base = JSON.parse(await createBackup(db, null));
+    base.data.mother[0].heightCm = 'alta';
+    await expect(restoreBackup(db, JSON.stringify(base), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

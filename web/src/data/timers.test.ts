@@ -558,3 +558,14 @@ describe('lista de nomes', () => {
     expect(await db.babyNames.count()).toBe(0);
   });
 });
+
+
+describe('vacinas da gestação', () => {
+  it('adiciona as sugeridas ao perfil da mãe uma única vez e não mexe nas do bebê', async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+    expect(await repos.records.addSuggestedPregnancyVaccines(MOTHER_OWNER, '2027-03-01')).toBe(5);
+    expect(await repos.records.addSuggestedPregnancyVaccines(MOTHER_OWNER, '2027-03-01')).toBe(0);
+    expect(await repos.records.listVaccines(MOTHER_OWNER)).toHaveLength(5);
+    expect(await repos.records.listVaccines(babyId)).toHaveLength(0);
+  });
+});

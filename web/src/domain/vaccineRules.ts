@@ -1,4 +1,4 @@
-import { isAfter, isBefore, minusDays, plusMonths } from './dates';
+import { isAfter, isBefore, minusDays, plusDays, plusMonths } from './dates';
 import type { Baby, LocalDate, Vaccine } from './types';
 
 export interface SuggestedVaccine {
@@ -67,6 +67,56 @@ export const VaccineSchedule = {
 
 const key = (name: string, dose: string | null | undefined): string =>
   `${name.trim().toLowerCase()}|${(dose ?? '').trim().toLowerCase()}`;
+
+/** Fonte do calendário da gestante. */
+export const PREGNANCY_VACCINES_SOURCE = 'Caderneta Brasileira da Gestante (Ministério da Saúde, 2026), seção 4.3 "Vacinas no pré-natal"';
+
+export interface PregnancyVaccine {
+  name: string;
+  dose: string;
+  /** Semana de gestação a partir da qual a caderneta indica (null: sem semana, é "em qualquer fase" ou depende da situação). */
+  fromWeek: number | null;
+  /** O que a caderneta diz, em frase curta. */
+  note: string;
+}
+
+/**
+ * Vacinas que a caderneta recomenda na gestação (as que valem para toda gestante). Ficam de fora, de propósito, as de
+ * "situações específicas" (febre amarela, raiva e a dT de quem tomou só uma dose antes): quem avalia é a equipe de saúde
+ * (ver PREGNANCY_VACCINES_OTHERS).
+ */
+export const PregnancyVaccines = {
+  suggestions: [
+    { name: 'dTpa (difteria, tétano e coqueluche)', dose: 'A cada gestação', fromWeek: 20, note: 'A partir da 20ª semana, a cada gestação. Mesmo que tenha tomado em gravidez anterior, precisa repetir.' },
+    { name: 'VSR (vírus sincicial respiratório)', dose: 'Dose única a cada gestação', fromWeek: 28, note: 'A partir da 28ª semana de gestação. Protege o bebê contra bronquiolite e pneumonia nos primeiros meses.' },
+    { name: 'Influenza (gripe)', dose: 'Uma dose por temporada', fromWeek: null, note: 'Em qualquer fase da gestação. Se não tomar na gravidez, aplicar até 45 dias após o parto.' },
+    { name: 'Covid-19', dose: '1 dose a cada gestação', fromWeek: null, note: 'Após 6 meses da última dose recebida. A equipe orienta a dose conforme a idade e a vacina disponível.' },
+    { name: 'Hepatite B', dose: 'Completar o esquema (3 doses)', fromWeek: null, note: 'Se não tiver esquema completo, iniciar ou completar as 3 doses durante a gestação. Se não der tempo, concluir até 45 dias após o parto.' },
+  ] as PregnancyVaccine[],
+
+  /** Vacinas previstas, com a data da semana indicada calculada a partir da data provável do parto (280 dias de gestação). */
+  suggestedFor(ownerId: number, dueDate: LocalDate): Vaccine[] {
+    const lmp = minusDays(dueDate, 280);
+    return PregnancyVaccines.suggestions.map((it) => ({
+      babyId: ownerId,
+      name: it.name,
+      dose: it.dose,
+      scheduledDate: it.fromWeek === null ? null : plusDays(lmp, it.fromWeek * 7),
+      status: 'SCHEDULED' as const,
+      notes: it.note,
+    }));
+  },
+
+  /** Remove sugestões que já existem (mesmo nome e dose). */
+  missingFor(ownerId: number, dueDate: LocalDate, existing: Vaccine[]): Vaccine[] {
+    const keys = new Set(existing.map((v) => key(v.name, v.dose)));
+    return PregnancyVaccines.suggestedFor(ownerId, dueDate).filter((v) => !keys.has(key(v.name, v.dose)));
+  },
+};
+
+/** Vacinas de situações específicas, que a caderneta manda a equipe avaliar. */
+export const PREGNANCY_VACCINES_OTHERS =
+  'Em situações específicas a equipe também pode indicar DT (para quem tomou só uma dose antes, junto com a dTpa), febre amarela (quem mora ou vai viajar para áreas de risco) e raiva (pré-exposição, para grupos específicos). Se alguma vacina não puder ser aplicada na gestação, ela será oferecida depois do parto.';
 
 export type VaccineDisplayStatus = 'APPLIED' | 'PLANNED' | 'PENDING' | 'OVERDUE' | 'NOT_APPLICABLE';
 

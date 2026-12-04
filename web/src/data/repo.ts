@@ -30,7 +30,7 @@ import {
   vaccineToTimelineItem,
   type TimelineItem,
 } from '../domain/timeline';
-import { VaccineSchedule, vaccineReferenceDate } from '../domain/vaccineRules';
+import { PregnancyVaccines, VaccineSchedule, vaccineReferenceDate } from '../domain/vaccineRules';
 import type {
   Activity,
   Allergy,
@@ -807,6 +807,14 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
     getVaccine: (id: number) => db.vaccines.get(id),
     saveVaccine: (item: Vaccine) => save(db.vaccines, item),
+
+    /** Adiciona as vacinas sugeridas da gestação (perfil da mãe) que ainda não existem. Retorna quantas entraram. */
+    async addSuggestedPregnancyVaccines(ownerId: number, dueDate: LocalDate): Promise<number> {
+      const existing = await db.vaccines.where('babyId').equals(ownerId).toArray();
+      const missing = PregnancyVaccines.missingFor(ownerId, dueDate, existing);
+      if (missing.length > 0) await db.vaccines.bulkAdd(missing);
+      return missing.length;
+    },
 
     /** Adiciona as vacinas do calendário sugerido que ainda não existem. Retorna quantas entraram. */
     async addSuggestedVaccines(baby: Baby): Promise<number> {

@@ -38,7 +38,7 @@ export const BACKUP_FORMAT = 'crescer-bem-backup';
  * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura; a 8, as atividades; a 9, a rotina diária; a 10, as alergias; a 11, os contatos; a 12, a observação do cartão de emergência (campo opcional do bebê e da mãe); a 13, as perguntas para a consulta. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
  * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
  */
-export const BACKUP_VERSION = 14;
+export const BACKUP_VERSION = 15;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -359,6 +359,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
     bloodType: optional(isString),
     notes: optional(isString),
     emergencyNote: optional(isString),
+    heightCm: optional(isNum),
   },
   pregnancies: {
     id: isId,
@@ -372,6 +373,7 @@ const SPECS: Record<keyof BackupData, Spec> = {
     ultrasoundDays: optional(isInt),
     dueDate: isDate,
     notes: optional(isString),
+    preWeightKg: optional(isNum),
     babyIds: optional(listOf(isId)),
     endedAt: optional(isDate),
   },

@@ -12,6 +12,7 @@ import { QuestionsCard } from '../questionsCard';
 import { QuickLogCard } from '../quickLog';
 import { RoutineCard } from '../routineCard';
 import { PregnancySummary, PregnancyToday, ToolsCard, usePregnancy } from './pregnancy';
+import { StageCard } from '../stageCard';
 import { Welcome } from '../welcome';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
@@ -71,6 +72,7 @@ export function TodayScreen() {
       {gestation.value?.pregnancy && (
         <>
           <PregnancySummary pregnancy={gestation.value.pregnancy} mother={gestation.value.mother} />
+          <StageCard pregnancy={gestation.value.pregnancy} />
           <ToolsCard />
         </>
       )}

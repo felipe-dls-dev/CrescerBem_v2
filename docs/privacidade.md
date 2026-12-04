@@ -122,7 +122,7 @@ Decisão do responsável pelo produto (01/12/2026, tarefa 50): a mãe também ma
 - Os registros dela ficam no mesmo IndexedDB, com o dono "mãe" (`babyId = -1`). Não se mistura com o bebê: cada perfil só vê os seus.
 - Entram na cópia de segurança, no relatório em PDF (escolhendo o perfil) e no Google Agenda, com as mesmas regras: títulos discretos por padrão, e "Mostrar detalhes" põe o nome dela e o tipo de compromisso.
 - "Apagar gestação e meus dados" apaga também esses registros e fotos. Os do bebê continuam.
-- Sinais de atenção e calendário de vacinas sugerido são só do bebê e não valem para a mãe.
+- Sinais de atenção e calendário de vacinas sugerido do bebê são só do bebê. A mãe tem o calendário sugerido **da gestação** (seção 38).
 - Dados de saúde da mulher e de gestação são sensíveis: notificações e eventos de agenda continuam neutros por padrão. Revisão do QA: pendente.
 
 ## 12. Páginas públicas de privacidade e termos
@@ -405,3 +405,33 @@ Recurso 7 do plano (tarefa 65). Tabela nova `babyNames` (banco na versão 14, c�
 - **Nascimento:** no cadastro "O bebê nasceu", os nomes favoritos aparecem como sugestão (um toque preenche o campo do nome).
 - **O que sai do aparelho:** só o que a mãe gera e envia. A lista tem nomes que talvez ainda sejam segredo; os aplicativos de mensagem guardam o que é enviado.
 - Revisão de privacidade pelo QA: pendente (dados novos de uma gestação; envio por link).
+
+
+## 38. Vacinas sugeridas da gestante
+
+Recurso 3 do plano (tarefa 65). Nenhum dado novo além de vacinas comuns no perfil da mãe (tabela `vaccines`, `babyId` = perfil da mãe). Na aba Saúde → Vacinas do perfil da mãe, com uma gestação em andamento, aparece "Adicionar vacinas da gestação".
+
+- **Fonte:** *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), seção 4.3 "Vacinas no pré-natal", lida no PDF oficial do gov.br. A lista traz as vacinas que valem para toda gestante: **dTpa** (a partir da 20ª semana, a cada gestação), **VSR** (a partir da 28ª semana, dose única a cada gestação), **influenza** (uma dose por temporada, em qualquer fase), **Covid-19** (1 dose a cada gestação, após 6 meses da última) e **hepatite B** (completar o esquema de 3 doses; se não der tempo, até 45 dias após o parto). Cada uma leva a observação da caderneta.
+- **Datas:** só as duas que a caderneta liga a uma semana ganham data prevista (a semana de gestação contada pela data provável do parto, 280 dias). As demais ficam sem data, só com a orientação.
+- **O que o app NÃO faz:** não decide quem precisa de quê. DT (para quem tomou só uma dose antes), febre amarela e raiva (situações específicas) ficam só num texto "a equipe avalia". A lista é editável e a caderneta de vacinação da mãe continua sendo a referência.
+- Não repete o que já existe (mesmo nome e dose). Revisão de saúde do texto das observações: pendente.
+
+
+## 39. Ganho de peso na gestação
+
+Recurso 2 do plano (tarefa 65). Dois campos opcionais novos, **só neste aparelho**: o **peso de antes da gestação** (na gestação, em kg) e a **altura** (no perfil da mãe, em cm). Cópia de segurança na versão 15 (cópias antigas continuam restaurando); apagar a gestação ou o perfil da mãe apaga os dois.
+
+- **O que mostra (aba Gestação → "Ganho de peso"):** o **IMC de antes da gestação** e a classe (baixo peso < 18,5; adequado de 18,5 a < 25; sobrepeso de 25 a < 30; obesidade 30 ou mais), o **ganho total que a caderneta indica até 40 semanas** para essa classe (baixo peso 9,7 a 12,2 kg; eutrofia 8 a 12 kg; sobrepeso 7 a 9 kg; obesidade 5 a 7,2 kg) e o **ganho até agora** (último peso registrado menos o peso de antes), com a semana pela regra de arredondamento da caderneta.
+- **Fonte:** *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), seção 4.5.2 e Parte VIII "Ganho de peso gestacional" (gráficos de Kac et al., 2021). Os números acima são os títulos dos quatro gráficos, lidos no PDF; **a faixa semana a semana está nas imagens dos gráficos e o app não a reproduz**. O texto também cita a taxa mínima de ganho por semana para quem já passou do máximo (242, 200, 175 e 125 g por classe), que o app mostra.
+- **O que o app NÃO faz:** não diz se o ganho está "adequado", "acima" ou "abaixo" (a tela diz que quem avalia é a equipe do pré-natal). Em **gêmeos** não mostra a faixa (a caderneta diz que o instrumento não foi testado em gestações múltiplas nem em adolescentes).
+- **Outra correção:** salvar "Dados da gestação" passou a preservar o resto do perfil da mãe (antes, a observação do cartão de emergência era apagada ao salvar).
+- Revisão de saúde dos números e dos textos: **pendente** (o plano pedia revisão antes de mostrar a faixa; o app mostra a faixa total com o aviso de que a equipe avalia).
+
+
+## 40. O bebê nesta fase
+
+Recurso 4 do plano (tarefa 65). Nenhum dado novo: um cartão em Hoje e na aba Gestação (perfil da mãe, com gestação em andamento) mostra o texto da caderneta para a fase em que ela está.
+
+- **Fonte:** *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), seção 2.2.2, que descreve o bebê por **fases de semanas** (até 4 semanas; até o fim do 3º mês; a partir de 14; 17 a 18; 20 a 24; 25 a 32; 33 a 36; 37 a 42), com o tamanho (cm e g) e a comparação com uma fruta. O app usa o texto da caderneta, sem acrescentar nada.
+- **Divergência do plano:** o plano falava em um cartão por semana (da 4ª à 42ª). A fonte oficial só descreve por fases, e o app **não inventa** o que falta: as semanas entre duas fases descritas (por exemplo, a 19ª) mostram a fase anterior, com o nome dela, e o cartão diz que a caderneta descreve por fases e que os tamanhos são aproximados.
+- A semana é a de gestação completa pela data provável do parto (280 dias). Revisão de saúde dos textos: pendente.

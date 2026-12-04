@@ -7,6 +7,8 @@ import { today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
 import { Gestation, datingMethodLabel } from '../../domain/gestation';
 import type { Mother, Pregnancy } from '../../domain/types';
+import { StageCard } from '../stageCard';
+import { WeightGainCard } from '../weightGainCard';
 import { Card, ConfirmDialog, DisclaimerCard, Loading, Row, showToast } from '../components';
 import { ChosenMaternityCard } from '../maternityCard';
 import { Icon } from '../icons';
@@ -76,6 +78,7 @@ export function PregnancyToday({ pregnancy, mother }: { pregnancy: Pregnancy; mo
     <>
       <h1 className="sr-only">Hoje</h1>
       <PregnancySummary pregnancy={pregnancy} mother={mother} />
+      <StageCard pregnancy={pregnancy} />
       <ToolsCard />
       <Card>
         <h2>Quando o bebê nascer</h2>
@@ -124,7 +127,9 @@ export function PregnancyScreen() {
     <>
       {header}
       <PregnancySummary pregnancy={pregnancy} mother={mother} withLinks={false} />
+      <StageCard pregnancy={pregnancy} />
       <ChosenMaternityCard />
+      <WeightGainCard pregnancy={pregnancy} mother={mother} />
       <ToolsCard />
       <Card>
         <h2>Dados da gestação</h2>

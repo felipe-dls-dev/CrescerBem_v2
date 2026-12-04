@@ -256,6 +256,8 @@ export interface Mother {
   notes?: string | null;
   /** Texto livre do cartão de emergência (opcional). */
   emergencyNote?: string | null;
+  /** Altura em cm (opcional): com o peso de antes da gestação dá o IMC. */
+  heightCm?: number | null;
 }
 
 export const PREGNANCY_STATUSES = ['ACTIVE', 'BORN', 'ENDED'] as const;
@@ -281,6 +283,8 @@ export interface Pregnancy {
   /** Data provável do parto (sempre preenchida). */
   dueDate: LocalDate;
   notes?: string | null;
+  /** Peso em kg de antes da gestação (opcional): com a altura dá o IMC e a faixa de ganho de peso. */
+  preWeightKg?: number | null;
   /** Bebês cadastrados a partir desta gestação (status BORN). */
   babyIds?: number[];
   endedAt?: LocalDate | null;

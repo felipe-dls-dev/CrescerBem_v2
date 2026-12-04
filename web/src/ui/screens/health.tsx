@@ -6,7 +6,7 @@ import { Formats } from '../../domain/formats';
 import { appointmentStatusLabel, symptomLabel } from '../../domain/labels';
 import { Texts } from '../../domain/texts';
 import { healthToTimelineItem, medicationReferenceTime, medicationStatusText, medicationToTimelineItem } from '../../domain/timeline';
-import { VaccineSchedule, vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from '../../domain/vaccineRules';
+import { PREGNANCY_VACCINES_OTHERS, PREGNANCY_VACCINES_SOURCE, VaccineSchedule, vaccineDisplayLabel, vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from '../../domain/vaccineRules';
 import { symptomsFor } from '../../domain/owner';
 import { type Appointment, type MedicationDose, type Symptom, type Vaccine } from '../../domain/types';
 import { Card, EmptyHint, Loading, Row, Section, StatusPill, TabPanel, Tabs, TypeBadge, showToast } from '../components';
@@ -95,6 +95,7 @@ function Vaccines({ babyId }: { babyId: number }) {
   const { baby } = useBabyContext();
   const day = today();
   const list = useLive(() => repos.records.listVaccines(babyId), [babyId]).value;
+  const pregnancy = useLive(() => repos.pregnancies.active(), []).value;
   if (!list) return <Loading />;
 
   const groups = new Map<number | null, Vaccine[]>();
@@ -123,6 +124,18 @@ function Vaccines({ babyId }: { babyId: number }) {
           Adicionar calendário sugerido
         </button>
         )}
+        {baby?.isMother && pregnancy && (
+          <button
+            type="button"
+            className="btn outline"
+            onClick={async () => {
+              const added = await repos.records.addSuggestedPregnancyVaccines(baby.id!, pregnancy.dueDate);
+              showToast(added === 0 ? 'As vacinas sugeridas da gestação já estão na lista.' : `${added} vacinas da gestação foram adicionadas.`);
+            }}
+          >
+            Adicionar vacinas da gestação
+          </button>
+        )}
       </div>
       {list.length === 0 && (
         <EmptyHint>
@@ -149,7 +162,7 @@ function Vaccines({ babyId }: { babyId: number }) {
                   key={v.id}
                   href={`#/${formPath({ type: 'VACCINE', id: v.id })}`}
                   headline={vaccineTitle(v)}
-                  support={date ? `${v.status === 'APPLIED' ? 'Aplicada em' : 'Prevista para'} ${Formats.date(date)}` : undefined}
+                  support={[date ? `${v.status === 'APPLIED' ? 'Aplicada em' : 'Prevista para'} ${Formats.date(date)}` : null, baby?.isMother && v.status !== 'APPLIED' ? v.notes : null].filter(Boolean).join(' · ') || undefined}
                   trail={<StatusPill label={vaccineDisplayLabel[status]} color={VACCINE_STATUS_COLOR[status]} icon={VACCINE_STATUS_ICON[status]} />}
                   actionLabel="Abrir vacina"
                 />
@@ -158,7 +171,14 @@ function Vaccines({ babyId }: { babyId: number }) {
           </Section>
         );
       })}
-      <p className="small-text muted">{baby?.isMother ? 'Confira a sua caderneta de vacinação e as orientações da sua equipe de saúde.' : Texts.VACCINE_NOTE}</p>
+      {baby?.isMother ? (
+        <>
+          <p className="small-text muted">Confira a sua caderneta de vacinação e as orientações da sua equipe de saúde. Fonte da lista sugerida: {PREGNANCY_VACCINES_SOURCE}.</p>
+          <p className="small-text muted">{PREGNANCY_VACCINES_OTHERS}</p>
+        </>
+      ) : (
+        <p className="small-text muted">{Texts.VACCINE_NOTE}</p>
+      )}
     </>
   );
 }
