@@ -116,6 +116,28 @@ Evite ilustrações que escondam a ação ou exijam rolagem para alcançá-la.
 - Respeite escala de fonte, contraste e configurações de tema do sistema. Em fonte ampliada, permita que cartões cresçam e evite altura fixa para texto.
 - Não use cor de erro para comunicar alerta educativo sem o texto de contexto correspondente.
 
+## Movimento (versão web)
+
+Princípio: o movimento mostra **de onde a tela veio e para onde ela vai**; nunca é enfeite e nunca faz a pessoa esperar. Tempos e curva ficam em `--motion-fast` (160 ms), `--motion` (240 ms) e `--ease-out`, no início da seção "Movimento" de `web/src/ui/styles.css`.
+
+| Situação | Movimento | Onde |
+| --- | --- | --- |
+| Avançar (aba → tela → formulário) | A tela nova entra deslizando 24 px da direita, com fade (260 ms) | `.screen[data-motion='forward']` |
+| Voltar (formulário → tela → aba) | Entra deslizando 24 px da esquerda, com fade | `data-motion='back'` |
+| Trocar de aba, ou de tela no mesmo nível | Sobe 8 px com fade (200 ms), sem direção | `data-motion='swap'` |
+| Abrir ou fechar uma seção (`<details>`) | A altura vai de 0 ao tamanho do conteúdo, com fade; a seta gira | `Section`, gráficos e "Como observar" |
+| Mostrar ou esconder um bloco por estado (QR code) | A linha da grade vai de 0fr a 1fr; fechado, o conteúdo sai do teclado e do leitor de tela | `Collapse` em `components.tsx` |
+| Folha "Registrar" e diálogos | A folha sobe de baixo; diálogos sobem 16 px com fade; o fundo escurece | `dialog[open]` |
+
+Regras:
+
+- **A direção vem da profundidade das duas telas** (`navMotion` em `router.ts`: aba = 0, tela aberta a partir de uma aba = 1, formulário = 2), e não do histórico. Por isso o botão de voltar do aparelho anima igual ao de voltar do app. A primeira carga e a atualização da página não animam.
+- **Só a entrada anima.** A tela que sai some na hora. Isso mantém a troca em um quadro só (sem duas telas sobrepostas) e funciona com as telas carregadas por partes: a animação toca quando o conteúdo está pronto.
+- **Respeita o aparelho.** Com "reduzir movimento" ligado no sistema e no **modo madrugada**, nada anima (blocos `prefers-reduced-motion` e `[data-theme='night']`). Todo pseudo-elemento novo que anime precisa entrar nessas duas listas, porque o `*` não o alcança.
+- **Sem suporte, funciona como antes.** O recolher das seções depende de `interpolate-size` e `::details-content` (hoje, navegadores Chromium); nos demais, a seção abre e fecha de uma vez. Nunca esconda conteúdo atrás de uma animação que o navegador pode não rodar.
+- **Teclado e leitor de tela não mudam:** as seções continuam sendo `<details>` nativos (Enter e Espaço), e o `Collapse` usa `visibility` para tirar o conteúdo fechado da ordem de foco.
+- Anime só `opacity`, `transform` e a altura (no `Collapse`, a linha da grade e a margem que compensa o espaço do pai). Evite animar largura ou posição de elementos que dividem a coluna com outros.
+
 ## Atualização de 17/11/2026: blocos, marca d'água e tema
 
 Pedido do responsável pelo produto (tarefa 33).

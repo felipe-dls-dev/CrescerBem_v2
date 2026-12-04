@@ -50,6 +50,30 @@ function parse(hash: string): Route {
   return { path: path || 'hoje', params: new URLSearchParams(query) };
 }
 
+/** Como a tela nova entra: `none` (primeira carga ou mesma tela), avançando, voltando, ou só trocando de aba. */
+export type NavMotion = 'none' | 'forward' | 'back' | 'swap';
+
+/** Caminhos que são abas (a tela principal de cada uma). `gestacao` só conta sem subtela. */
+const TAB_ROOTS: ReadonlySet<string> = new Set(['hoje', 'calendario', 'bebe', 'saude', 'alimentacao', 'relatorio', 'gestacao']);
+
+/** Profundidade da tela: 0 = aba, 1 = tela aberta a partir de uma aba, 2 = formulário de registro. */
+export function screenLevel(path: string): 0 | 1 | 2 {
+  const [first = '', sub] = path.split('/');
+  if (first === 'form') return 2;
+  return (first === '' || TAB_ROOTS.has(first)) && !sub ? 0 : 1;
+}
+
+/**
+ * Direção da animação de entrada. Descer de nível (aba → tela → formulário) é "avançar"; subir é "voltar"; no mesmo nível a tela só
+ * esmaece. Vale tanto para o botão de voltar do app quanto para o do aparelho: depende só das duas telas, não do histórico.
+ */
+export function navMotion(from: string | null, to: string): NavMotion {
+  if (from === null || from === to) return 'none';
+  const a = screenLevel(from);
+  const b = screenLevel(to);
+  return b > a ? 'forward' : b < a ? 'back' : 'swap';
+}
+
 let navigatedInApp = false;
 
 export function useRoute(): Route {

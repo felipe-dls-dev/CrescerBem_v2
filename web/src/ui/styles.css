@@ -83,6 +83,9 @@
 :root[data-theme='night'] *,
 :root[data-theme='night'] *::before,
 :root[data-theme='night'] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+/* Pseudo-elementos que o "*" não alcança (cada um em regra própria: um navegador sem suporte descartaria a regra inteira). */
+:root[data-theme='night'] dialog::backdrop { animation: none !important; }
+:root[data-theme='night'] details::details-content { transition: none !important; }
 :root[data-theme='night'] .btn.small { min-height: 48px; }
 /* As cores das categorias são vivas demais no escuro: ficam mais discretas (o ícone e o texto dizem o que é). */
 :root[data-theme='night'] .badge,
@@ -191,8 +194,12 @@ button { cursor: pointer; }
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* A tela que entra desliza alguns pixels de lado: sem isso a página ganharia, por um instante, uma barra de rolagem horizontal. */
+  overflow-x: clip;
 }
 .content.no-nav { padding-bottom: 48px; }
+/* Cada tela fica dentro de .screen (é ele que anima a entrada). Repete a coluna de .content para o espaçamento não mudar. */
+.screen { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .bottom-nav {
   position: fixed;
@@ -229,6 +236,7 @@ button { cursor: pointer; }
   max-width: 100%;
   height: 30px;
   border-radius: 15px;
+  transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out;
 }
 /* Seis abas (bebê): letras e pílula um pouco menores para caber em telas de 320 a 360 px. */
 .bottom-nav.dense a { font-size: 0.6875rem; letter-spacing: -0.01em; }
@@ -337,7 +345,7 @@ details.section > summary {
 details.section > summary::-webkit-details-marker { display: none; }
 details.section > summary .titles { flex: 1; min-width: 0; }
 details.section > summary .title { font-weight: 600; }
-details.section > summary .chev { transition: transform 0.15s; }
+details.section > summary .chev { transition: transform var(--motion) var(--ease-out); }
 details.section[open] > summary .chev { transform: rotate(180deg); }
 details.section > .body { padding: 0 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 details.section > .body > .pad { padding: 0 8px; }
@@ -620,6 +628,77 @@ dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-e
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  /* Pseudo-elementos que o "*" não alcança (cada um em regra própria: um navegador sem suporte descarta só a sua). */
+  dialog::backdrop { animation: none !important; }
+  details::details-content { transition: none !important; }
+}
+
+/* ---------- Movimento ---------- */
+/* Tempos e curva de todo o app. As animações são curtas (até 0,26 s) e só de entrada, para ninguém esperar por elas. Com "reduzir
+   movimento" ligado no aparelho e no modo madrugada nenhuma roda (regras acima e no tema 'night'). */
+:root {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --motion-fast: 160ms;
+  --motion: 240ms;
+}
+
+/* Troca de tela: quem entra desliza da direção em que a pessoa está indo (avançar: da direita; voltar: da esquerda). Entre abas
+   só sobe um pouco e esmaece. data-motion vem de navMotion() em router.ts; sem ele (primeira carga) a tela só aparece. */
+.screen[data-motion='forward'] { animation: screen-forward 260ms var(--ease-out); }
+.screen[data-motion='back'] { animation: screen-back 260ms var(--ease-out); }
+.screen[data-motion='swap'] { animation: screen-swap 200ms var(--ease-out); }
+@keyframes screen-forward { from { opacity: 0; transform: translateX(24px); } }
+@keyframes screen-back { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes screen-swap { from { opacity: 0; transform: translateY(8px); } }
+
+/* Diálogos e a folha "Registrar" (menos o tour, que tem a sua própria animação do destaque). */
+dialog:not(.tour)[open] { animation: dialog-in var(--motion) var(--ease-out); }
+dialog.sheet[open] { animation-name: sheet-in; }
+dialog:not(.tour)[open]::backdrop { animation: fade-in var(--motion) ease-out; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Expandir e recolher as seções (<details>): a altura vai de 0 até o tamanho do conteúdo. Isso exige `interpolate-size` e
+   `::details-content`; num navegador sem eles a seção abre e fecha de uma vez, como antes (nada quebra). `overflow: clip` (e não
+   `hidden`) não cria bloco novo, então as margens do conteúdo não mudam; e só corta durante o movimento, para o foco não ser cortado. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  :is(details.section, details.chart-data, details.milestone-how) { interpolate-size: allow-keywords; }
+  :is(details.section, details.chart-data, details.milestone-how)::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size var(--motion) var(--ease-out), opacity var(--motion) var(--ease-out), content-visibility var(--motion) allow-discrete;
+  }
+  :is(details.section, details.chart-data, details.milestone-how)[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    overflow: visible;
+    transition: block-size var(--motion) var(--ease-out), opacity var(--motion) var(--ease-out), content-visibility var(--motion) allow-discrete, overflow 0s var(--motion) allow-discrete;
+  }
+}
+
+/* Collapse (components.tsx): blocos que aparecem por estado. A linha da grade vai de 0fr a 1fr, o que anima em qualquer navegador.
+   A margem negativa desfaz o espaço que o elemento pai reserva entre os filhos enquanto o bloco está fechado. */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-block-start: calc(var(--collapse-gap, 8px) * -1);
+  transition: grid-template-rows var(--motion) var(--ease-out), margin-block-start var(--motion) var(--ease-out);
+}
+.collapse[data-open='true'] { grid-template-rows: 1fr; margin-block-start: 0; }
+.collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden; /* fechado: fora do teclado e do leitor de tela (só some depois do recolher terminar) */
+  transition: opacity var(--motion) var(--ease-out), visibility 0s var(--motion);
+}
+.collapse[data-open='true'] > .collapse-inner { opacity: 1; visibility: visible; transition-delay: 0s; }
+/* Já montado aberto (primeira vez que aparece): começa fechado e abre. */
+@starting-style {
+  .collapse[data-open='true'] { grid-template-rows: 0fr; margin-block-start: calc(var(--collapse-gap, 8px) * -1); }
+  .collapse[data-open='true'] > .collapse-inner { opacity: 0; }
 }
 
 @media print {

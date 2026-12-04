@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { LONG_LINK_CHARS, QR_MAX_CHARS } from '../domain/pack';
 import { qrMatrix, qrPath } from '../domain/qr';
-import { showToast } from './components';
+import { Collapse, showToast } from './components';
 
 function QrCode({ url }: { url: string }) {
   const [state, setState] = useState<{ status: 'loading' } | { status: 'none' } | { status: 'ok'; path: string; size: number }>({ status: 'loading' });
@@ -34,6 +34,8 @@ function QrCode({ url }: { url: string }) {
 
 export function LinkBox({ url, label, shareTitle }: { url: string; label: string; shareTitle: string }) {
   const [showQr, setShowQr] = useState(false);
+  // O QR code só é gerado na primeira vez que a pessoa pede; depois fica montado (escondido) para o recolher poder animar.
+  const [qrAsked, setQrAsked] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -65,12 +67,24 @@ export function LinkBox({ url, label, shareTitle }: { url: string; label: string
           </button>
         )}
         {url.length <= QR_MAX_CHARS && (
-          <button type="button" className="btn tonal" aria-expanded={showQr} onClick={() => setShowQr((v) => !v)}>
+          <button
+            type="button"
+            className="btn tonal"
+            aria-expanded={showQr}
+            onClick={() => {
+              setQrAsked(true);
+              setShowQr((v) => !v);
+            }}
+          >
             {showQr ? 'Esconder o QR code' : 'Mostrar o QR code'}
           </button>
         )}
       </div>
-      {showQr && url.length <= QR_MAX_CHARS && <QrCode url={url} />}
+      {qrAsked && url.length <= QR_MAX_CHARS && (
+        <Collapse open={showQr}>
+          <QrCode url={url} />
+        </Collapse>
+      )}
       {url.length > QR_MAX_CHARS && <p className="small-text muted">Este link é grande demais para um QR code legível: envie por mensagem.</p>}
       {url.length > LONG_LINK_CHARS && <p className="small-text muted">Este link é longo e alguns aplicativos de mensagem podem cortá-lo. Se não abrir para a pessoa, tire algumas informações e gere de novo.</p>}
     </div>

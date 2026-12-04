@@ -94,6 +94,19 @@ export function Section({
   );
 }
 
+/**
+ * Mostra e esconde um bloco com a altura animada (para o que aparece por estado, como o QR code; para seções com título use `Section`).
+ * Fechado, o conteúdo fica invisível e fora do alcance do teclado e do leitor de tela, mas continua montado: assim o recolher também anima.
+ * Quem usa deve ligar o botão a ele com `aria-expanded`.
+ */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className="collapse" data-open={open}>
+      <div className="collapse-inner">{children}</div>
+    </div>
+  );
+}
+
 export function TypeBadge({ type }: { type: RecordType }) {
   return (
     <span className="badge" style={{ background: CATEGORY_COLORS[type] }}>

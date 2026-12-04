@@ -46,6 +46,12 @@ async function generateLink(page: Page, note: string): Promise<string> {
   // O QR code leva o mesmo link (feito no aparelho).
   await page.getByRole('button', { name: 'Mostrar o QR code' }).click();
   await expect(page.getByRole('img', { name: /^QR code do link/ })).toBeVisible();
+  // Esconder recolhe o QR code (some da tela e do leitor de tela) e mostrar de novo traz ele de volta.
+  await page.getByRole('button', { name: 'Esconder o QR code' }).click();
+  await expect(page.getByRole('button', { name: 'Mostrar o QR code' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('img', { name: /^QR code do link/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Mostrar o QR code' }).click();
+  await expect(page.getByRole('img', { name: /^QR code do link/ })).toBeVisible();
   return url;
 }
 

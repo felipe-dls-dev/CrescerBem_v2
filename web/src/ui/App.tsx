@@ -10,7 +10,7 @@ import { useBabyContext } from './context';
 import { BabyContext } from './context';
 import { Icon } from './icons';
 import { Link } from './link';
-import { motherTabs, parseFormRoute, TABS, useRoute, type Route, type TabDef } from './router';
+import { motherTabs, navMotion, parseFormRoute, TABS, useRoute, type NavMotion, type Route, type TabDef } from './router';
 import { RecordPicker } from './screens/picker';
 import { useLocalReminders } from './localReminders';
 import { TodayScreen } from './screens/today';
@@ -266,6 +266,20 @@ function useNarrowScreen(): boolean {
   return narrow;
 }
 
+/**
+ * Direção da animação de entrada da tela atual. Calculada uma vez por tela (por isso o `useMemo`): se a tela só se atualiza com dados
+ * novos, o valor não muda e a animação não recomeça. Na primeira carga e quando só os parâmetros mudam, não anima.
+ */
+function useNavMotion(path: string, screenKey: string): NavMotion {
+  const previous = useRef<string | null>(null);
+  // `path` já faz parte de `screenKey`: o cálculo roda só quando a tela muda.
+  const motion = useMemo(() => navMotion(previous.current, path), [screenKey]);
+  useEffect(() => {
+    previous.current = path;
+  }, [path, screenKey]);
+  return motion;
+}
+
 /** Depois do nascimento: não há gestação em curso e a mais recente virou nascimento. */
 async function isPostpartum(): Promise<boolean> {
   if (await repos.pregnancies.active()) return false;
@@ -291,6 +305,8 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
 
+  const screenKey = `${route.path}?${route.params.toString()}`;
+  const motion = useNavMotion(route.path, screenKey);
   const first = route.path.split('/')[0] || 'hoje';
   // "gestacao" é aba só da mãe, e só a tela principal (os formulários não têm barra).
   const isTab = (tabs.some((t) => t.path === first) && ((first !== 'gestacao' && first !== 'bebe') || route.path === first)) || route.path === '';
@@ -382,8 +398,11 @@ export function App() {
 
         <main id="conteudo" ref={main} tabIndex={-1} className={`content ${isTab ? '' : 'no-nav'}`} style={{ outline: 'none' }}>
           {isTab && <AgendaBanner />}
+          {/* O wrapper nasce quando a tela termina de carregar, então a animação de entrada toca com o conteúdo já pronto. */}
           <Suspense fallback={<Loading />}>
-            <Screen key={`${route.path}?${route.params.toString()}`} route={route} />
+            <div key={screenKey} className="screen" data-motion={motion}>
+              <Screen route={route} />
+            </div>
           </Suspense>
         </main>
 
