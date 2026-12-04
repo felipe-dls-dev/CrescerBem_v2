@@ -7,7 +7,7 @@ import { useLive } from '../../data/live';
 import { today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
 import { Gestation, datingMethodLabel, type DatingInput, type DatingMethod } from '../../domain/gestation';
-import { DATING_METHODS, type Pregnancy } from '../../domain/types';
+import { DATING_METHODS, MOTHER_OWNER, type Pregnancy } from '../../domain/types';
 import { Card, Loading, showToast } from '../components';
 import { CheckField, ChoiceChips, DateField, SelectField, TextField, TimeField } from '../fields';
 import { Link } from '../link';
@@ -139,6 +139,8 @@ function BirthBody({ pregnancy }: { pregnancy: Pregnancy }) {
   const [birthTime, setBirthTime] = useState('');
   const [addVaccines, setAddVaccines] = useState(true);
   const day = today();
+  // Os nomes favoritos da lista de nomes vêm como sugestão (um toque preenche o primeiro campo vazio).
+  const favorites = useLive(async () => (await repos.names.list(MOTHER_OWNER)).filter((n) => n.favorite).map((n) => n.name), []).value ?? [];
 
   const errors = [
     names.some((n) => !n.trim()) && (count === 1 ? 'Informe o nome ou um apelido do bebê.' : 'Informe o nome ou apelido de cada bebê.'),
@@ -164,6 +166,20 @@ function BirthBody({ pregnancy }: { pregnancy: Pregnancy }) {
       }}
     >
       <p className="muted">Parabéns! A gestação vira o cadastro {count === 1 ? 'do bebê' : 'dos bebês'}, e você segue acompanhando tudo por aqui.</p>
+      {favorites.length > 0 && (
+        <ChoiceChips
+          legend="Nomes favoritos da sua lista"
+          value={names.find((n) => favorites.includes(n)) ?? null}
+          onChange={(v) => {
+            if (!v) return;
+            setNames((list) => {
+              const at = list.findIndex((n) => !n.trim());
+              return list.map((x, j) => (j === (at === -1 ? 0 : at) ? v : x));
+            });
+          }}
+          options={favorites.map((f) => ({ value: f, label: f }))}
+        />
+      )}
       {names.map((n, i) => (
         <TextField
           key={i}

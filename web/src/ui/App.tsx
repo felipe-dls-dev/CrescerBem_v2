@@ -37,7 +37,10 @@ import { EmergencyScreen } from './screens/emergency';
 import { DiapersScreen } from './screens/diapers';
 import { QuestionsScreen } from './screens/questions';
 import { RoutineScreen } from './screens/routine';
+import { BabysitterScreen } from './screens/babysitter';
 import { FoodsScreen } from './screens/foods';
+import { NamesScreen } from './screens/names';
+import { PackScreen } from './screens/pack';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import { SleepScreen } from './screens/sleep';
@@ -64,6 +67,9 @@ const TITLES: Record<string, string> = {
   perguntas: 'Perguntas para a consulta',
   busca: 'Buscar nos registros',
   alimentos: 'Alimentos novos',
+  'modo-baba': 'Modo babá',
+  nomes: 'Lista de nomes',
+  pacote: 'Modo babá',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
   lixeira: 'Lixeira',
@@ -107,6 +113,12 @@ function Screen({ route }: { route: Route }) {
       return <SearchScreen />;
     case 'alimentos':
       return <FoodsScreen />;
+    case 'modo-baba':
+      return <BabysitterScreen />;
+    case 'pacote':
+      return <PackScreen />;
+    case 'nomes':
+      return <NamesScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;

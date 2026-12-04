@@ -502,3 +502,59 @@ describe('busca', () => {
     expect((await repos.loadSearchData(MOTHER_OWNER)).moments.map((m) => m.title)).toEqual(['Da mãe']);
   });
 });
+
+
+describe('lista de nomes', () => {
+  beforeEach(async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+  });
+
+  it('anota nomes sem repetir (sem acento nem maiúsculas) e limpa os textos', async () => {
+    const a = await repos.names.add(MOTHER_OWNER, { name: '  Maria   Clara ', meaning: ' luz ', origin: '', note: null });
+    expect(a.ok).toBe(true);
+    expect((await repos.names.add(MOTHER_OWNER, { name: 'maria clara' })).ok).toBe(false);
+    expect(await repos.names.add(MOTHER_OWNER, { name: '   ' })).toEqual({ ok: false, reason: 'EMPTY' });
+    expect(await repos.names.add(MOTHER_OWNER, { name: 'MARIA CLARA' })).toEqual({ ok: false, reason: 'DUPLICATE' });
+    const [saved] = await repos.names.list(MOTHER_OWNER);
+    expect(saved).toMatchObject({ name: 'Maria Clara', meaning: 'luz', origin: null, note: null, favorite: false });
+  });
+
+  it('respeita o limite da lista', async () => {
+    for (let i = 0; i < 100; i++) await repos.names.add(MOTHER_OWNER, { name: `Nome ${i}` });
+    expect(await repos.names.add(MOTHER_OWNER, { name: 'Um a mais' })).toEqual({ ok: false, reason: 'FULL' });
+    expect(await db.babyNames.count()).toBe(100);
+  });
+
+  it('editar mantém a nota do parceiro e não deixa repetir outro nome; favorito liga e desliga', async () => {
+    const a = (await repos.names.add(MOTHER_OWNER, { name: 'Ana' })) as { ok: true; id: number };
+    const b = (await repos.names.add(MOTHER_OWNER, { name: 'Bia' })) as { ok: true; id: number };
+    await repos.names.applyVotes(MOTHER_OWNER, [{ n: 'ana', s: 4, x: 'gostei' }]);
+    expect(await repos.names.update(a.id, { name: 'Ana Júlia', meaning: 'graça' })).toBe('OK');
+    expect(await repos.names.update(a.id, { name: 'bia' })).toBe('DUPLICATE');
+    expect(await repos.names.update(a.id, { name: '  ' })).toBe('EMPTY');
+    expect(await repos.names.update(999, { name: 'Zé' })).toBe('MISSING');
+    expect(await db.babyNames.get(a.id)).toMatchObject({ name: 'Ana Júlia', meaning: 'graça', partnerScore: 4, partnerNote: 'gostei' });
+    await repos.names.setFavorite(b.id, true);
+    expect((await db.babyNames.get(b.id))!.favorite).toBe(true);
+    await repos.names.setFavorite(b.id, false);
+    expect((await db.babyNames.get(b.id))!.favorite).toBe(false);
+  });
+
+  it('as notas do parceiro ligam pelo texto do nome, trocam a nota anterior e ignoram nome que não existe', async () => {
+    await repos.names.add(MOTHER_OWNER, { name: 'Helena' });
+    await repos.names.add(MOTHER_OWNER, { name: 'Cecília' });
+    expect(await repos.names.applyVotes(MOTHER_OWNER, [{ n: 'helena', s: 5 }, { n: 'CECILIA', s: 2, x: 'meio longo' }, { n: 'Fantasma', s: 3 }])).toBe(2);
+    expect(await repos.names.applyVotes(MOTHER_OWNER, [{ n: 'Helena', s: 3, x: 'agora nem tanto' }])).toBe(1);
+    const byName = Object.fromEntries((await repos.names.list(MOTHER_OWNER)).map((n) => [n.name, n]));
+    expect(byName.Helena).toMatchObject({ partnerScore: 3, partnerNote: 'agora nem tanto' });
+    expect(byName.Cecília).toMatchObject({ partnerScore: 2, partnerNote: 'meio longo' });
+  });
+
+  it('apagar o perfil da mãe leva a lista; excluir um bebê não mexe nela', async () => {
+    await repos.names.add(MOTHER_OWNER, { name: 'Helena' });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.babyNames.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.babyNames.count()).toBe(0);
+  });
+});

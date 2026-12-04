@@ -771,3 +771,50 @@ describe('perguntas na cópia de segurança (versão 13)', () => {
     await expect(restoreBackup(db, bad((d) => (d.questions[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('lista de nomes na cópia de segurança', () => {
+  it('ida e volta mantém nomes, favoritos e notas do parceiro', async () => {
+    const babyId = await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.names.add(-1, { name: 'Helena', meaning: 'luz', origin: 'grega', note: 'minha avó', favorite: true });
+    await repos.names.add(-1, { name: 'Cecília' });
+    await repos.names.applyVotes(-1, [{ n: 'Helena', s: 5, x: 'amei' }]);
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.babyNames.toArray()).toEqual(await db.babyNames.toArray());
+    expect(babyId).toBeGreaterThan(0);
+  });
+
+  it('cópia da versão 13 (sem nomes) continua restaurando e esvazia a lista atual', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 13;
+    delete envelope.data.babyNames;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.mother.add({ name: 'Mãe Teste' });
+    await other.babyNames.add({ babyId: -1, name: 'Será substituído', favorite: false });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.babyNames.count()).toBe(0);
+    expect(await other.babies.count()).toBe(1);
+  });
+
+  it('nota fora de 1 a 5, nome que não é texto e dono inexistente são recusados', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.names.add(-1, { name: 'Helena' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.babyNames[0].name = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.babyNames[0].favorite = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.babyNames[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.mother = [])), null)).rejects.toBeInstanceOf(InvalidBackupError); // nomes da mãe sem o perfil dela
+  });
+});

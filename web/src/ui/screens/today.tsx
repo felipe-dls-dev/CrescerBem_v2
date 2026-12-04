@@ -123,6 +123,7 @@ export function TodayScreen() {
       <Card>
         <Row href="#/busca" headline="Buscar nos registros" support="Remédios, sintomas, anotações, perguntas e mais" actionLabel="Abrir a busca" />
         <Row href="#/emergencia" headline="Cartão de emergência" support="Alergias, contatos e telefones à mão" actionLabel="Abrir cartão de emergência" />
+        {!baby.isMother && <Row href="#/modo-baba" headline="Modo babá" support="Mande um resumo do dia para quem vai cuidar do bebê" actionLabel="Abrir o modo babá" />}
       </Card>
 
       {!baby.isMother && (

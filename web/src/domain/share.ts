@@ -9,6 +9,7 @@
 // pressão...) só entram se a mãe marcar. Tudo que vem de um link é tratado como não confiável (veja decode).
 
 import type { JourneyEvent, JourneyPhase } from './journey';
+import { decodeText, encodeText } from './linkCodec';
 import type { LocalDate } from './types';
 
 export type SnapshotWhen = 'P' | 'T' | 'F';
@@ -87,61 +88,11 @@ export function buildSnapshot({ owner, generatedOn, phases, includeMeasures }: S
 }
 
 // ---------------------------------------------------------------------------
-// Texto do link: JSON, compactado (quando o navegador sabe) e em base64 próprio para endereços
+// Texto do link: JSON compactado e em base64 próprio para endereços (veja linkCodec.ts)
 // ---------------------------------------------------------------------------
 
-const toBase64Url = (bytes: Uint8Array): string => {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-
-const fromBase64Url = (text: string): Uint8Array => {
-  const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
-  const binary = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-};
-
-async function readAll(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > limit) {
-      await reader.cancel();
-      throw new Error('Conteúdo grande demais.');
-    }
-    chunks.push(value);
-  }
-  const out = new Uint8Array(size);
-  let at = 0;
-  for (const c of chunks) {
-    out.set(c, at);
-    at += c.length;
-  }
-  return out;
-}
-
-async function pipe(input: Uint8Array, transform: { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> }, limit: number): Promise<Uint8Array> {
-  const writer = transform.writable.getWriter();
-  void writer.write(input).then(() => writer.close()).catch(() => undefined);
-  return readAll(transform.readable, limit);
-}
-
-const canCompress = typeof CompressionStream === 'function';
-const canDecompress = typeof DecompressionStream === 'function';
-
 /** Texto que vai depois de `d=`. Começa com "z" (compactado) ou "j" (JSON puro, se o navegador não compacta). */
-export async function encodeSnapshot(snapshot: Snapshot): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
-  if (canCompress) return `z${toBase64Url(await pipe(bytes, new CompressionStream('deflate-raw') as never, SNAPSHOT_LIMITS.json))}`;
-  return `j${toBase64Url(bytes)}`;
-}
+export const encodeSnapshot = (snapshot: Snapshot): Promise<string> => encodeText(JSON.stringify(snapshot), SNAPSHOT_LIMITS.json);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
@@ -185,15 +136,8 @@ export function validateSnapshot(raw: unknown): Snapshot | null {
 /** Abre o texto de um link. Devolve null se estiver truncado, adulterado, grande demais ou de outro formato. */
 export async function decodeSnapshot(payload: string): Promise<Snapshot | null> {
   try {
-    if (!payload || payload.length > SNAPSHOT_LIMITS.payload || !/^[zj][A-Za-z0-9_-]+$/.test(payload)) return null;
-    const bytes = fromBase64Url(payload.slice(1));
-    let json: Uint8Array;
-    if (payload[0] === 'z') {
-      if (!canDecompress) return null;
-      json = await pipe(bytes, new DecompressionStream('deflate-raw') as never, SNAPSHOT_LIMITS.json);
-    } else json = bytes;
-    if (json.length > SNAPSHOT_LIMITS.json) return null;
-    return validateSnapshot(JSON.parse(new TextDecoder().decode(json)));
+    const json = await decodeText(payload, SNAPSHOT_LIMITS.payload, SNAPSHOT_LIMITS.json);
+    return json === null ? null : validateSnapshot(JSON.parse(json));
   } catch {
     return null;
   }

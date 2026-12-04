@@ -63,6 +63,8 @@ const SCREENS: { name: string; go: (page: Page) => Promise<void> }[] = [
   { name: 'emergencia', go: async (p) => { await p.goto('/#/emergencia'); } },
   { name: 'perguntas', go: async (p) => { await p.goto('/#/perguntas'); } },
   { name: 'busca', go: async (p) => { await p.goto('/#/busca'); } },
+  { name: 'modo-baba', go: async (p) => { await p.goto('/#/modo-baba'); } },
+  { name: 'pacote-invalido', go: async (p) => { await p.goto('/#/pacote?d=zAAAA'); } },
   { name: 'alimentos-novos', go: async (p) => { await p.goto('/#/alimentos'); await openSection(p, 'Frutas'); await openSection(p, 'O que o guia manda não oferecer'); } },
   { name: 'form-sono', go: async (p) => { await p.goto('/#/form/SLEEP'); } },
   { name: 'form-fralda', go: async (p) => { await p.goto('/#/form/DIAPER?preset=poop'); } },

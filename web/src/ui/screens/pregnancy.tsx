@@ -65,6 +65,7 @@ export function ToolsCard() {
       <Row href="#/gestacao/contracoes" headline="Contador de contrações" support="Duração, intervalo e quando procurar a maternidade" actionLabel="Abrir" />
       <Row href="#/gestacao/movimentos" headline="Movimentos do bebê" support="Conta os movimentos e o tempo desde o último" actionLabel="Abrir" />
       <Row href="#/gestacao/checklist" headline="Checklist da maternidade" support="Documentos, mala da mãe e do bebê, casa e enxoval" actionLabel="Abrir" />
+      <Row href="#/nomes" headline="Lista de nomes" support="Nomes que vocês estão pensando, com notas do parceiro" actionLabel="Abrir a lista de nomes" />
     </Card>
   );
 }

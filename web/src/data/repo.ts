@@ -11,6 +11,7 @@ import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
 import { QUESTIONS_MAX, cleanAnswer, cleanQuestionText } from '../domain/questions';
+import { NAME_LIMITS, cleanMeaning, cleanNameText, cleanNote, cleanOrigin, matchVotes, sameName, type Vote } from '../domain/names';
 import type { SearchData } from '../domain/search';
 import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
 import { sleepMinutes, sleepToTimelineItem } from '../domain/sleep';
@@ -51,6 +52,7 @@ import type {
   Photo,
   Pregnancy,
   Question,
+  BabyName,
   RecordType,
   RoutineCheck,
   RoutineItem,
@@ -491,6 +493,47 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     reopen: (id: number) => db.questions.update(id, { answer: null, answeredAt: null, appointmentId: null }),
 
     remove: (id: number): Promise<void> => db.questions.delete(id),
+  };
+
+  // --- Lista de nomes do bebê (do perfil da mãe) ---
+
+  const names = {
+    list: async (ownerId: number): Promise<BabyName[]> => db.babyNames.where('babyId').equals(ownerId).toArray(),
+
+    /** Anota um nome. Não repete nome já existente (sem diferença de acento ou maiúsculas) e respeita o limite da lista. */
+    async add(ownerId: number, input: { name: string; meaning?: string | null; origin?: string | null; note?: string | null; favorite?: boolean }): Promise<{ ok: true; id: number } | { ok: false; reason: 'EMPTY' | 'FULL' | 'DUPLICATE' }> {
+      const name = cleanNameText(input.name);
+      if (!name) return { ok: false, reason: 'EMPTY' };
+      const all = await db.babyNames.where('babyId').equals(ownerId).toArray();
+      if (all.length >= NAME_LIMITS.names) return { ok: false, reason: 'FULL' };
+      if (all.some((n) => sameName(n.name, name))) return { ok: false, reason: 'DUPLICATE' };
+      const id = await db.babyNames.add({ babyId: ownerId, name, meaning: cleanMeaning(input.meaning), origin: cleanOrigin(input.origin), note: cleanNote(input.note), favorite: input.favorite === true });
+      return { ok: true, id };
+    },
+
+    /** Edita um nome (a nota do parceiro continua). Recusa nome vazio ou igual a outro da lista. */
+    async update(id: number, input: { name: string; meaning?: string | null; origin?: string | null; note?: string | null }): Promise<'OK' | 'EMPTY' | 'DUPLICATE' | 'MISSING'> {
+      const current = await db.babyNames.get(id);
+      if (!current) return 'MISSING';
+      const name = cleanNameText(input.name);
+      if (!name) return 'EMPTY';
+      const all = await db.babyNames.where('babyId').equals(current.babyId).toArray();
+      if (all.some((n) => n.id !== id && sameName(n.name, name))) return 'DUPLICATE';
+      await db.babyNames.update(id, { name, meaning: cleanMeaning(input.meaning), origin: cleanOrigin(input.origin), note: cleanNote(input.note) });
+      return 'OK';
+    },
+
+    setFavorite: (id: number, favorite: boolean) => db.babyNames.update(id, { favorite }),
+
+    remove: (id: number): Promise<void> => db.babyNames.delete(id),
+
+    /** Guarda as notas do parceiro nos nomes que ele votou (liga pelo texto do nome). Devolve quantos nomes receberam nota. */
+    async applyVotes(ownerId: number, votes: Vote[]): Promise<number> {
+      const all = await db.babyNames.where('babyId').equals(ownerId).toArray();
+      const { matched } = matchVotes(all, votes);
+      for (const { name, vote } of matched) await db.babyNames.update(name.id!, { partnerScore: vote.s, partnerNote: cleanNote(vote.x) });
+      return matched.length;
+    },
   };
 
   // --- Contatos de saúde (lista da família) ---
@@ -996,7 +1039,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

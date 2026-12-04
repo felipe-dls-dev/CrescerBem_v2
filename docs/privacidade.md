@@ -374,3 +374,34 @@ Recurso 24 do plano (tarefa 65). Nenhum dado novo é guardado e nada sai do apar
 - **O que o app NÃO faz, de propósito:** o guia não traz lista de "alimentos alergênicos" para a introdução alimentar nem "dias de observação" entre um alimento novo e outro, então o app **não inventa nenhum**. O destaque de alergia usa só o que o guia diz (na parte sobre amamentação): "o alimento ingerido pela mãe que mais causa alergia na criança é o leite de vaca, mas outros alimentos também podem causar alergia", e os sinais que ele cita (sangue nas fezes, refluxo, irritabilidade), com a orientação de procurar o médico. O leite de vaca recebe só um lembrete para ler esse aviso.
 - **Perfil da mãe:** a tela explica que é do bebê.
 - Revisão de privacidade pelo QA: não se aplica a dados novos. **Revisão de saúde pendente** para os textos de cuidado de cada grupo e para o aviso de alergia.
+
+
+## 36. Pacote por link e modo babá
+
+Recursos F0.7 e 45 do plano (tarefa 65). Duas partes: a base, que é o "pacote por link de ida e volta" (um envelope genérico que a lista de nomes também vai usar), e o modo babá, que é o primeiro uso dele.
+
+**O pacote por link (F0.7)**
+- **O que é:** um link `.../#/pacote?d=<texto>` que leva dados **dentro do próprio endereço**. Tudo depois do `#` fica no navegador e **nunca é enviado a servidor**, nem ao do Crescer Bem. O texto é um JSON compactado (deflate) em base64, com `{versão, tipo, conteúdo}`. O link da jornada compartilhada (`#/ver?d=`) continua funcionando como antes (usa o mesmo codificador, em `domain/linkCodec.ts`).
+- **O que vem de um link nunca é confiável.** Tetos de tamanho (30 mil letras no link e 100 KB depois de descompactar, para barrar arquivo "bomba"), versão e tipo conhecidos, e **cada campo conferido** (tipo, tamanho, data e hora que existem, números dentro de faixa, telefone só com dígitos e símbolos de telefone). Qualquer campo fora do formato anula o pacote inteiro. Todo texto aparece como texto (nunca como HTML). Há testes automáticos com links quebrados, cortados, de outra versão, de outro tipo e com conteúdo inflado.
+- **Nada é gravado sem confirmação:** abrir um link só mostra o conteúdo. Para guardar algo, a pessoa precisa de uma tela de conferência e de um toque.
+
+**Modo babá (45)**
+- **Quem usa:** a mãe, no perfil do bebê (Hoje → Modo babá). No perfil da mãe a tela explica que é do bebê.
+- **Ida:** a mãe escolhe o que vai no resumo: últimas mamadas e refeições (6), últimos sonos (4), remédios agendados para hoje, alergias, contatos (um a um; **o nome e o telefone vão no link**) e um recado de até 400 letras. Uma lista que ela não marca **não vai e nem aparece** para quem recebe; uma lista marcada e vazia aparece como "nada anotado". Para gerar, ela lê o aviso e marca "Entendi e vou enviar só para quem cuida do bebê". Sai um link e, se couber (até 1.800 letras), um **QR code feito no aparelho** (biblioteca `qrcode-generator`, MIT, empacotada e carregada só quando ela toca em "Mostrar o QR code").
+- **Quem cuida:** abre o link no celular, **sem cadastro e sem instalar nada**, e vê o recado, as alergias, os remédios de hoje, o que foi anotado antes e os contatos, com o 192 sempre à mão. Pode anotar mamada, mamadeira, comida, água, fralda e sono, e marcar "Dei" nos remédios. **O app não calcula dose nem horário.** As anotações ficam só no aparelho dela (localStorage, até 80) até ela gerar o link de devolução; ela pode limpá-las depois.
+- **Volta:** o link de devolução leva as anotações, o nome (opcional) e um recado. A mãe abre, escolhe o perfil, vê cada anotação com uma caixa para marcar (anotações com data no futuro ou sono impossível aparecem sem caixa e com o motivo) e só então importa. Cada registro importado leva a observação "Anotado por <nome> (modo babá)". A dose marcada "Dei" passa a "Realizada" na dose agendada correspondente (mesmo nome e horário); sem correspondência, vira uma dose realizada nova.
+- **Proteções na volta:** aviso se o link **não foi gerado neste aparelho** (guarda-se só o código do pacote e o perfil, no localStorage, para reconhecer); aviso e confirmação se o **mesmo link já foi importado** (guarda-se um resumo de 32 bits do texto, para não repetir registros sem querer); aviso se o nome do bebê no link é diferente do perfil escolhido.
+- **O que sai do aparelho:** só o que a mãe gera e envia por conta própria. O link tem dados de saúde do bebê; os aplicativos de mensagem guardam o que é enviado e qualquer pessoa com o link vê o conteúdo. A tela diz isso antes de gerar e a cuidadora é avisada de novo ao devolver.
+- Revisão de privacidade pelo QA: **pendente** (dados de saúde e telefones de terceiros que passam por link). Revisão de saúde dos textos: pendente.
+
+
+## 37. Lista de nomes
+
+Recurso 7 do plano (tarefa 65). Tabela nova `babyNames` (banco na versão 14, cópia de segurança na versão 14; cópias antigas continuam restaurando e a lista fica vazia). É do **perfil da mãe**: precisa da gestação cadastrada, e some junto com "Apagar dados da mãe" e "Apagar todos os dados".
+
+- **O que guarda:** nome (até 40 letras), significado (200), origem (60) e uma observação só dela (200), tudo **digitado por ela** (o app não traz base de nomes nem diz o que um nome significa); se é favorito; e, se vier de uma votação, a **nota de 1 a 5 do parceiro** e uma frase (200). Limite de 100 nomes, sem repetir (sem diferença de acento ou de maiúsculas). Não vai para a lixeira (é uma lista leve, com confirmação ao apagar).
+- **Votação por link (usa o pacote por link, seção 36):** a mãe gera um link com os nomes (até 30; só os favoritos, se quiser), com **nome, significado e origem**. **Não vão no link:** a observação dela, a marca de favorito e a nota do parceiro. Antes de gerar ela lê o aviso e marca "Entendi e vou enviar só para quem eu quero que veja". Quem abre vê a lista **sem cadastro**, dá uma nota de 1 a 5 (e uma frase, se quiser) e **devolve por outro link**. As notas ficam só no aparelho de quem votou (localStorage) até serem devolvidas.
+- **Volta:** a mãe abre o link (ou cola em "Receber as notas"), vê cada nota numa caixa de marcar e só então guarda. Notas de nomes que não estão (mais) na lista aparecem sem caixa. Há os mesmos avisos do modo babá: link que **não foi gerado neste aparelho** e link **já guardado** (guarda-se só o código do pacote e um resumo de 32 bits do texto, no localStorage).
+- **Nascimento:** no cadastro "O bebê nasceu", os nomes favoritos aparecem como sugestão (um toque preenche o campo do nome).
+- **O que sai do aparelho:** só o que a mãe gera e envia. A lista tem nomes que talvez ainda sejam segredo; os aplicativos de mensagem guardam o que é enviado.
+- Revisão de privacidade pelo QA: pendente (dados novos de uma gestação; envio por link).

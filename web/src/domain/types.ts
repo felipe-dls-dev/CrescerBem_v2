@@ -51,6 +51,23 @@ export interface Question {
   appointmentId?: number | null;
 }
 
+/**
+ * Um nome que a mãe está pensando para o bebê (lista de nomes da gestação). Significado e origem são o que ela digitar:
+ * o app não traz base de nomes. O dono é sempre o perfil da mãe. A nota do parceiro vem da votação por link.
+ */
+export interface BabyName {
+  id?: number;
+  babyId: number;
+  name: string;
+  meaning?: string | null;
+  origin?: string | null;
+  note?: string | null;
+  favorite: boolean;
+  /** Nota de 1 a 5 do parceiro, importada de um link de votação. */
+  partnerScore?: number | null;
+  partnerNote?: string | null;
+}
+
 export const CONTACT_KINDS = ['PEDIATRICIAN', 'OBSTETRICIAN', 'MATERNITY', 'MILK_BANK', 'HEALTH_PLAN', 'OTHER'] as const;
 export type ContactKind = (typeof CONTACT_KINDS)[number];
 
