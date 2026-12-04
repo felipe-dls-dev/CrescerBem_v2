@@ -778,3 +778,115 @@ describe('ordenha e estoque de leite', () => {
     expect(await db.milkExpressions.count()).toBe(0);
   });
 });
+
+
+describe('relato de parto', () => {
+  it('cria o momento do relato, troca o que já existe (um por bebê) e apaga quando fica sem respostas', async () => {
+    expect(await repos.records.saveBirthStory(babyId, '2026-09-01', null, {})).toBe('NOTHING');
+    expect(await repos.records.saveBirthStory(babyId, '2026-09-01', '03:40', { started: 'De madrugada.', who: '  Meu marido ' })).toBe('SAVED');
+    expect(await repos.records.saveBirthStory(babyId, '2026-09-01', '03:40', { started: 'De madrugada, devagar.', meeting: 'O primeiro colo.' })).toBe('SAVED');
+    const moments = (await repos.records.listMoments(babyId)).filter((m) => m.kind === 'BIRTH_STORY');
+    expect(moments).toHaveLength(1);
+    expect(moments[0]).toMatchObject({ title: 'Relato do parto', dateTime: '2026-09-01T03:40', story: { started: 'De madrugada, devagar.', meeting: 'O primeiro colo.' } });
+    expect(moments[0].story).not.toHaveProperty('who');
+    expect(moments[0].description).toBe('Como tudo começou\nDe madrugada, devagar.\n\nO primeiro encontro\nO primeiro colo.');
+    expect((await repos.records.getBirthStory(babyId))!.id).toBe(moments[0].id);
+    expect(await repos.records.saveBirthStory(babyId, '2026-09-01', null, { started: '   ' })).toBe('REMOVED');
+    expect(await repos.records.getBirthStory(babyId)).toBeUndefined();
+  });
+
+  it('o relato de um bebê não aparece no outro, e aparece na linha do tempo como um momento', async () => {
+    const other = await repos.babies.save({ name: 'Outro', birthDate: '2026-09-01', colorIndex: 1 });
+    await repos.records.saveBirthStory(babyId, '2026-09-01', null, { started: 'Do primeiro.' });
+    expect(await repos.records.getBirthStory(other)).toBeUndefined();
+    const items = await repos.timeline.range(babyId, '2026-09-01', '2026-09-01', '2026-09-30');
+    expect(items.filter((i) => i.title === 'Relato do parto')).toHaveLength(1);
+  });
+});
+
+
+describe('cartas para o bebê', () => {
+  it('guarda a carta limpa, recusa sem título, texto ou dia de abrir, abre e apaga', async () => {
+    expect(await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: '  ', text: 'Oi' })).toBe(false);
+    expect(await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'Para você', text: '   ' })).toBe(false);
+    expect(await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '', title: 'Para você', text: 'Oi' })).toBe(false);
+    expect(await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: '  Para   você ', text: ' Querido  bebê ' })).toBe(true);
+    const [letter] = await repos.letters.list(babyId);
+    expect(letter).toMatchObject({ title: 'Para você', text: 'Querido bebê', openOn: '2027-08-19' });
+    expect(letter.openedAt ?? null).toBeNull();
+    await repos.letters.open(letter.id!, '2027-08-19');
+    expect((await db.letters.get(letter.id!))!.openedAt).toBe('2027-08-19');
+    await repos.letters.remove(letter.id!);
+    expect(await repos.letters.list(babyId)).toEqual([]);
+  });
+
+  it('cada bebê tem as suas; excluir o bebê leva as cartas dele', async () => {
+    const other = await repos.babies.save({ name: 'Outro', birthDate: '2026-09-01', colorIndex: 1 });
+    await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'A', text: 'a' });
+    await repos.letters.save({ babyId: other, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'B', text: 'b' });
+    expect((await repos.letters.list(other)).map((l) => l.title)).toEqual(['B']);
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.letters.count()).toBe(1);
+  });
+
+  it('a carta lacrada fica fora do relatório e da busca', async () => {
+    await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'Segredo', text: 'texto secreto' });
+    expect(JSON.stringify(await repos.timeline.loadReportData(babyId, '2026-01-01', '2027-12-31', false))).not.toContain('secreto');
+    expect(JSON.stringify(await repos.loadSearchData(babyId))).not.toContain('secreto');
+  });
+});
+
+describe('visitas e presentes', () => {
+  it('guarda limpo, recusa sem nome ou data, marca como agradecida e apaga', async () => {
+    expect(await repos.visits.save({ babyId, date: '2026-09-05', who: '  ', thanked: false })).toBe(false);
+    expect(await repos.visits.save({ babyId, date: '', who: 'Vovó', thanked: false })).toBe(false);
+    expect(await repos.visits.save({ babyId, date: '2026-09-05', who: '  Tia   Ana ', gift: ' Macacão   azul ', thanked: false })).toBe(true);
+    const [visit] = await repos.visits.list(babyId);
+    expect(visit).toMatchObject({ who: 'Tia Ana', gift: 'Macacão azul', thanked: false, notes: null });
+    await repos.visits.setThanked(visit.id!, true);
+    expect((await db.visits.get(visit.id!))!.thanked).toBe(true);
+    await repos.visits.remove(visit.id!);
+    expect(await repos.visits.list(babyId)).toEqual([]);
+  });
+
+  it('nomes de terceiros ficam fora do relatório e da busca; excluir o bebê leva as visitas', async () => {
+    await repos.visits.save({ babyId, date: '2026-09-05', who: 'Tia Segredo', thanked: false });
+    expect(JSON.stringify(await repos.timeline.loadReportData(babyId, '2026-01-01', '2027-12-31', false))).not.toContain('Segredo');
+    expect(JSON.stringify(await repos.loadSearchData(babyId))).not.toContain('Segredo');
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.visits.count()).toBe(0);
+  });
+});
+
+
+describe('dentes de leite', () => {
+  it('marca, troca a data sem duplicar, desmarca e recusa código ou data inválidos', async () => {
+    expect(await repos.teeth.mark(babyId, 11, '2026-08-01')).toBe(false); // dente permanente
+    expect(await repos.teeth.mark(babyId, 51, '')).toBe(false);
+    expect(await repos.teeth.mark(babyId, 51, '2026-08-01')).toBe(true);
+    expect(await repos.teeth.mark(babyId, 81, '2026-07-15')).toBe(true);
+    expect(await repos.teeth.mark(babyId, 51, '2026-08-05')).toBe(true); // troca a data
+    const list = await repos.teeth.list(babyId);
+    expect(list).toHaveLength(2);
+    expect(list.find((x) => x.code === 51)!.date).toBe('2026-08-05');
+    expect(await db.teeth.count()).toBe(2);
+    await repos.teeth.unmark(babyId, 51);
+    expect((await repos.teeth.list(babyId)).map((x) => x.code)).toEqual([81]);
+  });
+
+  it('cada bebê tem os seus; excluir o bebê leva os dentes dele', async () => {
+    const other = await repos.babies.save({ name: 'Outro', birthDate: '2026-09-01', colorIndex: 1 });
+    await repos.teeth.mark(babyId, 51, '2026-08-01');
+    await repos.teeth.mark(other, 52, '2026-08-02');
+    expect((await repos.teeth.list(other)).map((x) => x.code)).toEqual([52]);
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.teeth.count()).toBe(1);
+  });
+
+  it('vai para os dados da Jornada, mas não para a busca', async () => {
+    await repos.teeth.mark(babyId, 51, '2026-08-01');
+    const data = await repos.timeline.loadReportData(babyId, '2026-01-01', '2027-12-31', false);
+    expect(data.teeth!.map((x) => x.code)).toEqual([51]);
+    expect(JSON.stringify(await repos.loadSearchData(babyId))).not.toContain('"code":51');
+  });
+});

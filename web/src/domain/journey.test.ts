@@ -217,6 +217,18 @@ describe('jornada do bebê', () => {
     expect(titlesOut.join('|')).not.toMatch(/Cancelada|Esquecida/);
   });
 
+  it('o primeiro dente aparece na Jornada, só ele', () => {
+    const data: ReportData = {
+      ...emptyReportData(),
+      teeth: [
+        { id: 1, babyId: 1, code: 52, date: '2026-08-20' },
+        { id: 2, babyId: 1, code: 81, date: '2026-08-02' },
+      ],
+    };
+    const events = all(buildJourney({ owner: baby, today: '2026-09-01', data })).filter((e) => e.key.startsWith('TOOTH'));
+    expect(events.map((e) => [e.key, e.date, e.title, e.detail])).toEqual([['TOOTH:first', '2026-08-02', 'Primeiro dente', 'Incisivo central inferior direito']]);
+  });
+
   it('marca hoje e futuro', () => {
     const data: ReportData = { ...emptyReportData(), moments: [{ id: 1, babyId: 1, dateTime: '2026-09-01T08:00', title: 'Hoje' }] };
     const events = all(buildJourney({ owner: baby, today: '2026-09-01', data }));

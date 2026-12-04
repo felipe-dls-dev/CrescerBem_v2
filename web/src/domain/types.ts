@@ -83,6 +83,40 @@ export interface MoodEntry {
   notes?: string | null;
 }
 
+/**
+ * Uma carta para o bebê abrir mais tarde. Fica "lacrada" até a data de abrir: a tela só mostra o título e a data. Não é
+ * criptografia (o texto está guardado normalmente no aparelho); é só para não ler antes da hora.
+ */
+export interface Letter {
+  id?: number;
+  babyId: number;
+  writtenAt: LocalDate;
+  openOn: LocalDate;
+  title: string;
+  text: string;
+  /** Dia em que a carta foi aberta (a mãe confirmou). */
+  openedAt?: LocalDate | null;
+}
+
+/** Uma visita que a família recebeu, o presente e se já agradeceu. São nomes de terceiros: ficam só no aparelho. */
+export interface Visit {
+  id?: number;
+  babyId: number;
+  date: LocalDate;
+  who: string;
+  gift?: string | null;
+  thanked: boolean;
+  notes?: string | null;
+}
+
+/** Um dente de leite que já apareceu: o código FDI (51 a 85, veja domain/teeth.ts) e a data. Um registro por dente. */
+export interface Tooth {
+  id?: number;
+  babyId: number;
+  code: number;
+  date: LocalDate;
+}
+
 export const MILK_SIDES = ['LEFT', 'RIGHT', 'BOTH'] as const;
 export type MilkSide = (typeof MILK_SIDES)[number];
 
@@ -480,12 +514,24 @@ export interface MedicationDose {
   seriesId?: number | null;
 }
 
+/** As respostas do relato de parto (todas opcionais). */
+export interface BirthStory {
+  started?: string;
+  who?: string;
+  meeting?: string;
+  remember?: string;
+}
+
 export interface Moment {
   id?: number;
   babyId: number;
   dateTime: LocalDateTime;
   title: string;
   description?: string | null;
+  /** Momento especial: o relato de parto (um por bebê). */
+  kind?: 'BIRTH_STORY' | null;
+  /** As respostas do relato, quando `kind` é BIRTH_STORY. */
+  story?: BirthStory | null;
 }
 
 /**

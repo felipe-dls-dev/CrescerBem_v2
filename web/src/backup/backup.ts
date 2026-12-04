@@ -5,6 +5,7 @@
 import type { CrescerBemDB } from '../data/db';
 import { Prefs } from '../data/prefs';
 import { parseDate } from '../domain/dates';
+import { isToothCode } from '../domain/teeth';
 import {
   ACCEPTANCES,
   APPOINTMENT_STATUSES,
@@ -42,7 +43,7 @@ export const BACKUP_FORMAT = 'crescer-bem-backup';
  * registro; a 5, o sono; a 6, as fraldas; a 7, a temperatura; a 8, as atividades; a 9, a rotina diária; a 10, as alergias; a 11, os contatos; a 12, a observação do cartão de emergência (campo opcional do bebê e da mãe); a 13, as perguntas para a consulta. Cópias antigas continuam podendo ser restauradas (os registros ganham um uid ao entrar).
  * A lixeira não entra na cópia: o que foi apagado não deve voltar por um arquivo.
  */
-export const BACKUP_VERSION = 21;
+export const BACKUP_VERSION = 24;
 export const MIN_PASSWORD_LENGTH = 6;
 
 export class InvalidBackupError extends Error {
@@ -106,6 +107,11 @@ export interface BackupData {
   moods: Row[];
   /** Só nas cópias a partir da versão 20. */
   milkExpressions: Row[];
+  /** Só nas cópias a partir da versão 23. */
+  letters: Row[];
+  visits: Row[];
+  /** Só nas cópias a partir da versão 24. */
+  teeth: Row[];
 }
 
 interface PlainEnvelope {
@@ -172,6 +178,9 @@ async function snapshot(db: CrescerBemDB): Promise<BackupData> {
     exams: rows(await db.exams.toArray()),
     moods: rows(await db.moods.toArray()),
     milkExpressions: rows(await db.milkExpressions.toArray()),
+    letters: rows(await db.letters.toArray()),
+    visits: rows(await db.visits.toArray()),
+    teeth: rows(await db.teeth.toArray()),
   };
 }
 
@@ -240,7 +249,10 @@ const isNum: Check = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt: Check = (v) => typeof v === 'number' && Number.isInteger(v);
 const isId: Check = (v) => typeof v === 'number' && Number.isInteger(v) && v > 0;
 const isBool: Check = (v) => typeof v === 'boolean';
+/** O relato de parto: só as quatro respostas conhecidas, cada uma um texto. */
+const isBirthStory: Check = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v as Record<string, unknown>).every(([k, x]) => ['started', 'who', 'meeting', 'remember'].includes(k) && typeof x === 'string');
 /** Dono de um registro: id de um bebê ou o perfil da mãe (-1). */
+const isToothCodeValue: Check = (v) => isToothCode(v);
 const isOwnerId: Check = (v) => isId(v) || v === MOTHER_OWNER;
 const oneOf =
   (options: readonly string[]): Check =>
@@ -361,6 +373,8 @@ const SPECS: Record<keyof BackupData, Spec> = {
     dateTime: isDateTime,
     title: isString,
     description: optional(isString),
+    kind: optional(oneOf(['BIRTH_STORY'] as const)),
+    story: optional(isBirthStory),
   },
   photos: {
     id: isId,
@@ -484,6 +498,30 @@ const SPECS: Record<keyof BackupData, Spec> = {
     answeredAt: optional(isDateTime),
     appointmentId: optional(isId),
   },
+  letters: {
+    id: isId,
+    babyId: isOwnerId,
+    writtenAt: isDate,
+    openOn: isDate,
+    title: isString,
+    text: isString,
+    openedAt: optional(isDate),
+  },
+  visits: {
+    id: isId,
+    babyId: isOwnerId,
+    date: isDate,
+    who: isString,
+    gift: optional(isString),
+    thanked: isBool,
+    notes: optional(isString),
+  },
+  teeth: {
+    id: isId,
+    babyId: isOwnerId,
+    code: isToothCodeValue,
+    date: isDate,
+  },
   milkExpressions: {
     id: isId,
     babyId: isOwnerId,
@@ -559,7 +597,7 @@ for (const spec of Object.values(SPECS)) {
 }
 
 /** Tabelas que cópias antigas podem não ter. */
-const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps', 'diapers', 'temperatures', 'activities', 'routineItems', 'routineChecks', 'allergies', 'contacts', 'questions', 'babyNames', 'glucose', 'birthPlans', 'exams', 'moods', 'milkExpressions'];
+const NEW_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'milestones', 'checklist', 'trackers', 'sleeps', 'diapers', 'temperatures', 'activities', 'routineItems', 'routineChecks', 'allergies', 'contacts', 'questions', 'babyNames', 'glucose', 'birthPlans', 'exams', 'moods', 'milkExpressions', 'letters', 'visits', 'teeth'];
 /** Tabelas que não apontam para um bebê (são da mãe). */
 const OWNERLESS_TABLES: (keyof BackupData)[] = ['mother', 'pregnancies', 'checklist', 'trackers', 'contacts'];
 
@@ -675,6 +713,9 @@ export async function restoreBackup(
     await db.exams.bulkAdd(data.exams as never[]);
     await db.moods.bulkAdd(data.moods as never[]);
     await db.milkExpressions.bulkAdd(data.milkExpressions as never[]);
+    await db.letters.bulkAdd(data.letters as never[]);
+    await db.visits.bulkAdd(data.visits as never[]);
+    await db.teeth.bulkAdd(data.teeth as never[]);
   });
 
   // O bebê ativo salvo pode não existir na cópia.

@@ -46,7 +46,11 @@ import { GlucoseScreen } from './screens/glucose';
 import { NamesScreen } from './screens/names';
 import { MilkScreen } from './screens/milk';
 import { MoodScreen } from './screens/mood';
+import { BirthStoryScreen } from './screens/birthStory';
+import { TeethScreen } from './screens/teeth';
+import { LettersScreen } from './screens/letters';
 import { PackScreen } from './screens/pack';
+import { VisitsScreen } from './screens/visits';
 import { PelvicScreen } from './screens/pelvic';
 import { ReturnToWorkScreen } from './screens/returnToWork';
 import { PostpartumScreen } from './screens/postpartum';
@@ -84,6 +88,10 @@ const TITLES: Record<string, string> = {
   'pos-parto': 'Pós-parto',
   humor: 'Humor e bem-estar',
   leite: 'Ordenha e estoque',
+  cartas: 'Cartas para o bebê',
+  visitas: 'Visitas e presentes',
+  dentes: 'Dentes de leite',
+  'relato-de-parto': 'Relato do parto',
   'assoalho-pelvico': 'Assoalho pélvico',
   'volta-ao-trabalho': 'Volta ao trabalho',
   pacote: 'Modo babá',
@@ -148,6 +156,14 @@ function Screen({ route }: { route: Route }) {
       return <MoodScreen />;
     case 'leite':
       return <MilkScreen />;
+    case 'cartas':
+      return <LettersScreen />;
+    case 'visitas':
+      return <VisitsScreen />;
+    case 'dentes':
+      return <TeethScreen />;
+    case 'relato-de-parto':
+      return <BirthStoryScreen />;
     case 'assoalho-pelvico':
       return <PelvicScreen />;
     case 'volta-ao-trabalho':

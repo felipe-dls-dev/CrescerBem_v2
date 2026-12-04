@@ -11,6 +11,10 @@ import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
 import { QUESTIONS_MAX, cleanAnswer, cleanQuestionText } from '../domain/questions';
+import { BIRTH_STORY_TITLE, birthStoryOf, cleanStory, composeStory, isStoryEmpty, storyDateTime, type StoryKey } from '../domain/birthStory';
+import { cleanLetterText, cleanLetterTitle } from '../domain/letters';
+import { cleanGift, cleanVisitNotes, cleanWho } from '../domain/visits';
+import { isToothCode, validTeeth } from '../domain/teeth';
 import { MILK_ML_RANGE } from '../domain/milk';
 import { cleanMoodNote, isEnergy, isMood } from '../domain/mood';
 import { examDate, examToTimelineItem, sortedExams } from '../domain/exams';
@@ -60,7 +64,10 @@ import type {
   BabyName,
   BirthPlan,
   Exam,
+  Letter,
   MilkExpression,
+  Visit,
+  Tooth,
   MoodEntry,
   GlucoseReading,
   GlucoseTarget,
@@ -544,6 +551,64 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const { matched } = matchVotes(all, votes);
       for (const { name, vote } of matched) await db.babyNames.update(name.id!, { partnerScore: vote.s, partnerNote: cleanNote(vote.x) });
       return matched.length;
+    },
+  };
+
+  // --- Cartas para o bebê (lacradas até o dia de abrir) ---
+
+  const letters = {
+    list: (babyId: number): Promise<Letter[]> => db.letters.where('babyId').equals(babyId).toArray(),
+
+    /** Guarda (ou troca) uma carta, limpando título e texto. Devolve false se faltar título, texto ou o dia de abrir. */
+    async save(item: Letter): Promise<boolean> {
+      const title = cleanLetterTitle(item.title);
+      const text = cleanLetterText(item.text);
+      if (!title || !text || !item.openOn) return false;
+      await save(db.letters, { ...item, title, text });
+      return true;
+    },
+
+    /** A mãe abriu a carta (no dia ou antes da hora, a pedido dela). */
+    open: (id: number, day: LocalDate = today()) => db.letters.update(id, { openedAt: day }),
+
+    remove: (id: number): Promise<void> => db.letters.delete(id),
+  };
+
+  // --- Visitas e presentes (por bebê; nomes de terceiros ficam só no aparelho) ---
+
+  const visits = {
+    list: (babyId: number): Promise<Visit[]> => db.visits.where('babyId').equals(babyId).toArray(),
+
+    async save(item: Visit): Promise<boolean> {
+      const who = cleanWho(item.who);
+      if (!who || !item.date) return false;
+      await save(db.visits, { ...item, who, gift: cleanGift(item.gift), notes: cleanVisitNotes(item.notes), thanked: item.thanked === true });
+      return true;
+    },
+
+    setThanked: (id: number, thanked: boolean) => db.visits.update(id, { thanked }),
+
+    remove: (id: number): Promise<void> => db.visits.delete(id),
+  };
+
+  // --- Dentes de leite (por bebê: a data em que cada um dos 20 apareceu) ---
+
+  const teeth = {
+    list: async (babyId: number): Promise<Tooth[]> => validTeeth(await db.teeth.where('babyId').equals(babyId).toArray()),
+
+    /** Marca (ou troca a data de) um dente. Um registro por dente: se houver repetido de uma cópia antiga, os extras saem. */
+    async mark(babyId: number, code: number, date: LocalDate): Promise<boolean> {
+      if (!isToothCode(code) || !date) return false;
+      const same = (await db.teeth.where('babyId').equals(babyId).toArray()).filter((t) => t.code === code);
+      const [first, ...extra] = same;
+      await save(db.teeth, { ...(first ?? {}), babyId, code, date });
+      for (const t of extra) await db.teeth.delete(t.id!);
+      return true;
+    },
+
+    /** Desmarca o dente (apaga o registro; não vai para a lixeira, porque é só uma data). */
+    async unmark(babyId: number, code: number): Promise<void> {
+      await db.teeth.where('babyId').equals(babyId).and((t) => t.code === code).delete();
     },
   };
 
@@ -1056,6 +1121,27 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     getMoment: (id: number) => db.moments.get(id),
     saveMoment: (item: Moment) => save(db.moments, item),
 
+    /** O relato de parto do bebê (um momento especial), ou undefined. */
+    async getBirthStory(babyId: number): Promise<Moment | undefined> {
+      return birthStoryOf(await db.moments.where('babyId').equals(babyId).toArray());
+    },
+
+    /**
+     * Guarda o relato: cria o momento ou troca o que já existe. Sem nenhuma resposta, apaga o momento do relato (o relato
+     * não vai para a lixeira, porque o que ela escreveu nele fica na tela até ela confirmar).
+     */
+    async saveBirthStory(babyId: number, birthDate: LocalDate, birthTime: string | null | undefined, input: Partial<Record<StoryKey, string | null | undefined>>): Promise<'SAVED' | 'REMOVED' | 'NOTHING'> {
+      const existing = birthStoryOf(await db.moments.where('babyId').equals(babyId).toArray());
+      const story = cleanStory(input);
+      if (isStoryEmpty(story)) {
+        if (!existing) return 'NOTHING';
+        await db.moments.delete(existing.id!);
+        return 'REMOVED';
+      }
+      await save(db.moments, { ...(existing ?? {}), babyId, dateTime: storyDateTime(birthDate, birthTime), title: BIRTH_STORY_TITLE, description: composeStory(story), kind: 'BIRTH_STORY', story });
+      return 'SAVED';
+    },
+
     /**
      * Manda o registro e as fotos dele para a lixeira (ficam lá por 30 dias, com "Desfazer").
      * Retorna os ids na lixeira, para desfazer.
@@ -1141,7 +1227,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const marks = babyId === MOTHER_OWNER ? [] : await milestones.list(babyId);
       const mine = babyId === MOTHER_OWNER ? await mother.get() : undefined;
       const glucoseReadings = babyId === MOTHER_OWNER && mine?.tracksGlucose ? await glucose.list(babyId) : [];
-      return { ...data, glucose: glucoseReadings, glucoseTargets: mine?.glucoseTargets ?? [], growthHistory, dueDate, milestones: marks, allergies: await allergies.list(babyId), questions: await questions.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
+      return { ...data, glucose: glucoseReadings, glucoseTargets: mine?.glucoseTargets ?? [], growthHistory, dueDate, milestones: marks, teeth: babyId === MOTHER_OWNER ? [] : await teeth.list(babyId), allergies: await allergies.list(babyId), questions: await questions.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
     },
   };
 
@@ -1155,7 +1241,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, glucose, birthPlans, moods, milk, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, glucose, birthPlans, moods, milk, letters, visits, teeth, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

@@ -11,6 +11,7 @@ import { FULL_TERM_DAYS, MAX_GESTATION_DAYS, Gestation, datingMethodLabel } from
 import { foodsIntroduced } from './insights';
 import { measurementLabel } from './labels';
 import type { ReportData } from './report';
+import { firstTooth, toothName, type ToothCode } from './teeth';
 import { vaccineDisplayStatus, vaccineReferenceDate, vaccineTitle } from './vaccineRules';
 import { ALL_MILESTONES } from '../content/milestones';
 import type { Baby, LocalDate, LocalTime, MilestoneRecord, Pregnancy, RecordType } from './types';
@@ -153,6 +154,10 @@ function recordEvents(data: ReportData, today: LocalDate): JourneyEvent[] {
         record: { type: 'APPOINTMENT', id: a.id! },
       }),
     );
+  }
+  const tooth = firstTooth(data.teeth ?? []);
+  if (tooth) {
+    out.push(make(today, { key: 'TOOTH:first', kind: 'RECORD', date: tooth.date, title: 'Primeiro dente', detail: toothName(tooth.code as ToothCode) }));
   }
   for (const f of foodsIntroduced(data.feedings)) {
     out.push(make(today, { key: `FOOD:${f.food.toLowerCase()}`, kind: 'RECORD', date: f.first, title: `Primeira vez: ${f.food}` }));

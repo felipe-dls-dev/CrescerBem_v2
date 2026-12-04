@@ -22,13 +22,13 @@ test('checklist: marcar, acrescentar, tirar e trazer de volta, com progresso; so
   await expect(page.getByRole('heading', { name: 'Checklist da maternidade', level: 1 })).toBeVisible();
   await expect(page.getByText('É só uma sugestão: tire o que não serve para você')).toBeVisible();
   const total = page.locator('.card', { hasText: 'itens prontos' });
-  await expect(total).toContainText('0 de 29');
+  await expect(total).toContainText('0 de 35');
   await expect(page.locator('summary', { hasText: 'Documentos' })).toContainText('0 de 6');
   await expectAccessible(page, 'checklist-vazio');
 
   // Marcar (aparece na hora) e ver o progresso.
   await page.getByRole('checkbox', { name: /^Documento de identidade com foto/ }).check();
-  await expect(total).toContainText('1 de 29');
+  await expect(total).toContainText('1 de 35');
   await expect(page.locator('summary', { hasText: 'Documentos' })).toContainText('1 de 6');
 
   // Acrescentar um item próprio em "Casa e enxoval".
@@ -39,21 +39,21 @@ test('checklist: marcar, acrescentar, tirar e trazer de volta, com progresso; so
   await input.press('Enter');
   await expect(page.getByRole('checkbox', { name: 'Pintar o quarto do bebê' })).toBeVisible();
   await expect(input).toHaveValue('');
-  await expect(total).toContainText('1 de 30');
+  await expect(total).toContainText('1 de 36');
   await page.getByRole('checkbox', { name: 'Pintar o quarto do bebê' }).check();
-  await expect(total).toContainText('2 de 30');
+  await expect(total).toContainText('2 de 36');
 
   // Tirar uma sugestão e um item próprio.
   await page.getByRole('button', { name: /^Tirar da lista: Termômetro/ }).click();
   await expect(page.getByRole('checkbox', { name: 'Termômetro' })).toHaveCount(0);
-  await expect(total).toContainText('2 de 29');
+  await expect(total).toContainText('2 de 35');
   await page.getByRole('button', { name: 'Tirar da lista: Pintar o quarto do bebê' }).click();
   await expect(page.getByRole('checkbox', { name: 'Pintar o quarto do bebê' })).toHaveCount(0);
-  await expect(total).toContainText('1 de 28');
+  await expect(total).toContainText('1 de 34');
 
   // Recarregar mantém tudo.
   await page.reload();
-  await expect(page.locator('.card', { hasText: 'itens prontos' })).toContainText('1 de 28');
+  await expect(page.locator('.card', { hasText: 'itens prontos' })).toContainText('1 de 34');
   await openSection(page, 'Documentos');
   await expect(page.getByRole('checkbox', { name: /^Documento de identidade com foto/ })).toBeChecked();
 
@@ -62,7 +62,7 @@ test('checklist: marcar, acrescentar, tirar e trazer de volta, com progresso; so
   await openSection(page, 'Casa e enxoval');
   await expect(page.getByRole('checkbox', { name: 'Termômetro' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Trazer de volta/ })).toHaveCount(0);
-  await expect(page.locator('.card', { hasText: 'itens prontos' })).toContainText('1 de 29');
+  await expect(page.locator('.card', { hasText: 'itens prontos' })).toContainText('1 de 35');
   await expectAccessible(page, 'checklist-completo');
 });
 

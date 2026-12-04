@@ -22,7 +22,9 @@ interface Loaded {
 
 export function JourneyTab({ owner }: { owner: Baby }) {
   const state = useLive(async (): Promise<Loaded> => {
-    const data = await repos.timeline.loadData(owner.id!, '1900-01-01', '2100-12-31');
+    const loaded = await repos.timeline.loadData(owner.id!, '1900-01-01', '2100-12-31');
+    // Os dentes não são um registro de linha do tempo: só o primeiro entra na Jornada.
+    const data = { ...loaded, teeth: owner.isMother ? [] : await repos.teeth.list(owner.id!) };
     const pregnancy = owner.isMother ? await repos.pregnancies.latest() : await repos.pregnancies.forBaby(owner.id!);
     const ids = pregnancy?.babyIds ?? [];
     const born = ids.length > 0 ? (await repos.babies.list()).filter((b) => ids.includes(b.id!)) : [];

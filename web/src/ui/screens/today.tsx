@@ -13,6 +13,7 @@ import { QuickLogCard } from '../quickLog';
 import { RoutineCard } from '../routineCard';
 import { PregnancySummary, PregnancyToday, ToolsCard, usePregnancy } from './pregnancy';
 import { StageCard } from '../stageCard';
+import { LettersRow } from '../lettersRow';
 import { PostpartumRow } from '../postpartumRow';
 import { ReturnToWorkRow } from '../returnToWorkRow';
 import { Welcome } from '../welcome';
@@ -130,6 +131,10 @@ export function TodayScreen() {
         {baby.isMother && <PostpartumRow />}
         {baby.isMother && <ReturnToWorkRow />}
         {baby.isMother && <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />}
+        {!baby.isMother && <LettersRow babyId={baby.id!} />}
+        <Row href="#/visitas" headline="Visitas e presentes" support="Quem visitou e quem falta agradecer" actionLabel="Abrir visitas e presentes" />
+        {!baby.isMother && <Row href="#/dentes" headline="Dentes de leite" support="Marque a data em que cada dente apareceu" actionLabel="Abrir os dentes de leite" />}
+        {!baby.isMother && <Row href="#/relato-de-parto" headline="Relato do parto" support="Guarde como foi o nascimento, do seu jeito" actionLabel="Abrir o relato do parto" />}
         {!baby.isMother && <Row href="#/modo-baba" headline="Modo babá" support="Mande um resumo do dia para quem vai cuidar do bebê" actionLabel="Abrir o modo babá" />}
       </Card>
 

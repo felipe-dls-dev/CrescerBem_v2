@@ -1091,3 +1091,122 @@ describe('volta ao trabalho na cópia de segurança', () => {
     await expect(restoreBackup(db, bad((d) => (d.mother[0].milkGoalMl = 800.5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('relato de parto na cópia de segurança', () => {
+  it('ida e volta mantém o tipo e as respostas do momento', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveBirthStory(babyId, '2026-09-01', null, { started: 'De madrugada.', remember: 'A música.' });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect((await other.moments.toArray()).find((m) => m.kind === 'BIRTH_STORY')).toMatchObject({ story: { started: 'De madrugada.', remember: 'A música.' } });
+  });
+
+  it('tipo desconhecido, resposta que não é texto e resposta desconhecida são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.records.saveBirthStory(babyId, '2026-09-01', null, { started: 'De madrugada.' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (m: Record<string, any>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data.moments.find((m: Record<string, any>) => m.kind === 'BIRTH_STORY'));
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((m) => (m.kind = 'OUTRO')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((m) => (m.story.started = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((m) => (m.story.segredo = 'x')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+
+
+describe('cartas e visitas na cópia de segurança', () => {
+  it('ida e volta mantém as cartas (com a carta aberta) e as visitas', async () => {
+    const babyId = await fill(repos);
+    await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'Lacrada', text: 'a' });
+    await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-01-01', title: 'Aberta', text: 'b', openedAt: '2027-01-02' });
+    await repos.visits.save({ babyId, date: '2026-09-05', who: 'Tia Ana', gift: 'Macacão', thanked: true, notes: 'trouxe bolo' });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.letters.toArray()).toEqual(await db.letters.toArray());
+    expect(await other.visits.toArray()).toEqual(await db.visits.toArray());
+  });
+
+  it('cópia da versão 22 (sem cartas nem visitas) continua restaurando e esvazia as atuais', async () => {
+    const babyId = await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 22;
+    delete envelope.data.letters;
+    delete envelope.data.visits;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.babies.add({ name: 'Antigo', birthDate: '2026-01-01', colorIndex: 0 });
+    await other.letters.add({ babyId: 1, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'A', text: 'a' });
+    await other.visits.add({ babyId: 1, date: '2026-09-05', who: 'X', thanked: false });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.letters.count()).toBe(0);
+    expect(await other.visits.count()).toBe(0);
+    expect(babyId).toBeGreaterThan(0);
+  });
+
+  it('data inválida, visita sem nome em texto, "agradeci" que não é verdadeiro/falso e dono inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.letters.save({ babyId, writtenAt: '2026-11-19', openOn: '2027-08-19', title: 'A', text: 'a' });
+    await repos.visits.save({ babyId, date: '2026-09-05', who: 'Tia Ana', thanked: false });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.letters[0].openOn = '2027-13-45')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.letters[0].text = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.letters[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.visits[0].who = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.visits[0].thanked = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+
+
+describe('dentes na cópia de segurança', () => {
+  it('ida e volta mantém os dentes', async () => {
+    const babyId = await fill(repos);
+    await repos.teeth.mark(babyId, 51, '2026-08-01');
+    await repos.teeth.mark(babyId, 85, '2026-10-01');
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.teeth.toArray()).toEqual(await db.teeth.toArray());
+  });
+
+  it('cópia da versão 23 (sem dentes) continua restaurando e esvazia os atuais', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 23;
+    delete envelope.data.teeth;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.babies.add({ name: 'Antigo', birthDate: '2026-01-01', colorIndex: 0 });
+    await other.teeth.add({ babyId: 1, code: 51, date: '2026-08-01' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.teeth.count()).toBe(0);
+  });
+
+  it('código de dente permanente, data inválida e dono inexistente são recusados', async () => {
+    const babyId = await fill(repos);
+    await repos.teeth.mark(babyId, 51, '2026-08-01');
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.teeth[0].code = 11)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.teeth[0].code = '51')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.teeth[0].date = '2026-13-45')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.teeth[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

@@ -31,6 +31,7 @@ import {
   ALL_MEASUREMENT_TYPES,
   type Activity,
   type Allergy,
+  type Tooth,
   type Appointment,
   type Baby,
   type Diaper,
@@ -88,6 +89,8 @@ export interface ReportData {
   growthHistory?: GrowthMeasurement[];
   /** Data provável do parto da gestação atual (só no relatório da mãe). */
   dueDate?: LocalDate | null;
+  /** Dentes de leite marcados (só a Jornada usa: o primeiro dente). */
+  teeth?: Tooth[];
   /** Alergias anotadas no perfil (aparecem no relatório, de qualquer período). */
   allergies?: Allergy[];
   /** Perguntas e respostas do perfil (as em aberto sempre; as respondidas só as do período). */

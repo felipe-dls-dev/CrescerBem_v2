@@ -525,3 +525,44 @@ Item 17 do plano (tarefa 64). **Nenhuma tabela nova**: as sessões terminadas vi
 - **Os tempos são só os que a mãe digitar** (contrair, relaxar, repetições, séries e descanso, cada um com limites de bom senso: 1 a 60 s, 1 a 50 repetições, 1 a 20 séries, até 300 s de descanso). **O app não traz valores recomendados e não ensina a técnica**: a Caderneta Brasileira da Gestante (2026) não trata do exercício do assoalho pélvico, então o texto manda pedir a orientação à equipe de saúde (UBS, fisioterapeuta ou equipe multiprofissional). Sem tempos digitados não dá para começar.
 - **Divergência do plano:** o lembrete pela Agenda do Google não foi criado (a Agenda só leva consultas, vacinas e remédios).
 - Revisão de saúde dos textos: pendente (são avisos curtos, sem conteúdo clínico próprio).
+
+
+## 49. Relato do parto
+
+Item 35 do plano (tarefa 64). **Nenhuma tabela nova**: o relato é **um momento** do bebê (`moments`) com os campos novos opcionais `kind` (`BIRTH_STORY`) e `story` (as respostas), que já entra na cópia de segurança, na Jornada e na busca. Só existe um por bebê, na data do nascimento.
+
+- **O que guarda:** respostas em texto a quatro perguntas abertas (como tudo começou, quem estava, o primeiro encontro, o que quer lembrar), cada uma com limite de tamanho. **Todas podem ficar em branco**; salvar com tudo vazio apaga o momento (apagamento definitivo, sem lixeira, porque é o próprio texto dela).
+- **Cuidado com o tema:** a tela avisa que o relato é só dela e que, se lembrar do parto trouxer sofrimento, ela pode procurar a UBS ou ligar para o CVV (188). Não há pergunta clínica, nota nem comparação.
+- **O que o app NÃO faz:** não analisa o texto e não manda para fora do aparelho. Como é um momento, ele se comporta como os outros momentos: **aparece na Jornada (um trecho do texto), no PDF do relatório e na busca**; no link compartilhado da Jornada vai **só o título** "Relato do parto", nunca o texto. Quem não quiser o texto no PDF, não preenche. Cópia antiga (sem `kind`/`story`) continua restaurando.
+- Revisão de saúde dos textos: não se aplica (as perguntas não trazem conteúdo clínico).
+
+
+## 50. Cartas para o bebê
+
+Item 32 do plano (tarefa 64). Tabela nova `letters` (versão 20 do banco, cópia na versão 23; cópias antigas continuam restaurando e esvaziam a tabela). **Divergência do plano:** cada carta pertence ao **bebê** (`babyId`), não à mãe, para quem só tem o bebê cadastrado também poder usar.
+
+- **O que guarda:** título, texto, dia de escrever, **dia de abrir** (precisa ser depois de hoje ao lacrar) e, quando abre, o dia em que abriu.
+- **Lacrada de verdade só na tela:** até o dia de abrir, a lista mostra **só o título e a data**; o texto não aparece em lugar nenhum da interface. **Isto não é criptografia** e a tela diz isso: quem tiver o aparelho desbloqueado ou a cópia de segurança consegue ler o texto. Abrir antes da data pede confirmação ("deixa de ser uma surpresa"). Quando chega o dia, a tela Hoje mostra "Há uma carta para abrir".
+- **O que o app NÃO faz:** a carta **não vai para o PDF, para a busca, para os links nem para a Agenda do Google**; só para a cópia de segurança (como todo o resto do aparelho). Apagar pede confirmação e não tem lixeira. Excluir o bebê leva as cartas dele.
+- Revisão de privacidade pelo QA: pendente (texto livre e pessoal; a cópia de segurança leva o texto sem proteção extra).
+
+
+## 51. Visitas e presentes
+
+Item 34 do plano (tarefa 64). Tabela nova `visits` (versão 20 do banco, cópia na versão 23). **Divergência do plano:** pertence ao **bebê**, não à mãe.
+
+- **O que guarda:** quem visitou (nome ou apelido), a data, o presente (opcional), uma observação (opcional) e se **já agradeceu**. A tela destaca "Falta agradecer" com a lista de quem ainda não foi agradecido.
+- **São nomes de pessoas de fora, que não sabem que estão no app.** Por isso os nomes ficam **só neste aparelho e na cópia de segurança**: não vão para o PDF, para a busca, para os links nem para a Agenda. Apagar a visita é definitivo (sem lixeira); excluir o bebê leva as visitas dele.
+- Revisão de privacidade pelo QA: pendente (dados de terceiros; vale conferir se o texto da tela basta para a mãe entender onde ficam).
+
+
+
+## 52. Dentes de leite
+
+Item 25 do plano (tarefa 64). Tabela nova `teeth` (versão 21 do banco, cópia de segurança na versão 24; cópias antigas continuam restaurando e esvaziam a tabela). Um registro por dente e por bebê: o **código FDI** (51 a 55, 61 a 65, 71 a 75 e 81 a 85, os 20 dentes de leite) e a **data** em que apareceu. Excluir o bebê leva os dentes dele.
+
+- **O que faz:** a tela "Dentes de leite" (Hoje, perfil do bebê) mostra um desenho da boca e a lista dos 20 dentes, de cima e de baixo, com botões para marcar a data, mudar a data e desmarcar (com confirmação). O **primeiro dente** aparece na Jornada ("Primeiro dente", com o nome do dente). Quem usa teclado ou leitor de tela faz tudo pela lista: o desenho é uma imagem com texto equivalente.
+- **Fontes (conferidas em 04/12/2026):** *Caderneta de Saúde da Criança* (Ministério da Saúde, 12ª edição, 2018), "Saúde bucal": primeiro dente de leite aos **5 a 6 meses** (com possível alteração do sono, mais saliva, coceira na gengiva e irritabilidade), primeiro molar de leite aos **10 a 12 meses**, os **20 dentes aos 3 anos**, e a orientação de limpeza (escova pequena de cerdas macias, menos que um grão de arroz de creme dental com flúor, duas vezes ao dia). *Linhas de Cuidado* do Ministério da Saúde (puericultura, "Saúde bucal"): incisivos inferiores entre o 6º e o 8º mês, superiores entre o 8º e o 10º, "o retardo na erupção não deve ser motivo de preocupação, pois ainda poderá ocorrer até o décimo sexto mês" e a primeira consulta odontológica entre o primeiro dente e os 12 meses. A página das Linhas de Cuidado foi lida por um agente auxiliar e conferida contra a busca; vale reconferir o trecho na revisão de saúde.
+- **O que o app NÃO faz:** **caninos e segundos molares ficam sem idade**, porque as fontes lidas não trazem; o app não inventa. **Não avalia se a criança está no tempo certo**, não alerta por atraso e não faz diagnóstico: a tela diz que cada criança tem o seu tempo e manda conversar com a equipe de saúde ou o dentista em caso de dúvida. O dente não é um registro de linha do tempo: não vai para Hoje, Calendário, lixeira, PDF do relatório nem busca; desmarcar apaga a data (sem lixeira).
+- **Divergência do plano:** o desenho é simples (20 elipses em dois arcos), sem a ordem típica completa de erupção, pelo motivo acima.
+- Revisão de saúde dos textos: pendente (são os trechos oficiais acima, parafraseados).
