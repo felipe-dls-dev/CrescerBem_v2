@@ -49,7 +49,7 @@ export function ReportScreen() {
 
   return (
     <>
-      <h1>Relatórios</h1>
+      <h1 className="sr-only">Relatórios</h1>
       {!selected ? (
         <NoBaby>Cadastre a gestação ou o bebê e faça alguns registros para ver os relatórios.</NoBaby>
       ) : (
