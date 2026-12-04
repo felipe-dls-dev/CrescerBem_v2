@@ -33,7 +33,7 @@ export const PRIVACY_SECTIONS: HelpSection[] = [
     id: 'compartilhar',
     title: 'Compartilhar a jornada e o PDF (por escolha sua)',
     paragraphs: [
-      'Na Jornada, “Compartilhar a jornada” cria um link só de leitura com um resumo: títulos e datas, sem fotos, descrições, locais, profissionais, remédios nem sintomas. As medidas só entram se você marcar. Os dados vão dentro do próprio link e não passam por servidor do Crescer Bem.',
+      'Na Jornada, “Compartilhar a jornada” cria um link só de leitura com um resumo: títulos e datas, sem fotos, descrições, locais, profissionais, remédios, sintomas nem exames. As medidas só entram se você marcar. Os dados vão dentro do próprio link e não passam por servidor do Crescer Bem.',
       'Mesmo assim, quem tiver o link vê o resumo, e os aplicativos de mensagem guardam o que você enviar. O link é uma foto do dia em que foi criado e não atualiza sozinho. O PDF de Relatórios também só sai do aparelho se você tocar em “Compartilhar” ou enviar o arquivo por conta própria.',
     ],
   },
@@ -114,7 +114,7 @@ export const REMINDERS_NOTE =
   'O Crescer Bem não envia avisos sozinho. Para receber lembretes de consultas, vacinas e remédios, ligue o Google Agenda em Ajustes. Sem isso, confira os compromissos na tela Hoje.';
 
 export const AGENDA_INTRO =
-  'O Crescer Bem pode colocar consultas, vacinas e horários de remédios numa agenda chamada “Crescer Bem”, na sua conta Google. Os avisos chegam pelo Google Agenda, mesmo com o Crescer Bem fechado.';
+  'O Crescer Bem pode colocar consultas, vacinas, horários de remédios e, se você quiser, mesversários e o dia de abrir as cartas numa agenda chamada “Crescer Bem”, na sua conta Google. Os avisos chegam pelo Google Agenda, mesmo com o Crescer Bem fechado.';
 
 export const AGENDA_CONSENT =
   'Ao conectar, esses compromissos passam a ficar também nos servidores do Google, conforme a política de privacidade do Google. O Crescer Bem não tem servidor: tudo vai direto deste aparelho para a sua conta, e o app só consegue mexer na agenda que ele mesmo cria. Fotos, sintomas, medidas e alimentação nunca são enviados. Você pode desligar quando quiser; ao desligar, a agenda “Crescer Bem” é apagada.';

@@ -31,6 +31,12 @@ export const MOTHER_TABS = [
   { path: 'relatorio', label: 'Relatórios', icon: 'report' },
 ] as const satisfies readonly TabDef[];
 
+/**
+ * As abas da mãe. Depois que o bebê nasceu (e sem outra gestação em curso), a aba "Gestação" passa a se chamar "Pós-parto": o
+ * caminho continua o mesmo (`gestacao`), só o nome e o conteúdo mudam.
+ */
+export const motherTabs = (postpartum: boolean): readonly TabDef[] => (postpartum ? MOTHER_TABS.map((t) => (t.path === 'gestacao' ? { ...t, label: 'Pós-parto' } : t)) : MOTHER_TABS);
+
 export type TabPath = (typeof TABS)[number]['path'];
 
 export interface Route {

@@ -203,3 +203,43 @@ test('sem o sexo do bebê a tela pede a informação; prematuro vê o aviso de i
   await expect(page.getByText('Como o bebê nasceu com menos de 37 semanas (36), a curva usa a idade corrigida.')).toBeVisible();
   await expect(page.getByText(/Eixo horizontal: idade em meses \(idade corrigida\)/)).toBeVisible();
 });
+
+test('evolução do bebê: sono e fraldas por dia, só com o que foi anotado e sem metas', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/#/form/BABY');
+  await page.getByLabel(/^Nome ou apelido/).fill('Bebê Rotina');
+  await page.getByLabel(/^Data de nascimento/).fill(dayOffset(-30));
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Bebê Rotina tem')).toBeVisible();
+
+  // Sem registro: a seção explica.
+  await page.goto('/#/relatorio');
+  await expect(page.getByRole('heading', { name: 'Sono e fraldas' })).toBeVisible();
+  await expect(page.getByText('Nada de sono nem de fraldas registrado.')).toBeVisible();
+
+  // Um sono de 1 h 30 e duas trocas de fralda de ontem (gravados direto no banco com o app aberto).
+  const day = dayOffset(-1);
+  await page.evaluate(
+    (d) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('crescer-bem');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['sleeps', 'diapers'], 'readwrite');
+          tx.objectStore('sleeps').put({ babyId: 1, start: `${d}T13:00`, end: `${d}T14:30` });
+          tx.objectStore('diapers').put({ babyId: 1, dateTime: `${d}T09:00`, pee: true, poop: false });
+          tx.objectStore('diapers').put({ babyId: 1, dateTime: `${d}T15:00`, pee: true, poop: true });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    day,
+  );
+  await page.reload();
+  await expect(page.getByRole('img', { name: 'Horas de sono registradas por dia no período.' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Número de trocas de fralda por dia no período.' })).toBeVisible();
+  await expect(page.getByText(/1 h 30 min de sono por dia/)).toBeVisible();
+  await expect(page.getByText(/2,0 troca\(s\) de fralda por dia/)).toBeVisible();
+  await expect(page.getByText(/não tem meta de horas de sono nem de trocas/)).toBeVisible();
+  await expectAccessible(page, 'evolucao-sono-fraldas');
+});

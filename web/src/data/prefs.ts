@@ -28,6 +28,12 @@ export const PREF_KEYS = {
   firstStepsHidden: 'crescerbem.primeirosPassosOcultos',
   /** Data da última cópia de segurança salva (só a data, para os "Primeiros passos"). */
   lastBackup: 'crescerbem.ultimaCopia',
+  /** Avisos neste aparelho (remédio e consulta) ligados: "1". */
+  localReminders: 'crescerbem.avisosLocais',
+  /** Lembretes que já avisaram (só chaves e o dia), para não repetir. */
+  remindersNotified: 'crescerbem.avisosAvisados',
+  /** Atalhos de Hoje que a pessoa escondeu (ids separados por vírgula). */
+  hiddenTools: 'crescerbem.ferramentasOcultas',
 } as const;
 
 /** Preferências que sobrevivem ao "Apagar todos os dados": não são dados, só o que a pessoa já viu. */
@@ -44,6 +50,10 @@ export interface AgendaPrefs {
   appointments: boolean;
   vaccines: boolean;
   medications: boolean;
+  /** Mesversários de 1 a 12 meses (opcional: quem já tinha a Agenda ligada não recebe sem escolher). */
+  monthiversaries: boolean;
+  /** O dia de abrir cada carta para o bebê (só o dia: nunca o título nem o texto). */
+  letters: boolean;
   details: boolean;
   /** Última sincronia completa (data e hora local). */
   lastSyncAt: string | null;
@@ -63,6 +73,8 @@ function parseAgenda(raw: string | null): AgendaPrefs | null {
         appointments: p.appointments !== false,
         vaccines: p.vaccines !== false,
         medications: p.medications !== false,
+        monthiversaries: p.monthiversaries === true,
+        letters: p.letters === true,
         details: p.details === true,
         lastSyncAt: typeof p.lastSyncAt === 'string' ? p.lastSyncAt : null,
       };
@@ -144,6 +156,24 @@ export const Prefs = {
   setAgenda(value: AgendaPrefs | null): void {
     write(PREF_KEYS.agenda, value === null ? null : JSON.stringify(value));
     if (value === null) write(PREF_KEYS.agendaSent, null);
+    notify();
+  },
+
+  getHiddenTools(): string {
+    return read(PREF_KEYS.hiddenTools) ?? '';
+  },
+
+  setHiddenTools(value: string): void {
+    write(PREF_KEYS.hiddenTools, value === '' ? null : value);
+    notify();
+  },
+
+  getLocalReminders(): boolean {
+    return read(PREF_KEYS.localReminders) === '1';
+  },
+
+  setLocalReminders(on: boolean): void {
+    write(PREF_KEYS.localReminders, on ? '1' : null);
     notify();
   },
 

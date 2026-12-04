@@ -8,11 +8,12 @@
 //   bloqueio e em outros aparelhos ligados à conta. Detalhes só se a mãe escolher.
 
 import { atTime, minusDays, plusDays, plusMinutes, startOfDay } from '../domain/dates';
+import { MONTHIVERSARY_MAX, MONTHIVERSARY_MIN, monthTitle, monthiversaryDate } from '../domain/monthiversary';
 import { recordKey } from '../domain/report';
 import { vaccineReferenceDate } from '../domain/vaccineRules';
 import { motherOwner } from '../domain/owner';
 import { MOTHER_OWNER } from '../domain/types';
-import type { Appointment, Baby, LocalDate, LocalDateTime, MedicationDose, Mother, RecordType, Vaccine } from '../domain/types';
+import type { Appointment, Baby, Letter, LocalDate, LocalDateTime, MedicationDose, Mother, RecordType, Vaccine } from '../domain/types';
 
 export const CALENDAR_NAME = 'Crescer Bem';
 export const CALENDAR_DESCRIPTION = 'Compromissos enviados pelo app Crescer Bem. Para mudar, use o app.';
@@ -21,11 +22,15 @@ export interface AgendaOptions {
   appointments: boolean;
   vaccines: boolean;
   medications: boolean;
+  /** Mesversários de 1 a 12 meses de cada bebê. */
+  monthiversaries: boolean;
+  /** O dia de abrir cada carta ainda fechada. */
+  letters: boolean;
   /** Títulos com o nome do bebê, da consulta, da vacina ou do remédio. Desligado por padrão. */
   details: boolean;
 }
 
-export const DEFAULT_AGENDA_OPTIONS: AgendaOptions = { appointments: true, vaccines: true, medications: true, details: false };
+export const DEFAULT_AGENDA_OPTIONS: AgendaOptions = { appointments: true, vaccines: true, medications: true, monthiversaries: false, letters: false, details: false };
 
 /** Avisos em minutos antes do início. Consultas como no app Android (1 dia e 2 horas antes). */
 export const REMINDER_MINUTES = {
@@ -33,6 +38,9 @@ export const REMINDER_MINUTES = {
   /** Vacina é evento de dia inteiro: 6 horas antes da meia-noite = 18h da véspera. */
   VACCINE: [6 * 60],
   MEDICATION: [0],
+  /** Mesversário e carta são eventos de dia inteiro: 18h da véspera. */
+  MONTHIVERSARY: [6 * 60],
+  LETTER: [6 * 60],
 } as const;
 
 const APPOINTMENT_MINUTES = 60;
@@ -45,6 +53,8 @@ export interface AgendaInputs {
   appointments: Appointment[];
   vaccines: Vaccine[];
   medications: MedicationDose[];
+  /** Cartas para o bebê (só o dia de abrir vai para a agenda). */
+  letters?: Letter[];
 }
 
 export interface AgendaContext {
@@ -209,6 +219,54 @@ export function buildDesired(inputs: AgendaInputs, options: AgendaOptions, ctx: 
             reminders: REMINDER_MINUTES.MEDICATION,
           },
           deepLink(ctx.appUrl, 'MEDICATION', m.id),
+        ),
+      );
+    }
+  }
+
+  if (options.monthiversaries) {
+    for (const b of inputs.babies) {
+      if (b.id === undefined) continue;
+      for (let months = MONTHIVERSARY_MIN; months <= MONTHIVERSARY_MAX; months++) {
+        const date = monthiversaryDate(b.birthDate, months);
+        if (date < fromDate) continue;
+        result.push(
+          finish(
+            `MONTHIVERSARY:${b.id}:${months}`,
+            atTime(date),
+            {
+              summary: options.details ? `${monthTitle(months)} de ${b.name}` : 'Mesversário',
+              lines: options.details ? [`Bebê: ${b.name}`] : [],
+              start: { date },
+              end: { date: plusDays(date, 1) },
+              transparency: 'transparent',
+              reminders: REMINDER_MINUTES.MONTHIVERSARY,
+            },
+            `${ctx.appUrl}#/mesversario?mes=${months}`,
+          ),
+        );
+      }
+    }
+  }
+
+  if (options.letters) {
+    for (const l of inputs.letters ?? []) {
+      const baby = names.get(l.babyId);
+      // Só cartas ainda fechadas; o título e o texto da carta nunca vão para a agenda, nem com os detalhes ligados.
+      if (l.id === undefined || baby === undefined || l.openedAt || l.openOn < fromDate) continue;
+      result.push(
+        finish(
+          `LETTER:${l.id}`,
+          atTime(l.openOn),
+          {
+            summary: options.details ? `Carta para ${baby}` : 'Carta',
+            lines: options.details ? [`Bebê: ${baby}`] : [],
+            start: { date: l.openOn },
+            end: { date: plusDays(l.openOn, 1) },
+            transparency: 'transparent',
+            reminders: REMINDER_MINUTES.LETTER,
+          },
+          `${ctx.appUrl}#/cartas`,
         ),
       );
     }

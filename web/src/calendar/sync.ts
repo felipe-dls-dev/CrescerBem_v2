@@ -60,6 +60,8 @@ export const optionsOf = (p: AgendaPrefs): AgendaOptions => ({
   appointments: p.appointments,
   vaccines: p.vaccines,
   medications: p.medications,
+  monthiversaries: p.monthiversaries,
+  letters: p.letters,
   details: p.details,
 });
 
@@ -104,14 +106,15 @@ export function createAgendaSync(deps: AgendaSyncDeps) {
   }
 
   async function loadInputs(): Promise<AgendaInputs> {
-    const [babies, mother, appointments, vaccines, medications] = await Promise.all([
+    const [babies, mother, appointments, vaccines, medications, letters] = await Promise.all([
       db.babies.toArray(),
       db.mother.toCollection().first(),
       db.appointments.toArray(),
       db.vaccines.toArray(),
       db.medications.toArray(),
+      db.letters.toArray(),
     ]);
-    return { babies, mother, appointments, vaccines, medications };
+    return { babies, mother, appointments, vaccines, medications, letters };
   }
 
   const context = () => ({ today: clock.today(), timeZone: timeZone(), appUrl: appUrl() });

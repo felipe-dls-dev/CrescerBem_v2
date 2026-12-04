@@ -7,6 +7,9 @@ import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
 import { dateOf, daysBetween, minusDays, now, today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
+import { diapersByDay } from '../../domain/diaper';
+import { averageSleepMinutes, sleepByDay } from '../../domain/sleep';
+import { MINUTE, formatSpan } from '../../domain/trackers';
 import { POSITION_TEXT, ageAxis, growthChart, positionBand } from '../../domain/growthCurves';
 import {
   PRENATAL_TARGET,
@@ -286,6 +289,7 @@ function BabySections({ baby, data, start, day, period }: { baby: Baby; data: Re
     <>
       <GrowthSection baby={baby} data={data} />
       <FeedingSection data={data} day={day} period={period} />
+      <RoutineSection data={data} day={day} period={period} />
       <VaccinesSection data={data} day={day} />
     </>
   );
@@ -374,6 +378,61 @@ function GrowthSection({ baby, data }: { baby: Baby; data: ReportData }) {
       <p className="small-text muted">
         Referência educativa dos padrões de crescimento da OMS (de 0 a 24 meses). Cada bebê cresce no seu ritmo: o que importa é a tendência ao longo do tempo, e quem avalia é o pediatra.
       </p>
+    </Card>
+  );
+}
+
+/** Sono (horas por dia) e fraldas (trocas por dia) dos últimos 7 ou 30 dias. Só mostra o que foi anotado: sem metas. */
+function RoutineSection({ data, day, period }: { data: ReportData; day: LocalDate; period: Period }) {
+  const span = period === 7 ? 7 : 30;
+  const sleepDays = sleepByDay(data.sleeps, day, span);
+  const diaperDays = diapersByDay(data.diapers, day, span);
+  const hasSleep = data.sleeps.length > 0;
+  const hasDiapers = data.diapers.length > 0;
+  const every = Math.max(1, Math.ceil(span / 6));
+  const label = (d: { date: LocalDate }) => Formats.shortDate(d.date);
+  const avgSleep = averageSleepMinutes(sleepDays);
+  const diaperDaysWithData = diaperDays.filter((d) => d.total > 0);
+  const avgDiapers = diaperDaysWithData.length > 0 ? diaperDaysWithData.reduce((sum, d) => sum + d.total, 0) / diaperDaysWithData.length : null;
+
+  return (
+    <Card>
+      <h2>Sono e fraldas</h2>
+      {!hasSleep && !hasDiapers ? (
+        <EmptyHint>Nada de sono nem de fraldas registrado. Use a aba Rotina para anotar.</EmptyHint>
+      ) : (
+        <>
+          <p className="small-text muted">
+            Últimos {span} dias: {Formats.date(minusDays(day, span - 1))} a {Formats.date(day)}
+          </p>
+          {hasSleep && (
+            <ChartFigure
+              title="Horas de sono por dia"
+              table={{ headers: ['Dia', 'Sono', 'Registros'], rows: sleepDays.map((d) => [Formats.date(d.date), formatSpan(d.minutes * MINUTE), d.count]) }}
+            >
+              <BarChart
+                description="Horas de sono registradas por dia no período."
+                bars={sleepDays.map((d) => ({ label: label(d), value: Math.round((d.minutes / 60) * 10) / 10 }))}
+                labelEvery={every}
+                integer={false}
+                yFormat={(v) => `${Formats.decimal(v, v % 1 === 0 ? 0 : 1)} h`}
+              />
+            </ChartFigure>
+          )}
+          {hasDiapers && (
+            <ChartFigure title="Trocas de fralda por dia" table={{ headers: ['Dia', 'Trocas', 'Com xixi', 'Com cocô'], rows: diaperDays.map((d) => [Formats.date(d.date), d.total, d.pee, d.poop]) }}>
+              <BarChart description="Número de trocas de fralda por dia no período." bars={diaperDays.map((d) => ({ label: label(d), value: d.total }))} labelEvery={every} />
+            </ChartFigure>
+          )}
+          <p className="small-text muted">
+            Média nos dias com registro:
+            {avgSleep !== null && ` ${formatSpan(avgSleep * MINUTE)} de sono por dia`}
+            {avgDiapers !== null && ` · ${Formats.decimal(avgDiapers, 1)} troca(s) de fralda por dia`}
+            {avgSleep === null && avgDiapers === null && ' sem dados.'}
+          </p>
+        </>
+      )}
+      <p className="small-text muted">O app não tem meta de horas de sono nem de trocas: cada bebê tem o seu ritmo, e quem avalia é o pediatra.</p>
     </Card>
   );
 }

@@ -53,6 +53,14 @@ describe('retrato da jornada', () => {
     expect(s).toMatchObject({ v: 1, kind: 'BABY', name: 'Luna', at: '2026-12-02' });
   });
 
+  it('exames do pré-natal nunca entram no link, nem com as medidas ligadas', () => {
+    const withExam: JourneyPhase[] = [{ ...phases[0], events: [...phases[0].events, ev({ key: 'EXAM:7', title: 'Exame: Hemograma', record: { type: 'EXAM', id: 7 } })] }, phases[1]];
+    for (const includeMeasures of [false, true]) {
+      const s = buildSnapshot({ ...options, phases: withExam, includeMeasures });
+      expect(JSON.stringify(s)).not.toContain('Hemograma');
+    }
+  });
+
   it('as medidas entram só se a mãe pedir', () => {
     const s = buildSnapshot({ ...options, includeMeasures: true });
     expect(s.phases[0].e.map((e) => e.t)).toContain('Peso: 3,200 kg');

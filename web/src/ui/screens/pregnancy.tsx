@@ -17,7 +17,15 @@ import { goBack, navigate } from '../router';
 
 /** Gestação em curso e perfil da mãe, atualizados sozinhos. */
 export function usePregnancy() {
-  return useLive(async () => ({ pregnancy: await repos.pregnancies.active(), mother: await repos.mother.get() }), []);
+  return useLive(
+    async () => {
+      const pregnancy = await repos.pregnancies.active();
+      // Sem gestação em curso e com a última já nascida, a aba vira "Pós-parto".
+      const postpartum = !pregnancy && (await repos.pregnancies.latest())?.status === 'BORN';
+      return { pregnancy, mother: await repos.mother.get(), postpartum };
+    },
+    [],
+  );
 }
 
 const TRIMESTER = { 1: '1º trimestre', 2: '2º trimestre', 3: '3º trimestre' } as const;
@@ -76,6 +84,41 @@ export function ToolsCard() {
   );
 }
 
+/** A aba da mãe depois do nascimento: os atalhos do pós-parto num lugar só. As telas são as mesmas de Saúde. */
+function PostpartumHub({ mother }: { mother?: Mother }) {
+  return (
+    <>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: -8 }}>
+        <button type="button" className="icon-btn" onClick={goBack} aria-label="Voltar">
+          <Icon name="back" />
+        </button>
+        <h1>Pós-parto</h1>
+      </header>
+      <p className="muted">Parabéns pelo bebê! Aqui ficam as ferramentas para o seu pós-parto.</p>
+      <Card tour="ferramentas">
+        <h2>Ferramentas do pós-parto</h2>
+        <Row href="#/pos-parto" headline="O que esperar e sinais de alerta" support="Recuperação, amamentação e quando procurar o serviço de saúde" actionLabel="Abrir o pós-parto" />
+        <Row href="#/humor" headline="Humor e bem-estar" support="Um registro curto por dia, só para você" actionLabel="Abrir humor e bem-estar" />
+        <Row href="#/leite" headline="Ordenha e estoque de leite" support="O que ordenhou, onde guardou e o que usar primeiro" actionLabel="Abrir ordenha e estoque de leite" />
+        <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />
+        <Row href="#/assoalho-pelvico" headline="Assoalho pélvico" support="Cronômetro guiado com os tempos que a equipe de saúde combinou com você" actionLabel="Abrir o assoalho pélvico" />
+        <Row href="#/volta-ao-trabalho" headline="Volta ao trabalho" support="Data, estoque de leite e checklist" actionLabel="Abrir a volta ao trabalho" />
+      </Card>
+      <Card>
+        <h2>Outra gestação</h2>
+        <p className="small-text muted">Quando vier outra gestação, cadastre aqui e a aba volta a ser a Gestação.</p>
+        <div className="btn-row">
+          <Link className="btn tonal" to="gestacao/editar">
+            Cadastrar gestação
+          </Link>
+        </div>
+      </Card>
+      {mother && <MotherCard mother={mother} />}
+      <DisclaimerCard />
+    </>
+  );
+}
+
 /** Tela Hoje de quem está grávida e ainda não cadastrou nenhum bebê. */
 export function PregnancyToday({ pregnancy, mother }: { pregnancy: Pregnancy; mother?: Mother }) {
   return (
@@ -106,7 +149,9 @@ export function PregnancyScreen() {
     </header>
   );
   if (state.loading || !state.value) return <Loading />;
-  const { pregnancy, mother } = state.value;
+  const { pregnancy, mother, postpartum } = state.value;
+
+  if (!pregnancy && postpartum) return <PostpartumHub mother={mother} />;
 
   if (!pregnancy) {
     return (

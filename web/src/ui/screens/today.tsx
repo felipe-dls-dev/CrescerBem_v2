@@ -9,6 +9,7 @@ import type { Appointment, FeedingType, LocalDate, MeasurementType, Vaccine } fr
 import { Card, DisclaimerCard, EmptyHint, Loading, Row, Section, StatTile, StatusPill, TimelineRow, TypeBadge } from '../components';
 import { FirstStepsCard } from '../firstSteps';
 import { IdeaCard } from '../stimulationCard';
+import { Tool } from '../todayTools';
 import { MonthiversaryCard } from '../monthiversaryCard';
 import { QuestionsCard } from '../questionsCard';
 import { QuickLogCard } from '../quickLog';
@@ -131,19 +132,59 @@ export function TodayScreen() {
         ))}
       </Section>
 
-      <Card>
-        <Row href="#/busca" headline="Buscar nos registros" support="Remédios, sintomas, anotações, perguntas e mais" actionLabel="Abrir a busca" />
+      <Card tour={baby.isMother ? undefined : 'ferramentas-hoje'}>
+        <Tool id="busca">
+          <Row href="#/busca" headline="Buscar nos registros" support="Remédios, sintomas, anotações, perguntas e mais" actionLabel="Abrir a busca" />
+        </Tool>
         <Row href="#/emergencia" headline="Cartão de emergência" support="Alergias, contatos e telefones à mão" actionLabel="Abrir cartão de emergência" />
-        {baby.isMother && <PostpartumRow />}
-        {baby.isMother && <ReturnToWorkRow />}
-        {baby.isMother && <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />}
-        {!baby.isMother && <LettersRow babyId={baby.id!} />}
-        <Row href="#/visitas" headline="Visitas e presentes" support="Quem visitou e quem falta agradecer" actionLabel="Abrir visitas e presentes" />
-        {!baby.isMother && <Row href="#/dentes" headline="Dentes de leite" support="Marque a data em que cada dente apareceu" actionLabel="Abrir os dentes de leite" />}
-        {!baby.isMother && <Row href="#/livro" headline="Livro do primeiro ano" support="Um PDF para imprimir com a história do bebê" actionLabel="Abrir o livro do primeiro ano" />}
-        {!baby.isMother && <Row href="#/mesversario" headline="Foto do mês" support="Cartão do mesversário com moldura, para guardar ou mandar" actionLabel="Abrir a foto do mês" />}
-        {!baby.isMother && <Row href="#/relato-de-parto" headline="Relato do parto" support="Guarde como foi o nascimento, do seu jeito" actionLabel="Abrir o relato do parto" />}
-        {!baby.isMother && <Row href="#/modo-baba" headline="Modo babá" support="Mande um resumo do dia para quem vai cuidar do bebê" actionLabel="Abrir o modo babá" />}
+        {baby.isMother && (
+          <Tool id="pos-parto">
+            <PostpartumRow />
+          </Tool>
+        )}
+        {baby.isMother && (
+          <Tool id="volta-ao-trabalho">
+            <ReturnToWorkRow />
+          </Tool>
+        )}
+        {baby.isMother && (
+          <Tool id="meu-sono">
+            <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />
+          </Tool>
+        )}
+        {!baby.isMother && (
+          <Tool id="cartas">
+            <LettersRow babyId={baby.id!} />
+          </Tool>
+        )}
+        <Tool id="visitas">
+          <Row href="#/visitas" headline="Visitas e presentes" support="Quem visitou e quem falta agradecer" actionLabel="Abrir visitas e presentes" />
+        </Tool>
+        {!baby.isMother && (
+          <Tool id="dentes">
+            <Row href="#/dentes" headline="Dentes de leite" support="Marque a data em que cada dente apareceu" actionLabel="Abrir os dentes de leite" />
+          </Tool>
+        )}
+        {!baby.isMother && (
+          <Tool id="livro">
+            <Row href="#/livro" headline="Livro do primeiro ano" support="Um PDF para imprimir com a história do bebê" actionLabel="Abrir o livro do primeiro ano" />
+          </Tool>
+        )}
+        {!baby.isMother && (
+          <Tool id="mesversario">
+            <Row href="#/mesversario" headline="Foto do mês" support="Cartão do mesversário com moldura, para guardar ou mandar" actionLabel="Abrir a foto do mês" />
+          </Tool>
+        )}
+        {!baby.isMother && (
+          <Tool id="relato-de-parto">
+            <Row href="#/relato-de-parto" headline="Relato do parto" support="Guarde como foi o nascimento, do seu jeito" actionLabel="Abrir o relato do parto" />
+          </Tool>
+        )}
+        {!baby.isMother && (
+          <Tool id="modo-baba">
+            <Row href="#/modo-baba" headline="Modo babá" support="Mande um resumo do dia para quem vai cuidar do bebê" actionLabel="Abrir o modo babá" />
+          </Tool>
+        )}
       </Card>
 
       {!baby.isMother && (

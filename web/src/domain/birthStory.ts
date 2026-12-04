@@ -1,5 +1,6 @@
 // Relato de parto: perguntas opcionais, todas puláveis, para a mãe guardar como foi o nascimento. Vira um momento do bebê
 // (aparece na Jornada). O app só guarda o que ela escrever e não avalia nada: há partos difíceis, e a linguagem é acolhedora.
+// REVISÃO DE SAÚDE: pendente (texto de apoio com a UBS e o CVV 188, conforme a seção 6.8.3 da Caderneta Brasileira da Gestante).
 
 import { dateOf } from './dates';
 import type { BirthStory, LocalDate, LocalDateTime, Moment } from './types';

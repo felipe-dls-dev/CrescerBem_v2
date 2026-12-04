@@ -4,6 +4,8 @@ import { WrongPasswordError } from '../../backup/crypto';
 import { downloadFile, readFileText } from '../../backup/files';
 import { agendaSync, useAgendaPrefs } from '../../calendar/sync';
 import { GoogleAgendaCard } from '../agenda';
+import { LocalRemindersCard } from '../localReminders';
+import { TodayToolsCard } from '../todayTools';
 import { startTour } from '../tour';
 import { LegalLinks } from '../welcome';
 import { Prefs, subscribePrefs, themeModeLabel, type ThemeMode } from '../../data/prefs';
@@ -26,7 +28,7 @@ import { paletteEntry, useNightAuto, useThemeMode } from '../theme';
 const APP_VERSION = '0.1.0';
 
 export function SettingsScreen() {
-  const { babies } = useBabyContext();
+  const { babies, baby } = useBabyContext();
   const mode = useThemeMode();
   const nightAuto = useNightAuto();
   const [deleting, setDeleting] = useState<{ baby: Baby; step: 1 | 2 } | null>(null);
@@ -102,6 +104,10 @@ export function SettingsScreen() {
           </div>
         )}
       </Card>
+
+      <TodayToolsCard isMother={!!baby?.isMother} />
+
+      <LocalRemindersCard />
 
       <GoogleAgendaCard />
 

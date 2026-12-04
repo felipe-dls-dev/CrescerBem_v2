@@ -6,6 +6,7 @@
 // 12 horas; "se ultrapassar esses prazos de armazenamento, o leite deverá ser descartado". Quando vários leites são guardados
 // no mesmo frasco, a validade conta a partir da data da primeira coleta. O leite descongelado não deve ser congelado de novo e
 // deve ser usado em até 12 horas na geladeira. O app só calcula a validade com esses prazos e nunca diz que um leite "está bom".
+// REVISÃO DE SAÚDE: pendente (prazos de armazenamento do leite e orientações de conservação, do guia citado acima).
 
 import { dateOf, minutesBetween, plusMinutes } from './dates';
 import { Formats } from './formats';

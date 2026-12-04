@@ -8,6 +8,7 @@
 // - Linhas de Cuidado do Ministério da Saúde, "Saúde bucal": incisivos inferiores entre o 6º e o 8º mês, superiores entre o 8º e
 //   o 10º; "o retardo na erupção não deve ser motivo de preocupação, pois ainda poderá ocorrer até o décimo sexto mês"; a primeira
 //   consulta odontológica deve ser entre o primeiro dente e os 12 meses.
+// REVISÃO DE SAÚDE: pendente (idades de erupção, aviso sobre o atraso, primeira consulta com o dentista e orientação de limpeza).
 
 import { BabyAge } from './babyAge';
 import type { LocalDate, Tooth } from './types';

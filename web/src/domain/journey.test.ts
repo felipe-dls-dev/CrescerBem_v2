@@ -217,6 +217,19 @@ describe('jornada do bebê', () => {
     expect(titlesOut.join('|')).not.toMatch(/Cancelada|Esquecida/);
   });
 
+  it('exames já feitos aparecem com o nome e o dia, sem o resultado; os ainda não feitos ficam de fora', () => {
+    const data: ReportData = {
+      ...emptyReportData(),
+      exams: [
+        { id: 1, babyId: 1, name: 'Hemograma', period: 'T1', requestedDate: '2026-07-01', doneDate: '2026-07-05', result: 'Resultado reservado' },
+        { id: 2, babyId: 1, name: 'Glicemia de jejum', period: 'T1', requestedDate: '2026-07-01' },
+      ],
+    };
+    const events = all(buildJourney({ owner: baby, today: '2026-09-01', data })).filter((e) => e.key.startsWith('EXAM'));
+    expect(events.map((e) => [e.key, e.date, e.title, e.detail ?? null])).toEqual([['EXAM:1', '2026-07-05', 'Exame: Hemograma', null]]);
+    expect(JSON.stringify(events)).not.toContain('reservado');
+  });
+
   it('o primeiro dente aparece na Jornada, só ele', () => {
     const data: ReportData = {
       ...emptyReportData(),

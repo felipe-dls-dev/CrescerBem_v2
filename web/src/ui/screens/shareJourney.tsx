@@ -102,7 +102,7 @@ export function ShareJourney({ owner, phases }: { owner: Baby; phases: JourneyPh
               <strong>Vai no link:</strong> os títulos e as datas da jornada (marcos, consultas, vacinas, alimentos novos, momentos e marcos do desenvolvimento).
             </p>
             <p>
-              <strong>Não vai:</strong> fotos, descrições, locais, nomes de profissionais, remédios e sintomas.
+              <strong>Não vai:</strong> fotos, descrições, locais, nomes de profissionais, remédios, sintomas e exames.
             </p>
             <CheckField label="Incluir também as medidas (peso, altura, pressão...)" hint="Desligado por padrão." checked={measures} onChange={setMeasures} />
             <Card tone="warn">

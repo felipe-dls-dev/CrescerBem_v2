@@ -67,6 +67,7 @@ export default defineConfig({
         // Cada um abre direto o formulário (a hora e a data já vêm preenchidas); a navegação é por hash.
         shortcuts: [
           { name: 'Registrar mamada', short_name: 'Mamada', url: './#/form/FEEDING?preset=BREAST_MILK', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Cartão de emergência', short_name: 'Emergência', url: './#/emergencia', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Novo medicamento', short_name: 'Remédio', url: './#/form/MEDICATION', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Contador de contrações', short_name: 'Contrações', url: './#/gestacao/contracoes', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Nova medida', short_name: 'Medida', url: './#/form/GROWTH', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },

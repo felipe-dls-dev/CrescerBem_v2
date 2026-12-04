@@ -110,8 +110,11 @@ test.describe('PWA', () => {
     const manifest = await (await request.get(manifestUrl)).json();
     const scope = new URL(manifest.scope, manifestUrl).toString();
     expect(manifest.shortcuts.length).toBeGreaterThanOrEqual(4);
+    // O cartão de emergência fica entre os primeiros (aparelhos mostram só os 4 primeiros).
+    expect(manifest.shortcuts.slice(0, 4).map((s: { name: string }) => s.name)).toContain('Cartão de emergência');
     const expected: Record<string, string> = {
       'Registrar mamada': 'Registrar alimentação',
+      'Cartão de emergência': 'Cartão de emergência',
       'Novo medicamento': 'Novo medicamento',
       'Contador de contrações': 'Contador de contrações',
       'Nova medida': 'Novas medidas', // para o bebê: peso, altura e perímetro no mesmo formulário

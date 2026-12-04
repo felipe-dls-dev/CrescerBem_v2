@@ -127,7 +127,7 @@ Decisão do responsável pelo produto (01/12/2026, tarefa 50): a mãe também ma
 
 ## 12. Páginas públicas de privacidade e termos
 
-Exigidas pelo Google para publicar o app OAuth (tarefa 51). São HTML estático, sem JavaScript, em `web/public/`: `privacidade.html` e `termos.html`, publicadas em `https://felipe-dls-dev.github.io/CrescerBem_v2/privacidade.html` e `.../termos.html`. O contato é o e-mail informado pelo responsável pelo produto (autorizado em 02/12/2026). Os links ficam na tela de boas-vindas (a página inicial), em Ajustes e em Privacidade e ajuda. Qualquer mudança nos dados tratados ou no Google Agenda exige atualizar essas páginas e a data delas. Revisão jurídica: pendente.
+Exigidas pelo Google para publicar o app OAuth (tarefa 51). São HTML estático, sem JavaScript, em `web/public/`: `privacidade.html` e `termos.html`, publicadas em `https://felipe-dls-dev.github.io/CrescerBem_v2/privacidade.html` e `.../termos.html`. O contato é o e-mail informado pelo responsável pelo produto (autorizado em 02/12/2026). Os links ficam na tela de boas-vindas (a página inicial), em Ajustes e em Privacidade e ajuda. Qualquer mudança nos dados tratados ou no Google Agenda exige atualizar essas páginas e a data delas. (A `privacidade.html` foi atualizada em 04/12/2026 para incluir os mesversários e o dia de abrir as cartas, opcionais; a `termos.html` não cita a lista de compromissos.) Revisão jurídica: pendente.
 
 ## 13. Relatórios de evolução
 
@@ -624,3 +624,33 @@ Item 33 do plano (tarefa 64, decisão D7). **Nenhuma tabela nova**: o arquivo fi
 - **O que NÃO foi verificado:** o comportamento da **cota pequena de armazenamento do Safari no iPhone** e o **uso de memória ao gerar uma cópia com muito vídeo** (o arquivo é montado em memória, em base64, um terço maior que o original) não foram medidos em aparelho real; a opção "sem vídeos" existe por isso. O formato gravado é o do navegador (webm na maioria, mp4 no Safari): uma cópia com webm restaurada num navegador que não toca webm guarda o arquivo mas não consegue tocá-lo.
 - **Divergências do plano:** a **Jornada não toca** o áudio nem o vídeo (só o momento, ao ser reaberto); a cópia não é gerada em partes.
 - Revisão de privacidade pelo QA: **pendente** (voz e imagem de pessoas, inclusive do bebê, num arquivo de cópia sem proteção extra além da senha da cópia).
+
+
+
+## 58. Avisos: neste aparelho e no Google Agenda (mesversário e cartas)
+
+Item 42 do plano (tarefa 64, decisão D3: **sem servidor**). Nenhuma tabela nova e **nenhum envio a servidor novo**. Duas partes:
+
+**Avisos neste aparelho (Ajustes → Avisos neste aparelho).** Opcional, desligado por padrão. Ao ligar, o navegador pede a permissão de avisos. Enquanto o app está **aberto ou foi usado há pouco**, ele confere a cada 30 segundos (e ao voltar para a tela) e avisa **a dose na hora** (até 60 minutos depois do horário) e **a consulta quando falta 2 horas ou menos**. Cada lembrete avisa **uma vez só**: o app guarda, neste aparelho, só uma chave e o dia (por 3 dias; nenhum dado de saúde). Os avisos são **discretos**: dizem só "Remédio" ou "Consulta", sem o nome do bebê, do remédio, da dose nem do local, porque aparecem na tela de bloqueio. **Limite que a tela diz com todas as letras:** o navegador não deixa um site agendar avisos com o app fechado (isso exigiria um servidor de push, que a D3 descartou); com o app fechado, quem avisa é o Google Agenda. O "cronômetro correndo" do plano ficou de fora: não há aviso útil sem um limite de tempo que não tem fonte oficial.
+
+**Google Agenda (opcional): dois tipos de evento novos.** Em Ajustes, com a Agenda ligada, aparecem as opções **Mesversários** (de 1 a 12 meses de cada bebê, evento de dia inteiro, aviso às 18h da véspera, título "Mesversário") e **Cartas para o bebê** (só o **dia de abrir** cada carta ainda fechada, aviso às 18h da véspera, título "Carta"). **Vêm desligadas**, inclusive para quem já usava a Agenda (não recebem nada sem escolher). **O título e o texto da carta nunca vão para a agenda, nem com "Mostrar detalhes nos eventos" ligado** (só "Carta para <bebê>"); um teste confere isso. O consentimento da Agenda não muda: o que vai e o que não vai continua escrito na tela de ligar.
+
+- **Divergências do plano:** (1) **exames** não vão para a Agenda porque o exame do app não tem data marcada (só a data do pedido e a data em que foi feito); (2) as **consultas do pós-parto** já vão, porque são consultas comuns; (3) a **rotina** não vai: são hábitos repetidos todos os dias e inundariam a agenda; (4) a notificação do **Android com o app fechado** depende de um app nativo e não existe na versão web.
+- Revisão de privacidade pelo QA: **pendente** (o título discreto aparece na tela de bloqueio; a carta só revela o dia de abrir).
+
+
+
+## 59. Personalizar Hoje, aba Pós-parto, sono e fraldas na Evolução, exames na Jornada
+
+Sobras da fase 0 e da fase 1 do plano (tarefa 64). **Nenhuma tabela nova e nenhum dado novo saindo do aparelho.**
+
+- **Ferramentas em Hoje (F0.6).** Ajustes → "Ferramentas em Hoje" deixa esconder os atalhos de Hoje que a pessoa não usa (busca, visitas, dentes, livro, foto do mês, cartas, relato, modo babá; e, no perfil da mãe, pós-parto, volta ao trabalho e meu sono). A escolha fica **só neste aparelho** (`localStorage`, chave `crescerbem.ferramentasOcultas`: uma lista de nomes de atalhos, nenhum dado de saúde) e some com "Apagar todos os dados". Esconder só tira o atalho de Hoje: a tela continua existindo. **O cartão de emergência não se esconde.**
+- **Aba "Pós-parto" (F0.6, decisão D6).** No perfil da mãe, depois que o bebê nasceu e sem outra gestação em curso, a aba "Gestação" passa a se chamar "Pós-parto" e mostra os atalhos do pós-parto (o que esperar e sinais de alerta, humor, ordenha, sono, assoalho pélvico e volta ao trabalho). As telas são as mesmas de Saúde; o endereço da aba continua `#/gestacao`. Só reorganização: nenhum texto clínico novo.
+- **Sono e fraldas na Evolução (fase 1).** Duas seções novas na aba Evolução do bebê: horas de sono por dia e trocas de fralda por dia (7 ou 30 dias), com a tabela equivalente e a média nos dias com registro. **Sem metas**: a tela diz que o app não tem meta de horas de sono nem de trocas. A **temperatura** ficou de fora da Evolução: a curva do dia já tem tela própria.
+- **Exames na Jornada.** Os exames do pré-natal **já feitos** aparecem na Jornada da mãe com o **nome e o dia**; o **resultado que ela anotou não aparece** (um teste confere). O **link compartilhado da Jornada não leva os exames** (nem o nome nem o dia: o nome do exame já diz muito sobre a saúde de quem fez; um teste confere), e a tela de compartilhar passou a dizer isso.
+- **Atalho do ícone do app (PWA).** "Cartão de emergência" entrou entre os quatro primeiros atalhos de tocar e segurar o ícone do app instalado.
+- **Passo novo no tour do bebê:** "Mais ferramentas" (os atalhos de Hoje e como escondê-los).
+- **Carregamento por partes (F0.8).** As telas e os formulários viraram pedaços do pacote, carregados só quando abertos; o pacote inicial caiu de 1,2 MB para cerca de 480 kB (de 396 para 163 kB compactado). O build confere um teto (`scripts/check-bundle.mjs`) e falha se o pacote inicial voltar a engordar. Tudo continua funcionando sem internet (o service worker guarda os pedaços).
+- **Revisão de saúde (F0.5).** `npm run revisao` gera `docs/revisao-saude.md` com todos os textos clínicos pendentes de revisão e as fontes, para a profissional de saúde. Cada arquivo de conteúdo (e os de domínio com texto clínico) traz no cabeçalho a linha `REVISÃO DE SAÚDE: pendente` (ou `revisado em AAAA-MM-DD por Nome`), e um teste falha se um arquivo que cita fonte de saúde não disser em que pé está a revisão. **Ao ser revisado, o arquivo troca a linha e o documento é gerado de novo.**
+- **Contrato dos tipos de registro (F0.4).** Um teste percorre todos os tipos de registro com data e confere, para cada um: guardar, ir para a lixeira, voltar, entrar na cópia de segurança, aparecer na contagem do relatório e sumir junto com o bebê. Um tipo novo sem exemplo no teste não compila.
+- Revisão de privacidade pelo QA: não se aplica (preferências locais e reorganização).

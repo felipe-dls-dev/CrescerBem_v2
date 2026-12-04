@@ -1,6 +1,7 @@
 // Humor e bem-estar da mãe: um registro diário curto (como está o humor, como está a energia e se precisou de ajuda), só para
 // ela. O app NÃO diagnostica, não pontua e não tem questionário de depressão: só junta o que ela anota e, se ela disser que
 // precisou de ajuda, mostra onde buscar (UBS, CVV 188, SAMU 192), como a Caderneta Brasileira da Gestante orienta.
+// REVISÃO DE SAÚDE: pendente (texto de apoio quando a mãe diz que precisou de ajuda: UBS, CVV 188 e SAMU 192).
 
 import { minusDays } from './dates';
 import type { LocalDate, MoodEntry } from './types';

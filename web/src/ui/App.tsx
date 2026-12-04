@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { agendaSync } from '../calendar/sync';
 import { repos } from '../data/repo';
 import { Prefs } from '../data/prefs';
@@ -8,65 +8,76 @@ import { AgendaBanner } from './agenda';
 import { Loading, Logo, ToastHost, showToast } from './components';
 import { useBabyContext } from './context';
 import { BabyContext } from './context';
-import { BabyForm } from './forms/baby';
-import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
-import { ActivityForm } from './forms/activity';
-import { ExamForm } from './forms/exam';
-import { DiaperForm } from './forms/diaper';
-import { SleepForm } from './forms/sleep';
-import { TemperatureForm } from './forms/temperature';
-import { BirthForm, PregnancyForm } from './forms/pregnancy';
-import { AppointmentForm, GrowthForm, MomentForm, VaccineForm } from './forms/simple';
 import { Icon } from './icons';
 import { Link } from './link';
-import { MOTHER_TABS, parseFormRoute, TABS, useRoute, type Route, type TabDef } from './router';
-import { AboutScreen } from './screens/about';
-import { BabyScreen } from './screens/baby';
-import { CalendarScreen } from './screens/calendar';
-import { FeedingScreen } from './screens/feeding';
-import { HealthScreen } from './screens/health';
-import { PregnancyScreen } from './screens/pregnancy';
-import { ChecklistScreen } from './screens/checklist';
-import { MilestonesScreen } from './screens/milestones';
-import { SharedJourneyScreen } from './screens/sharedJourney';
-import { ContractionsScreen, MovementsScreen } from './screens/trackers';
+import { motherTabs, parseFormRoute, TABS, useRoute, type Route, type TabDef } from './router';
 import { RecordPicker } from './screens/picker';
-import { ReportScreen } from './screens/report';
-import { AllergiesScreen } from './screens/allergies';
-import { ContactsScreen } from './screens/contacts';
-import { EmergencyScreen } from './screens/emergency';
-import { DiapersScreen } from './screens/diapers';
-import { QuestionsScreen } from './screens/questions';
-import { RoutineScreen } from './screens/routine';
-import { BabysitterScreen } from './screens/babysitter';
-import { FoodsScreen } from './screens/foods';
-import { BirthPlanScreen } from './screens/birthPlan';
-import { ExamsScreen } from './screens/exams';
-import { GlucoseScreen } from './screens/glucose';
-import { NamesScreen } from './screens/names';
-import { MilkScreen } from './screens/milk';
-import { MoodScreen } from './screens/mood';
-import { BirthStoryScreen } from './screens/birthStory';
-import { TeethScreen } from './screens/teeth';
-import { PlayScreen } from './screens/play';
-import { BellyAlbumScreen } from './screens/bellyAlbum';
-import { MonthCardScreen } from './screens/monthCard';
-import { BookScreen } from './screens/book';
-import { LettersScreen } from './screens/letters';
-import { PackScreen } from './screens/pack';
-import { VisitsScreen } from './screens/visits';
-import { PelvicScreen } from './screens/pelvic';
-import { ReturnToWorkScreen } from './screens/returnToWork';
-import { PostpartumScreen } from './screens/postpartum';
-import { SearchScreen } from './screens/search';
-import { SettingsScreen } from './screens/settings';
-import { SleepScreen } from './screens/sleep';
-import { TemperatureScreen } from './screens/temperature';
+import { useLocalReminders } from './localReminders';
 import { TodayScreen } from './screens/today';
-import { TrashScreen } from './screens/trash';
 import { ownerLabel, motherOwner } from '../domain/owner';
 import { paletteEntry, useActiveBabyId, useApplyTheme, useNightAuto, useThemeMode } from './theme';
 import { TourHost } from './tour';
+
+// Cada tela vira um pedaço do pacote, carregado só quando a pessoa abre (a primeira abertura fica leve). O app guarda tudo no cache
+// pelo service worker, então continua funcionando sem internet.
+const BabyForm = lazy(() => import('./forms/baby').then((m) => ({ default: m.BabyForm })));
+const FeedingForm = lazy(() => import('./forms/care').then((m) => ({ default: m.FeedingForm })));
+const HealthEventForm = lazy(() => import('./forms/care').then((m) => ({ default: m.HealthEventForm })));
+const MedicationForm = lazy(() => import('./forms/care').then((m) => ({ default: m.MedicationForm })));
+const ActivityForm = lazy(() => import('./forms/activity').then((m) => ({ default: m.ActivityForm })));
+const ExamForm = lazy(() => import('./forms/exam').then((m) => ({ default: m.ExamForm })));
+const DiaperForm = lazy(() => import('./forms/diaper').then((m) => ({ default: m.DiaperForm })));
+const SleepForm = lazy(() => import('./forms/sleep').then((m) => ({ default: m.SleepForm })));
+const TemperatureForm = lazy(() => import('./forms/temperature').then((m) => ({ default: m.TemperatureForm })));
+const BirthForm = lazy(() => import('./forms/pregnancy').then((m) => ({ default: m.BirthForm })));
+const PregnancyForm = lazy(() => import('./forms/pregnancy').then((m) => ({ default: m.PregnancyForm })));
+const AppointmentForm = lazy(() => import('./forms/simple').then((m) => ({ default: m.AppointmentForm })));
+const GrowthForm = lazy(() => import('./forms/simple').then((m) => ({ default: m.GrowthForm })));
+const MomentForm = lazy(() => import('./forms/simple').then((m) => ({ default: m.MomentForm })));
+const VaccineForm = lazy(() => import('./forms/simple').then((m) => ({ default: m.VaccineForm })));
+const AboutScreen = lazy(() => import('./screens/about').then((m) => ({ default: m.AboutScreen })));
+const BabyScreen = lazy(() => import('./screens/baby').then((m) => ({ default: m.BabyScreen })));
+const CalendarScreen = lazy(() => import('./screens/calendar').then((m) => ({ default: m.CalendarScreen })));
+const FeedingScreen = lazy(() => import('./screens/feeding').then((m) => ({ default: m.FeedingScreen })));
+const HealthScreen = lazy(() => import('./screens/health').then((m) => ({ default: m.HealthScreen })));
+const PregnancyScreen = lazy(() => import('./screens/pregnancy').then((m) => ({ default: m.PregnancyScreen })));
+const ChecklistScreen = lazy(() => import('./screens/checklist').then((m) => ({ default: m.ChecklistScreen })));
+const MilestonesScreen = lazy(() => import('./screens/milestones').then((m) => ({ default: m.MilestonesScreen })));
+const SharedJourneyScreen = lazy(() => import('./screens/sharedJourney').then((m) => ({ default: m.SharedJourneyScreen })));
+const ContractionsScreen = lazy(() => import('./screens/trackers').then((m) => ({ default: m.ContractionsScreen })));
+const MovementsScreen = lazy(() => import('./screens/trackers').then((m) => ({ default: m.MovementsScreen })));
+const ReportScreen = lazy(() => import('./screens/report').then((m) => ({ default: m.ReportScreen })));
+const AllergiesScreen = lazy(() => import('./screens/allergies').then((m) => ({ default: m.AllergiesScreen })));
+const ContactsScreen = lazy(() => import('./screens/contacts').then((m) => ({ default: m.ContactsScreen })));
+const EmergencyScreen = lazy(() => import('./screens/emergency').then((m) => ({ default: m.EmergencyScreen })));
+const DiapersScreen = lazy(() => import('./screens/diapers').then((m) => ({ default: m.DiapersScreen })));
+const QuestionsScreen = lazy(() => import('./screens/questions').then((m) => ({ default: m.QuestionsScreen })));
+const RoutineScreen = lazy(() => import('./screens/routine').then((m) => ({ default: m.RoutineScreen })));
+const BabysitterScreen = lazy(() => import('./screens/babysitter').then((m) => ({ default: m.BabysitterScreen })));
+const FoodsScreen = lazy(() => import('./screens/foods').then((m) => ({ default: m.FoodsScreen })));
+const BirthPlanScreen = lazy(() => import('./screens/birthPlan').then((m) => ({ default: m.BirthPlanScreen })));
+const ExamsScreen = lazy(() => import('./screens/exams').then((m) => ({ default: m.ExamsScreen })));
+const GlucoseScreen = lazy(() => import('./screens/glucose').then((m) => ({ default: m.GlucoseScreen })));
+const NamesScreen = lazy(() => import('./screens/names').then((m) => ({ default: m.NamesScreen })));
+const MilkScreen = lazy(() => import('./screens/milk').then((m) => ({ default: m.MilkScreen })));
+const MoodScreen = lazy(() => import('./screens/mood').then((m) => ({ default: m.MoodScreen })));
+const BirthStoryScreen = lazy(() => import('./screens/birthStory').then((m) => ({ default: m.BirthStoryScreen })));
+const TeethScreen = lazy(() => import('./screens/teeth').then((m) => ({ default: m.TeethScreen })));
+const PlayScreen = lazy(() => import('./screens/play').then((m) => ({ default: m.PlayScreen })));
+const BellyAlbumScreen = lazy(() => import('./screens/bellyAlbum').then((m) => ({ default: m.BellyAlbumScreen })));
+const MonthCardScreen = lazy(() => import('./screens/monthCard').then((m) => ({ default: m.MonthCardScreen })));
+const BookScreen = lazy(() => import('./screens/book').then((m) => ({ default: m.BookScreen })));
+const LettersScreen = lazy(() => import('./screens/letters').then((m) => ({ default: m.LettersScreen })));
+const PackScreen = lazy(() => import('./screens/pack').then((m) => ({ default: m.PackScreen })));
+const VisitsScreen = lazy(() => import('./screens/visits').then((m) => ({ default: m.VisitsScreen })));
+const PelvicScreen = lazy(() => import('./screens/pelvic').then((m) => ({ default: m.PelvicScreen })));
+const ReturnToWorkScreen = lazy(() => import('./screens/returnToWork').then((m) => ({ default: m.ReturnToWorkScreen })));
+const PostpartumScreen = lazy(() => import('./screens/postpartum').then((m) => ({ default: m.PostpartumScreen })));
+const SearchScreen = lazy(() => import('./screens/search').then((m) => ({ default: m.SearchScreen })));
+const SettingsScreen = lazy(() => import('./screens/settings').then((m) => ({ default: m.SettingsScreen })));
+const SleepScreen = lazy(() => import('./screens/sleep').then((m) => ({ default: m.SleepScreen })));
+const TemperatureScreen = lazy(() => import('./screens/temperature').then((m) => ({ default: m.TemperatureScreen })));
+const TrashScreen = lazy(() => import('./screens/trash').then((m) => ({ default: m.TrashScreen })));
 
 const TITLES: Record<string, string> = {
   hoje: 'Hoje',
@@ -255,6 +266,12 @@ function useNarrowScreen(): boolean {
   return narrow;
 }
 
+/** Depois do nascimento: não há gestação em curso e a mais recente virou nascimento. */
+async function isPostpartum(): Promise<boolean> {
+  if (await repos.pregnancies.active()) return false;
+  return (await repos.pregnancies.latest())?.status === 'BORN';
+}
+
 export function App() {
   const route = useRoute();
   const babiesState = useLive(() => repos.babies.list(), []);
@@ -264,7 +281,8 @@ export function App() {
   const mother = motherState.value ?? null;
   const baby = repos.babies.resolveActive(babies, activeId, mother);
   const owners = useMemo(() => (mother ? [...babies, motherOwner(mother)] : babies), [babies, mother]);
-  const tabs: readonly TabDef[] = baby?.isMother ? MOTHER_TABS : TABS;
+  const postpartum = useLive(isPostpartum, []).value ?? false;
+  const tabs: readonly TabDef[] = baby?.isMother ? motherTabs(postpartum) : TABS;
   const narrow = useNarrowScreen();
   const effective = useApplyTheme(baby?.colorIndex ?? 0);
   const mode = useThemeMode();
@@ -280,6 +298,9 @@ export function App() {
   // Google Agenda (opcional): só fala com o Google se a mãe tiver ligado em Ajustes.
   useEffect(() => agendaSync.start(), []);
 
+  // Avisos neste aparelho (opcionais): remédio e consulta, com o app aberto.
+  useLocalReminders();
+
   // Lixeira: o que passou de 30 dias some ao abrir o app.
   useEffect(() => {
     void repos.trash.purgeExpired();
@@ -287,7 +308,7 @@ export function App() {
 
   // Título da aba e foco no conteúdo a cada troca de tela (ajuda leitores de tela e teclado).
   useEffect(() => {
-    document.title = `${TITLES[first] ?? 'Crescer Bem'} · Crescer Bem`;
+    document.title = `${(first === 'gestacao' && baby?.isMother && postpartum ? 'Pós-parto' : TITLES[first]) ?? 'Crescer Bem'} · Crescer Bem`;
     if (firstRender.current) {
       firstRender.current = false;
       return;
@@ -361,7 +382,9 @@ export function App() {
 
         <main id="conteudo" ref={main} tabIndex={-1} className={`content ${isTab ? '' : 'no-nav'}`} style={{ outline: 'none' }}>
           {isTab && <AgendaBanner />}
-          <Screen key={`${route.path}?${route.params.toString()}`} route={route} />
+          <Suspense fallback={<Loading />}>
+            <Screen key={`${route.path}?${route.params.toString()}`} route={route} />
+          </Suspense>
         </main>
 
         {isTab && (

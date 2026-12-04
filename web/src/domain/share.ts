@@ -5,7 +5,7 @@
 // momento em que o link foi criado: não atualiza. Quem tiver o link vê o conteúdo, e os aplicativos de
 // mensagem guardam o que for enviado; por isso a mãe escolhe e confirma antes de gerar.
 //
-// O que NÃO entra: fotos, descrições, locais, profissionais, remédios, sintomas. As medidas (peso, altura,
+// O que NÃO entra: fotos, descrições, locais, profissionais, remédios, sintomas, exames. As medidas (peso, altura,
 // pressão...) só entram se a mãe marcar. Tudo que vem de um link é tratado como não confiável (veja decode).
 
 import type { JourneyEvent, JourneyPhase } from './journey';
@@ -73,7 +73,8 @@ export function buildSnapshot({ owner, generatedOn, phases, includeMeasures }: S
       ...(p.subtitle ? { s: clip(p.subtitle, SNAPSHOT_LIMITS.title) } : {}),
       ...(p.current ? { c: 1 as const } : {}),
       e: p.events
-        .filter((e) => includeMeasures || e.record?.type !== 'GROWTH')
+        // Exames do pré-natal nunca vão no link (o nome do exame já diz muito sobre a saúde de quem fez); medidas só se a mãe marcar.
+        .filter((e) => e.record?.type !== 'EXAM' && (includeMeasures || e.record?.type !== 'GROWTH'))
         .map((e): SnapshotEvent => ({
           d: e.date,
           ...(e.time ? { h: e.time } : {}),

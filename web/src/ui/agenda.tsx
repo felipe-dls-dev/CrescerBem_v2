@@ -53,6 +53,8 @@ function OptionFields({ value, onChange }: { value: AgendaOptions; onChange: (ne
       <CheckField label="Consultas" hint="Aviso 1 dia antes e 2 horas antes." checked={value.appointments} onChange={(v) => set({ appointments: v })} />
       <CheckField label="Vacinas previstas" hint="Aviso às 18h da véspera." checked={value.vaccines} onChange={(v) => set({ vaccines: v })} />
       <CheckField label="Horários de remédios" hint="Aviso na hora de cada dose." checked={value.medications} onChange={(v) => set({ medications: v })} />
+      <CheckField label="Mesversários" hint="De 1 a 12 meses, com aviso às 18h da véspera. Aparece como “Mesversário”." checked={value.monthiversaries} onChange={(v) => set({ monthiversaries: v })} />
+      <CheckField label="Cartas para o bebê" hint="Só o dia de abrir cada carta, às 18h da véspera. O título e o texto da carta nunca vão para a agenda." checked={value.letters} onChange={(v) => set({ letters: v })} />
       <CheckField
         label="Mostrar detalhes nos eventos"
         hint="Nome do bebê, da consulta, da vacina ou do remédio. Desligado, os eventos aparecem só como “Consulta”, “Vacina” ou “Remédio”, porque podem aparecer na tela de bloqueio e em outros aparelhos ligados à sua conta."
@@ -73,7 +75,7 @@ function NotConnected() {
   const [options, setOptions] = useState<AgendaOptions>(DEFAULT_AGENDA_OPTIONS);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const nothing = !options.appointments && !options.vaccines && !options.medications;
+  const nothing = !options.appointments && !options.vaccines && !options.medications && !options.monthiversaries && !options.letters;
 
   const connect = () => {
     setBusy(true);
@@ -117,7 +119,7 @@ function Connected({ prefs }: { prefs: AgendaPrefs }) {
   const state = useAgendaState();
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const options: AgendaOptions = { appointments: prefs.appointments, vaccines: prefs.vaccines, medications: prefs.medications, details: prefs.details };
+  const options: AgendaOptions = { appointments: prefs.appointments, vaccines: prefs.vaccines, medications: prefs.medications, monthiversaries: prefs.monthiversaries, letters: prefs.letters, details: prefs.details };
 
   const disconnect = () => {
     setConfirming(false);
@@ -141,7 +143,7 @@ function Connected({ prefs }: { prefs: AgendaPrefs }) {
       <OptionFields
         value={options}
         onChange={(next) => {
-          if (!next.appointments && !next.vaccines && !next.medications) {
+          if (!next.appointments && !next.vaccines && !next.medications && !next.monthiversaries && !next.letters) {
             showToast('Escolha pelo menos um tipo de compromisso, ou desligue o Google Agenda.');
             return;
           }

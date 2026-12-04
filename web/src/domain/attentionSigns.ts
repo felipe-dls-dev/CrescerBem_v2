@@ -2,6 +2,7 @@
 //
 // Isto NÃO é triagem nem diagnóstico: só destaca combinações em que vale procurar
 // um profissional, sempre acompanhadas de Texts.ATTENTION_ADVICE.
+// REVISÃO DE SAÚDE: pendente (sinais de atenção depois de registrar um sintoma; veja também docs/privacidade.md).
 
 import { dateOf, daysBetween } from './dates';
 import type { HealthEvent, LocalDate } from './types';

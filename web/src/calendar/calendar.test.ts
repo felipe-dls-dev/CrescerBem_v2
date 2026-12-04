@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CrescerBemDB } from '../data/db';
 import type { AgendaPrefs } from '../data/prefs';
-import type { Appointment, Baby, MedicationDose, Vaccine } from '../domain/types';
+import type { Appointment, Baby, Letter, MedicationDose, Vaccine } from '../domain/types';
 import type { AgendaAuth } from './auth';
 import {
   DEFAULT_AGENDA_OPTIONS,
@@ -124,7 +124,7 @@ describe('eventos desejados', () => {
     );
     // Só a dose de ontem à meia-noite (início da janela) entra.
     expect(events.map((e) => e.key)).toEqual(['MEDICATION:32']);
-    const off = buildDesired(inputs(), { appointments: false, vaccines: false, medications: false, details: false }, ctx);
+    const off = buildDesired(inputs(), { appointments: false, vaccines: false, medications: false, monthiversaries: false, letters: false, details: false }, ctx);
     expect(off).toEqual([]);
   });
 
@@ -475,5 +475,65 @@ describe('sincronia', () => {
     sync.forget();
     expect(store.prefs).toBeNull();
     expect(google.calendars.size).toBe(1);
+  });
+});
+
+
+describe('mesversários e cartas na agenda', () => {
+  const on = { ...DEFAULT_AGENDA_OPTIONS, appointments: false, vaccines: false, medications: false };
+  const letter = (over: Partial<Letter> = {}): Letter => ({ id: 40, babyId: 1, writtenAt: '2026-11-01', openOn: '2027-03-01', title: 'Título secreto da carta', text: 'Texto secreto da carta', ...over });
+
+  it('vêm desligados por padrão: quem já usava a agenda não recebe eventos novos sem escolher', () => {
+    expect(DEFAULT_AGENDA_OPTIONS.monthiversaries).toBe(false);
+    expect(DEFAULT_AGENDA_OPTIONS.letters).toBe(false);
+    expect(buildDesired(inputs({ letters: [letter()] }), DEFAULT_AGENDA_OPTIONS, ctx).map((e) => e.key)).toEqual(['VACCINE:20', 'MEDICATION:30', 'APPOINTMENT:10']);
+  });
+
+  it('mesversários: um evento de dia inteiro por mês de 1 a 12, só do que ainda não passou, com título discreto', () => {
+    // Nasceu em 01/10/2026: 2 meses em 01/12/2026 (hoje), 3 meses em 01/01/2027... até 12 meses em 01/10/2027.
+    const events = buildDesired(inputs(), { ...on, monthiversaries: true }, ctx);
+    expect(events.map((e) => e.key)).toEqual(Array.from({ length: 11 }, (_, i) => `MONTHIVERSARY:1:${i + 2}`)); // o de 1 mês (01/11) já passou
+    expect(events[0].body.start).toEqual({ date: '2026-12-01' });
+    expect(events[0].body.end).toEqual({ date: '2026-12-02' });
+    expect(events.every((e) => e.body.summary === 'Mesversário')).toBe(true);
+    expect(events[0].body.reminders.overrides).toEqual([{ method: 'popup', minutes: 360 }]);
+    expect(JSON.stringify(events.map((e) => ({ ...e.body, extendedProperties: undefined })))).not.toContain('Bebê Teste');
+  });
+
+  it('com os detalhes ligados o título traz o mês e o nome do bebê', () => {
+    const [first] = buildDesired(inputs(), { ...on, monthiversaries: true, details: true }, ctx);
+    expect(first.body.summary).toBe('2 meses de Bebê Teste');
+  });
+
+  it('o mesversário de quem nasceu no dia 31 cai no último dia do mês curto', () => {
+    const [first] = buildDesired(inputs({ babies: [{ ...baby, birthDate: '2026-10-31' }] }), { ...on, monthiversaries: true }, ctx);
+    expect(first.body.start).toEqual({ date: '2026-11-30' }); // 31/10 + 1 mês = 30/11 (ontem ainda está na janela da agenda)
+    expect(buildDesired(inputs({ babies: [{ ...baby, birthDate: '2026-10-31' }] }), { ...on, monthiversaries: true }, ctx)[1].body.start).toEqual({ date: '2026-12-31' });
+    const keys = buildDesired(inputs({ babies: [{ ...baby, birthDate: '2026-12-31' }] }), { ...on, monthiversaries: true }, ctx).map((e) => e.body.start);
+    expect(keys[0]).toEqual({ date: '2027-01-31' });
+    expect(keys[1]).toEqual({ date: '2027-02-28' });
+  });
+
+  it('cartas: só o dia de abrir de cada carta ainda fechada; o título e o texto nunca vão, nem com os detalhes', () => {
+    const opts = { ...on, letters: true };
+    const events = buildDesired(inputs({ letters: [letter(), letter({ id: 41, openedAt: '2027-03-02' }), letter({ id: 42, openOn: '2026-10-01' })] }), opts, ctx);
+    expect(events.map((e) => e.key)).toEqual(['LETTER:40']); // a aberta e a de data passada ficam de fora
+    expect(events[0].body.summary).toBe('Carta');
+    expect(events[0].body.start).toEqual({ date: '2027-03-01' });
+    const detailed = buildDesired(inputs({ letters: [letter()] }), { ...opts, details: true }, ctx);
+    expect(detailed[0].body.summary).toBe('Carta para Bebê Teste');
+    const everything = JSON.stringify([...events, ...detailed].map((e) => ({ ...e.body, extendedProperties: undefined })));
+    expect(everything).not.toContain('secreto');
+  });
+
+  it('carta de um bebê que não existe mais não vai', () => {
+    expect(buildDesired(inputs({ letters: [letter({ babyId: 99 })] }), { ...on, letters: true }, ctx)).toEqual([]);
+  });
+
+  it('as chaves novas sobrevivem à lista local do que foi enviado', () => {
+    const events = buildDesired(inputs({ letters: [letter()] }), { ...on, monthiversaries: true, letters: true }, ctx);
+    const back = decodeSent(encodeSent(events));
+    expect(back.map((e) => e.key)).toEqual(events.map((e) => e.key));
+    expect(isEmptyDiff(diffAgenda(events, back, windowStart(TODAY)))).toBe(true);
   });
 });

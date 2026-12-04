@@ -163,3 +163,47 @@ test('apagar todos os dados também apaga a agenda no Google', async ({ page }) 
   await expect(page.getByText('Todos os dados foram apagados deste aparelho.')).toBeVisible();
   expect(google.calendars.size).toBe(0);
 });
+
+test('mesversários e cartas são opcionais, vão com título discreto e nunca levam o título ou o texto da carta', async ({ page }) => {
+  const google = await mockGoogle(page);
+  await freshStart(page);
+  await createBaby(page, 'Bebê Datas', dayOffset(-40), { vaccines: false });
+
+  // Uma carta ainda fechada, com título e texto que não podem chegar ao Google.
+  await page.goto('/#/cartas');
+  await page.getByRole('button', { name: 'Escrever uma carta' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel(/^Título/).fill('Segredo do título');
+  await dialog.getByLabel(/^Pode ser aberta em/).fill(dayOffset(90));
+  await dialog.getByLabel(/^A carta/).fill('Segredo do texto da carta');
+  await dialog.getByRole('button', { name: 'Lacrar a carta' }).click();
+  await expect(page.getByText('Carta lacrada até o dia de abrir.')).toBeVisible();
+
+  await page.goto('/#/ajustes');
+  const card = page.locator('section.card', { has: page.getByRole('heading', { name: 'Lembretes no Google Agenda' }) });
+  // Os dois vêm desligados.
+  await expect(card.getByLabel('Mesversários')).not.toBeChecked();
+  await expect(card.getByLabel('Cartas para o bebê')).not.toBeChecked();
+  await card.getByLabel('Concordo em enviar esses compromissos para a minha conta Google').check();
+  await card.getByRole('button', { name: 'Conectar ao Google Agenda' }).click();
+  await expect(card.getByText(/Ligado\./)).toBeVisible();
+  await expect(card.getByRole('status')).toHaveText(/Tudo enviado/);
+  expect(google.log).toEqual(['criar agenda Crescer Bem']);
+
+  // Mesversários: de 2 a 12 meses (o de 1 mês foi há 10 dias, antes da janela da agenda).
+  await card.getByLabel('Mesversários').check();
+  await expect.poll(() => google.log.filter((l) => l === 'criar evento: Mesversário').length).toBe(11);
+  // Cartas: só o dia de abrir.
+  await card.getByLabel('Cartas para o bebê').check();
+  await expect.poll(() => google.log.filter((l) => l === 'criar evento: Carta').length).toBe(1);
+  await expect(card.getByRole('status')).toHaveText(/Tudo enviado/);
+
+  const sent = JSON.stringify([...google.calendars.values()].flatMap((events) => [...events.values()]));
+  expect(sent).not.toContain('Segredo');
+  expect(sent).not.toContain('Bebê Datas');
+
+  // Desligar os mesversários tira os 11 eventos.
+  await card.getByLabel('Mesversários').uncheck();
+  await expect.poll(() => google.log.filter((l) => l === 'apagar evento').length).toBe(11);
+  expect([...google.calendars.values()][0].size).toBe(1);
+});

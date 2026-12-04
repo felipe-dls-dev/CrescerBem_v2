@@ -155,6 +155,11 @@ function recordEvents(data: ReportData, today: LocalDate): JourneyEvent[] {
       }),
     );
   }
+  // Exames já feitos (da gestante). O resultado que ela anotou não entra na Jornada: só o nome e o dia.
+  for (const x of data.exams) {
+    if (x.id === undefined || !x.doneDate) continue;
+    out.push(make(today, { key: `EXAM:${x.id}`, kind: 'RECORD', date: x.doneDate, title: `Exame: ${x.name}`, detail: null, record: { type: 'EXAM', id: x.id } }));
+  }
   const tooth = firstTooth(data.teeth ?? []);
   if (tooth) {
     out.push(make(today, { key: 'TOOTH:first', kind: 'RECORD', date: tooth.date, title: 'Primeiro dente', detail: toothName(tooth.code as ToothCode) }));

@@ -45,6 +45,14 @@ const BABY_TOUR_STEPS: TourStep[] = [
     text: 'Escolha os hábitos do dia (banho, passeio, leitura…) e marque aqui o que já foi feito. Você monta e muda a lista quando quiser.',
   },
   {
+    id: 'ferramentas-hoje',
+    route: 'hoje',
+    target: 'ferramentas-hoje',
+    title: 'Mais ferramentas',
+    text: 'Atalhos para buscar nos registros, o cartão de emergência, visitas e presentes, dentes, a foto do mês, o livro do primeiro ano, cartas para o bebê e o modo babá. Em Ajustes você esconde os que não usa.',
+    optional: true,
+  },
+  {
     id: 'registrar',
     route: 'hoje',
     target: 'registrar',
@@ -105,7 +113,7 @@ const BABY_TOUR_STEPS: TourStep[] = [
     route: null,
     target: 'ajustes',
     title: 'Ajustes',
-    text: 'Lembretes no Google Agenda, cópia de segurança, tema e privacidade. O tour também fica aqui.',
+    text: 'Avisos neste aparelho, lembretes no Google Agenda, ferramentas de Hoje, cópia de segurança, tema e privacidade. O tour também fica aqui.',
   },
   {
     id: 'primeiros-passos',
