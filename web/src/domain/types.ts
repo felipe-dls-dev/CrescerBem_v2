@@ -24,6 +24,7 @@ export const RECORD_TYPES = [
   'DIAPER',
   'TEMPERATURE',
   'ACTIVITY',
+  'EXAM',
 ] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 
@@ -66,6 +67,74 @@ export interface BabyName {
   /** Nota de 1 a 5 do parceiro, importada de um link de votação. */
   partnerScore?: number | null;
   partnerNote?: string | null;
+}
+
+/**
+ * Um dia de humor e bem-estar da mãe: o humor (1 a 5), a energia (1 a 3, opcional), se precisou de ajuda e uma nota. Um por
+ * dia, só do perfil da mãe, e só dela: fica fora do PDF, dos links e da Agenda. Não é questionário nem diagnóstico.
+ */
+export interface MoodEntry {
+  id?: number;
+  babyId: number;
+  date: LocalDate;
+  mood: number;
+  energy?: number | null;
+  needsHelp: boolean;
+  notes?: string | null;
+}
+
+export const EXAM_PERIODS = ['T1', 'T2', 'T3', 'BIRTH', 'OTHER'] as const;
+export type ExamPeriodKey = (typeof EXAM_PERIODS)[number];
+
+/**
+ * Um exame do pré-natal da mãe: pedido, feito e o resultado como o laboratório entregou (texto livre dela). O app não
+ * guarda valores de referência nem interpreta nada. `key` liga ao exame sugerido do catálogo da caderneta, quando veio dele.
+ */
+export interface Exam {
+  id?: number;
+  /** Dono: o perfil da mãe. */
+  babyId: number;
+  key?: string | null;
+  name: string;
+  period: ExamPeriodKey;
+  requestedDate?: LocalDate | null;
+  doneDate?: LocalDate | null;
+  result?: string | null;
+  notes?: string | null;
+}
+
+/**
+ * O plano de parto da mãe: o que ela marcou do modelo da Caderneta Brasileira da Gestante e o que escreveu. Um por perfil
+ * (dono = perfil da mãe). `wishes` são as chaves das opções marcadas (content/birthPlan.ts).
+ */
+export interface BirthPlan {
+  id?: number;
+  babyId: number;
+  companion?: string | null;
+  /** Doula, parteira, enfermeira obstétrica ou obstetriz que ela quer ao lado. */
+  support?: string | null;
+  preferredName?: string | null;
+  wishes: string[];
+  other?: string | null;
+}
+
+export const GLUCOSE_MOMENTS = ['FASTING', 'BEFORE_MEAL', 'AFTER_1H', 'AFTER_2H', 'OTHER'] as const;
+export type GlucoseMoment = (typeof GLUCOSE_MOMENTS)[number];
+
+/** Uma glicemia medida em casa (da gestante que acompanha a glicemia). Valor em mg/dL. */
+export interface GlucoseReading {
+  id?: number;
+  babyId: number;
+  dateTime: LocalDateTime;
+  mgdl: number;
+  moment: GlucoseMoment;
+  notes?: string | null;
+}
+
+/** A meta máxima (mg/dL) que a equipe passou para um momento, digitada pela mãe. */
+export interface GlucoseTarget {
+  moment: GlucoseMoment;
+  maxMgdl: number;
 }
 
 export const CONTACT_KINDS = ['PEDIATRICIAN', 'OBSTETRICIAN', 'MATERNITY', 'MILK_BANK', 'HEALTH_PLAN', 'OTHER'] as const;
@@ -258,6 +327,10 @@ export interface Mother {
   emergencyNote?: string | null;
   /** Altura em cm (opcional): com o peso de antes da gestação dá o IMC. */
   heightCm?: number | null;
+  /** Ela acompanha a glicemia em casa (recurso opcional, ligado por ela). */
+  tracksGlucose?: boolean;
+  /** Metas máximas por momento, como a equipe passou (o app não traz metas padrão). */
+  glucoseTargets?: GlucoseTarget[];
 }
 
 export const PREGNANCY_STATUSES = ['ACTIVE', 'BORN', 'ENDED'] as const;

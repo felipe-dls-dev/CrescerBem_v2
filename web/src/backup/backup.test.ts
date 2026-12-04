@@ -841,3 +841,181 @@ describe('altura e peso de antes da gestação na cópia de segurança', () => {
     await expect(restoreBackup(db, JSON.stringify(base), null)).rejects.toBeInstanceOf(InvalidBackupError);
   });
 });
+
+
+describe('glicemia na cópia de segurança', () => {
+  it('ida e volta mantém as medidas e as metas', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.glucose.setTracking(true);
+    await repos.glucose.setTargets([{ moment: 'FASTING', maxMgdl: 95 }, { moment: 'AFTER_1H', maxMgdl: 140 }]);
+    await repos.glucose.save({ babyId: -1, dateTime: '2026-11-19T07:00', mgdl: 92, moment: 'FASTING', notes: 'depois do café' });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.glucose.toArray()).toEqual(await db.glucose.toArray());
+    expect(await other.mother.toCollection().first()).toEqual(await db.mother.toCollection().first());
+  });
+
+  it('cópia da versão 15 (sem glicemia) continua restaurando e esvazia a atual', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 15;
+    delete envelope.data.glucose;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.mother.add({ name: 'Mãe Teste' });
+    await other.glucose.add({ babyId: -1, dateTime: '2026-11-19T07:00', mgdl: 92, moment: 'FASTING' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.glucose.count()).toBe(0);
+  });
+
+  it('valor que não é inteiro, momento desconhecido, meta inválida e dono inexistente são recusados', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.glucose.setTargets([{ moment: 'FASTING', maxMgdl: 95 }]);
+    await repos.glucose.save({ babyId: -1, dateTime: '2026-11-19T07:00', mgdl: 92, moment: 'FASTING' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.glucose[0].mgdl = 92.5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.glucose[0].moment = 'QUALQUER')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.glucose[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.mother[0].glucoseTargets = [{ moment: 'FASTING', maxMgdl: 'alto' }])), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.mother[0].tracksGlucose = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+
+
+describe('plano de parto na cópia de segurança', () => {
+  it('ida e volta mantém o plano', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.birthPlans.save(-1, { companion: 'Meu marido', support: 'Doula Bia', preferredName: 'Aninha', wishes: ['labor-move', 'birth-skin'], other: 'Música baixa' });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.birthPlans.toArray()).toEqual(await db.birthPlans.toArray());
+  });
+
+  it('cópia da versão 16 (sem plano) continua restaurando e esvazia o atual', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 16;
+    delete envelope.data.birthPlans;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.mother.add({ name: 'Mãe Teste' });
+    await other.birthPlans.add({ babyId: -1, wishes: ['labor-move'] });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.birthPlans.count()).toBe(0);
+  });
+
+  it('opções que não são lista de texto, texto que não é texto e dono inexistente são recusados', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.birthPlans.save(-1, { companion: 'Meu marido', wishes: ['labor-move'] });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.birthPlans[0].wishes = 'labor-move')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.birthPlans[0].wishes = [5])), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.birthPlans[0].companion = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.birthPlans[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+
+
+describe('exames do pré-natal na cópia de segurança', () => {
+  it('ida e volta mantém os exames', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveExam({ babyId: -1, key: 't1-hemograma', name: 'Hemograma', period: 'T1', requestedDate: '2026-11-01', doneDate: '2026-11-10', result: 'Hb 12', notes: 'jejum de 8 h' });
+    await repos.records.saveExam({ babyId: -1, name: 'Outro', period: 'OTHER' });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.exams.toArray()).toEqual(await db.exams.toArray());
+  });
+
+  it('cópia da versão 17 (sem exames) continua restaurando e esvazia a atual', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 17;
+    delete envelope.data.exams;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.mother.add({ name: 'Mãe Teste' });
+    await other.exams.add({ babyId: -1, name: 'Será substituído', period: 'T1' });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.exams.count()).toBe(0);
+  });
+
+  it('fase desconhecida, data inválida, nome que não é texto e dono inexistente são recusados', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.records.saveExam({ babyId: -1, name: 'Hemograma', period: 'T1', doneDate: '2026-11-10' });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.exams[0].period = 'T9')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.exams[0].doneDate = '2026-13-45')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.exams[0].name = 5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.exams[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});
+
+
+describe('humor e bem-estar na cópia de segurança', () => {
+  it('ida e volta mantém os registros', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.moods.saveDay(-1, '2026-11-19', { mood: 3, energy: 2, needsHelp: true, notes: 'cansada' });
+    const text = await createBackup(db, null);
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await restoreBackup(other, text, null);
+    expect(await other.moods.toArray()).toEqual(await db.moods.toArray());
+  });
+
+  it('cópia da versão 18 (sem humor) continua restaurando e esvazia o atual', async () => {
+    await fill(repos);
+    const envelope = JSON.parse(await createBackup(db, null));
+    envelope.version = 18;
+    delete envelope.data.moods;
+    const other = new CrescerBemDB(`teste-${Math.random()}`);
+    await other.open();
+    await other.mother.add({ name: 'Mãe Teste' });
+    await other.moods.add({ babyId: -1, date: '2026-11-19', mood: 3, needsHelp: false });
+    await restoreBackup(other, JSON.stringify(envelope), null);
+    expect(await other.moods.count()).toBe(0);
+  });
+
+  it('humor que não é inteiro, data inválida e dono inexistente são recusados', async () => {
+    await fill(repos);
+    await repos.mother.save({ name: 'Mãe Teste' });
+    await repos.moods.saveDay(-1, '2026-11-19', { mood: 3, needsHelp: false });
+    const base = JSON.parse(await createBackup(db, null));
+    const bad = (mutate: (data: Record<string, any[]>) => void) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy.data);
+      return JSON.stringify(copy);
+    };
+    await expect(restoreBackup(db, bad((d) => (d.moods[0].mood = 3.5)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.moods[0].date = '2026-13-45')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.moods[0].needsHelp = 'sim')), null)).rejects.toBeInstanceOf(InvalidBackupError);
+    await expect(restoreBackup(db, bad((d) => (d.moods[0].babyId = 99)), null)).rejects.toBeInstanceOf(InvalidBackupError);
+  });
+});

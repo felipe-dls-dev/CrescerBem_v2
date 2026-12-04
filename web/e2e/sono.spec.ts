@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createBaby, dayOffset, freshStart, goTab, openSection, register } from './helpers';
+import { createBaby, dayOffset, freshStart, goTab, openSection, register, middayToday } from './helpers';
 
 // Sono do bebê: cronômetro, registro à mão, lista do dia, resumo de 7 dias, lixeira e acessibilidade. Dados fictícios.
 
@@ -15,10 +15,10 @@ async function advance(page: Page, seconds: number) {
 }
 
 async function babyWithClock(page: Page) {
-  await page.clock.install({ time: new Date() });
+  await page.clock.install({ time: middayToday() });
   await freshStart(page);
   await createBaby(page, 'Bebê Sono');
-  base = Date.now();
+  base = middayToday().getTime();
   offset = 0;
   await page.clock.setFixedTime(new Date(base));
 }

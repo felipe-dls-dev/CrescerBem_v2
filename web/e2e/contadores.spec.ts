@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { dayOffset, freshStart } from './helpers';
+import { dayOffset, freshStart, middayToday } from './helpers';
 
 // Contador de contrações e de movimentos do bebê, com o relógio do navegador simulado. Dados fictícios.
 
@@ -21,13 +21,13 @@ async function advance(page: Page, seconds: number) {
 
 /** Grávida de 35 semanas, com a hora do app sob controle do teste. */
 async function pregnantWithFrozenClock(page: Page) {
-  await page.clock.install({ time: new Date() });
+  await page.clock.install({ time: middayToday() });
   await freshStart(page);
   await page.getByRole('link', { name: 'Estou grávida' }).click();
   await page.getByLabel(/^Primeiro dia da última menstruação/).fill(dayOffset(-245));
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByRole('heading', { name: /você está com/i })).toBeVisible();
-  base = Date.now();
+  base = middayToday().getTime();
   offset = 0;
   await page.clock.setFixedTime(new Date(base));
 }

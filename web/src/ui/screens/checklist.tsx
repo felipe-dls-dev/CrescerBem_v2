@@ -95,6 +95,11 @@ function Lists({
             <div key={entryKey(g.list, e)} className="check-item">
               <div style={{ flex: 1, minWidth: 0 }}>
                 <CheckField label={e.text} checked={e.done} onChange={(done) => toggle(g.list, e, done)} />
+                {e.key === 'docs-plano' && (
+                  <a className="small-text" href="#/plano-de-parto" style={{ marginLeft: 38 }}>
+                    Abrir o plano de parto
+                  </a>
+                )}
               </div>
               <button type="button" className="icon-btn" aria-label={`Tirar da lista: ${e.text}`} onClick={() => remove(g.list, e)}>
                 <Icon name="delete" />

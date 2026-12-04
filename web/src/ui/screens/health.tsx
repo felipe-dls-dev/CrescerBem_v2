@@ -27,6 +27,7 @@ const TAB_LIST: { value: HealthTab; label: string }[] = [
 
 /** Atalhos de cuidados e segurança do perfil (alergias, e nas próximas entregas contatos, cartão de emergência e perguntas). */
 function HealthShortcuts({ babyId }: { babyId: number }) {
+  const mine = useBabyContext().baby;
   const allergies = useLive(() => repos.allergies.list(babyId), [babyId]).value;
   const contacts = useLive(() => repos.contacts.list(), []).value;
   const questions = useLive(() => repos.questions.list(babyId), [babyId]).value;
@@ -46,6 +47,11 @@ function HealthShortcuts({ babyId }: { babyId: number }) {
         support={openCount === null ? undefined : openCount === 0 ? 'Anote as dúvidas e leve para a consulta' : `${openCount} em aberto`}
         actionLabel="Abrir perguntas para a consulta"
       />
+      {mine?.isMother && <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />}
+      {mine?.isMother && <Row href="#/humor" headline="Humor e bem-estar" support="Um registro curto por dia, só seu" actionLabel="Abrir o humor e bem-estar" />}
+      {mine?.isMother && <Row href="#/pos-parto" headline="Pós-parto" support="Sinais de alerta, amamentação, emoções e cuidados" actionLabel="Abrir o pós-parto" />}
+      {mine?.isMother && <Row href="#/exames" headline="Exames do pré-natal" support="O que foi pedido e feito, com resultado e foto do laudo" actionLabel="Abrir os exames do pré-natal" />}
+      {mine?.isMother && <Row href="#/glicemia" headline="Glicemia em casa" support="Opcional: para quem a equipe pediu para acompanhar" actionLabel="Abrir a glicemia em casa" />}
       <Row
         href="#/relatorio?aba=consulta"
         headline="Resumo desde a última consulta"

@@ -8,6 +8,7 @@ import { contactKindLabel } from './contacts';
 import { activityToTimelineItem } from './activity';
 import { dateOf } from './dates';
 import { diaperToTimelineItem } from './diaper';
+import { examToTimelineItem } from './exams';
 import { feedingTypeLabel, recordTypeLabel } from './labels';
 import { sleepToTimelineItem } from './sleep';
 import { temperatureToTimelineItem } from './temperature';
@@ -28,6 +29,7 @@ import type {
   Appointment,
   Contact,
   Diaper,
+  Exam,
   Feeding,
   GrowthMeasurement,
   HealthEvent,
@@ -84,6 +86,7 @@ export interface SearchData {
   allergies: Allergy[];
   contacts: Contact[];
   routineItems: RoutineItem[];
+  exams: Exam[];
 }
 
 const join = (parts: (string | null | undefined)[]): string => normalizeText(parts.filter((p): p is string => !!p && p.trim() !== '').join(' '));
@@ -112,6 +115,11 @@ export function buildSearchEntries(data: SearchData, today: LocalDate): SearchEn
   for (const d of data.diapers) out.push(fromItem('DIAPER', diaperToTimelineItem(d), [d.notes]));
   for (const t of data.temperatures) out.push(fromItem('TEMPERATURE', temperatureToTimelineItem(t), [t.notes]));
   for (const a of data.activities) out.push(fromItem('ACTIVITY', activityToTimelineItem(a), [a.notes]));
+  for (const x of data.exams) {
+    const item = examToTimelineItem(x);
+    if (item) out.push(fromItem('EXAM', item, [x.name, x.result, x.notes]));
+    else out.push({ kind: 'EXAM', id: x.id!, title: `Exame: ${x.name}`, detail: 'A fazer', date: null, text: join([x.name, x.result, x.notes, 'exame a fazer']) });
+  }
   for (const q of data.questions) {
     out.push({ kind: 'QUESTION', id: q.id!, title: q.text, detail: q.answer ? `Resposta: ${q.answer}` : 'Em aberto', date: dateOf(q.answeredAt ?? q.createdAt), text: join([q.text, q.answer]) });
   }

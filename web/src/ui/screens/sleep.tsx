@@ -30,6 +30,10 @@ export function SleepScreen() {
   const dayInfo = week.find((d) => d.date === day) ?? sleepByDay(sleeps, day, 1)[0];
   const maxMinutes = Math.max(1, ...week.map((d) => d.minutes));
   const average = averageSleepMinutes(week);
+  const isMother = !!baby.isMother;
+  const weekStart = week[0].date;
+  // O maior sono de uma vez nos últimos 7 dias (só para a mãe, que não tem o ritmo do bebê para comparar).
+  const longest = Math.max(0, ...sleeps.filter((s) => dateOf(s.start) >= weekStart && dateOf(s.start) <= todayDate).map(sleepMinutes));
 
   return (
     <>
@@ -71,7 +75,7 @@ export function SleepScreen() {
       </Card>
 
       {ofDay.length === 0 ? (
-        <EmptyHint>Quando o bebê dormir, toque em “Dormiu agora” ou registre um sono que já aconteceu.</EmptyHint>
+        <EmptyHint>{isMother ? 'Quando você dormir, toque em “Dormiu agora” ou registre um sono que já aconteceu.' : 'Quando o bebê dormir, toque em “Dormiu agora” ou registre um sono que já aconteceu.'}</EmptyHint>
       ) : (
         <div role="list">
           {ofDay.map((s) => (
@@ -96,7 +100,7 @@ export function SleepScreen() {
 
       <Section
         title="Últimos 7 dias"
-        subtitle={average === null ? 'Sem registros ainda' : `Média nos dias com registro: ${formatSleepDuration(average)}`}
+        subtitle={average === null ? 'Sem registros ainda' : `Média nos dias com registro: ${formatSleepDuration(average)}${isMother && longest > 0 ? ` · maior sono de uma vez: ${formatSleepDuration(longest)}` : ''}`}
         icon={<Icon name="moon" />}
         defaultOpen
       >
@@ -115,7 +119,11 @@ export function SleepScreen() {
         </ul>
       </Section>
 
-      <p className="small-text muted">O Crescer Bem só mostra o que você registrou. Converse com o pediatra sobre o sono do bebê.</p>
+      {isMother ? (
+        <p className="small-text muted">O Crescer Bem só mostra o que você registrou, sem metas. Se o cansaço pesar, converse com a sua rede de apoio ou com a equipe de saúde: pedir ajuda não é fraqueza, é cuidado.</p>
+      ) : (
+        <p className="small-text muted">O Crescer Bem só mostra o que você registrou. Converse com o pediatra sobre o sono do bebê.</p>
+      )}
     </>
   );
 }

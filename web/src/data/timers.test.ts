@@ -569,3 +569,170 @@ describe('vacinas da gestação', () => {
     expect(await repos.records.listVaccines(babyId)).toHaveLength(0);
   });
 });
+
+
+describe('glicemia em casa', () => {
+  beforeEach(async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+  });
+
+  it('liga e desliga o acompanhamento sem apagar as medidas nem o resto do perfil', async () => {
+    await repos.mother.save({ name: 'Mãe Teste', emergencyNote: 'Pressão alta', heightCm: 165 });
+    await repos.glucose.setTracking(true);
+    expect((await repos.mother.get())!.tracksGlucose).toBe(true);
+    await repos.glucose.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T07:00', mgdl: 92, moment: 'FASTING' });
+    await repos.glucose.setTracking(false);
+    expect(await repos.glucose.list(MOTHER_OWNER)).toHaveLength(1);
+    expect(await repos.mother.get()).toMatchObject({ name: 'Mãe Teste', emergencyNote: 'Pressão alta', heightCm: 165, tracksGlucose: false });
+  });
+
+  it('guarda, lista da mais recente para a mais antiga, edita e apaga; corta a observação', async () => {
+    const a = await repos.glucose.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T07:00', mgdl: 92, moment: 'FASTING', notes: 'x'.repeat(500) });
+    await repos.glucose.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T10:00', mgdl: 130, moment: 'AFTER_1H' });
+    expect((await repos.glucose.list(MOTHER_OWNER)).map((g) => g.mgdl)).toEqual([130, 92]);
+    expect((await db.glucose.get(a))!.notes!.length).toBe(200);
+    await repos.glucose.save({ ...(await db.glucose.get(a))!, mgdl: 95, notes: '   ' });
+    expect(await db.glucose.get(a)).toMatchObject({ mgdl: 95, notes: null });
+    await repos.glucose.remove(a);
+    expect(await repos.glucose.list(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('guarda só metas válidas (uma por momento); lista vazia tira todas', async () => {
+    await repos.glucose.setTargets([
+      { moment: 'FASTING', maxMgdl: 95 },
+      { moment: 'FASTING', maxMgdl: 99 },
+      { moment: 'AFTER_1H', maxMgdl: 10 },
+      { moment: 'AFTER_2H', maxMgdl: 120 },
+    ]);
+    expect((await repos.mother.get())!.glucoseTargets).toEqual([
+      { moment: 'FASTING', maxMgdl: 95 },
+      { moment: 'AFTER_2H', maxMgdl: 120 },
+    ]);
+    await repos.glucose.setTargets([]);
+    expect((await repos.mother.get())!.glucoseTargets).toEqual([]);
+  });
+
+  it('o relatório da mãe leva a glicemia só se ela acompanha; apagar o perfil da mãe leva as medidas', async () => {
+    await repos.glucose.save({ babyId: MOTHER_OWNER, dateTime: '2026-11-19T07:00', mgdl: 92, moment: 'FASTING' });
+    expect((await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false)).glucose).toEqual([]); // ainda não liga
+    await repos.glucose.setTracking(true);
+    await repos.glucose.setTargets([{ moment: 'FASTING', maxMgdl: 95 }]);
+    const data = await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false);
+    expect(data.glucose).toHaveLength(1);
+    expect(data.glucoseTargets).toEqual([{ moment: 'FASTING', maxMgdl: 95 }]);
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.glucose.count()).toBe(1); // excluir o bebê não mexe
+    await repos.pregnancies.deleteAll();
+    expect(await db.glucose.count()).toBe(0);
+  });
+});
+
+
+describe('plano de parto', () => {
+  beforeEach(async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+  });
+
+  it('sem plano guardado vem um plano vazio; guardar sempre troca o mesmo registro e limpa textos e opções', async () => {
+    expect(await repos.birthPlans.get(MOTHER_OWNER)).toEqual({ babyId: MOTHER_OWNER, wishes: [] });
+    await repos.birthPlans.save(MOTHER_OWNER, { companion: '  Meu   marido ', support: '', preferredName: null, wishes: ['birth-skin', 'inventada', 'labor-move', 'labor-move'], other: ' texto ' });
+    await repos.birthPlans.save(MOTHER_OWNER, { companion: 'Minha irmã', wishes: ['labor-move'] });
+    expect(await db.birthPlans.count()).toBe(1);
+    expect(await repos.birthPlans.get(MOTHER_OWNER)).toMatchObject({ companion: 'Minha irmã', support: null, preferredName: null, wishes: ['labor-move'], other: null });
+  });
+
+  it('limpar o plano apaga só o plano; apagar o perfil da mãe também leva o plano, e excluir um bebê não mexe nele', async () => {
+    await repos.birthPlans.save(MOTHER_OWNER, { wishes: ['labor-move'] });
+    await repos.birthPlans.clear(MOTHER_OWNER);
+    expect(await db.birthPlans.count()).toBe(0);
+    expect((await repos.mother.get())!.name).toBe('Mãe Teste');
+    await repos.birthPlans.save(MOTHER_OWNER, { wishes: ['labor-move'] });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.birthPlans.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.birthPlans.count()).toBe(0);
+  });
+});
+
+
+describe('exames do pré-natal', () => {
+  beforeEach(async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+  });
+
+  it('guarda e lista com os a fazer e pedidos primeiro e os feitos depois; entra na linha do tempo só com data', async () => {
+    const done = await repos.records.saveExam({ babyId: MOTHER_OWNER, key: 't1-hemograma', name: 'Hemograma', period: 'T1', requestedDate: '2026-11-01', doneDate: '2026-11-10', result: 'Hb 12' });
+    await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Sem data', period: 'T1' });
+    const asked = await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Pedido', period: 'T2', requestedDate: '2026-11-15' });
+    expect((await repos.records.listExams(MOTHER_OWNER)).map((e) => e.name)).toEqual(['Pedido', 'Sem data', 'Hemograma']);
+    const items = await repos.timeline.range(MOTHER_OWNER, '2026-11-01', '2026-11-30', '2026-11-19');
+    expect(items.filter((i) => i.type === 'EXAM').map((i) => [i.id, i.date, i.title])).toEqual([
+      [done, '2026-11-10', 'Exame: Hemograma'],
+      [asked, '2026-11-15', 'Exame: Pedido'],
+    ]);
+  });
+
+  it('excluir vai para a lixeira, com o texto do exame, e restaurar devolve', async () => {
+    const id = await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Hemograma', period: 'T1', doneDate: '2026-11-10' });
+    const trashIds = await repos.records.delete('EXAM', id);
+    expect(await repos.records.listExams(MOTHER_OWNER)).toEqual([]);
+    expect((await repos.trash.list())[0]).toMatchObject({ type: 'EXAM', label: expect.stringContaining('Exame: Hemograma') });
+    expect(await repos.trash.restore(trashIds)).toBe(1);
+    expect(await repos.records.listExams(MOTHER_OWNER)).toHaveLength(1);
+  });
+
+  it('o relatório da mãe leva os exames do período com a data de realização (ou a do pedido); a busca acha o nome e o resultado', async () => {
+    await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Glicemia em jejum', period: 'T1', doneDate: '2026-11-10', result: 'resultado anotado' });
+    await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Fora do período', period: 'T1', doneDate: '2026-09-10' });
+    await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Ainda a fazer', period: 'T2' });
+    const data = await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false);
+    expect(data.exams.map((x) => x.name)).toEqual(['Glicemia em jejum']);
+    const search = await repos.loadSearchData(MOTHER_OWNER);
+    expect(search.exams.map((x) => x.name).sort()).toEqual(['Ainda a fazer', 'Fora do período', 'Glicemia em jejum']);
+  });
+
+  it('apagar o perfil da mãe leva os exames; excluir um bebê não mexe neles', async () => {
+    await repos.records.saveExam({ babyId: MOTHER_OWNER, name: 'Hemograma', period: 'T1' });
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.exams.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.exams.count()).toBe(0);
+  });
+});
+
+
+describe('humor e bem-estar', () => {
+  beforeEach(async () => {
+    await repos.mother.save({ name: 'Mãe Teste' });
+  });
+
+  it('guarda um registro por dia (guardar de novo troca) e só aceita humor de 1 a 5', async () => {
+    expect(await repos.moods.saveDay(MOTHER_OWNER, '2026-11-19', { mood: 3, energy: 2, needsHelp: false, notes: '  dia puxado ' })).toBe(true);
+    expect(await repos.moods.saveDay(MOTHER_OWNER, '2026-11-19', { mood: 2, energy: 9, needsHelp: true })).toBe(true);
+    expect(await repos.moods.saveDay(MOTHER_OWNER, '2026-11-19', { mood: 6, needsHelp: false })).toBe(false);
+    expect(await repos.moods.saveDay(MOTHER_OWNER, '2026-11-19', { mood: 0, needsHelp: false })).toBe(false);
+    expect(await db.moods.count()).toBe(1);
+    expect(await db.moods.toCollection().first()).toMatchObject({ date: '2026-11-19', mood: 2, energy: null, needsHelp: true, notes: null });
+  });
+
+  it('lista do dia mais novo para o mais antigo e apaga um registro', async () => {
+    await repos.moods.saveDay(MOTHER_OWNER, '2026-11-17', { mood: 4, needsHelp: false });
+    await repos.moods.saveDay(MOTHER_OWNER, '2026-11-19', { mood: 3, needsHelp: false });
+    await repos.moods.saveDay(MOTHER_OWNER, '2026-11-18', { mood: 5, energy: 3, needsHelp: false });
+    const list = await repos.moods.list(MOTHER_OWNER);
+    expect(list.map((m) => m.date)).toEqual(['2026-11-19', '2026-11-18', '2026-11-17']);
+    await repos.moods.remove(list[0].id!);
+    expect(await repos.moods.list(MOTHER_OWNER)).toHaveLength(2);
+  });
+
+  it('fica fora do relatório e da busca, e apagar o perfil da mãe leva os registros; excluir um bebê não mexe neles', async () => {
+    await repos.moods.saveDay(MOTHER_OWNER, '2026-11-19', { mood: 2, needsHelp: true, notes: 'segredo' });
+    const report = await repos.timeline.loadReportData(MOTHER_OWNER, '2026-11-01', '2026-11-30', false);
+    expect(JSON.stringify(report)).not.toContain('segredo');
+    expect(JSON.stringify(await repos.loadSearchData(MOTHER_OWNER))).not.toContain('segredo');
+    await repos.babies.delete((await repos.babies.get(babyId))!);
+    expect(await db.moods.count()).toBe(1);
+    await repos.pregnancies.deleteAll();
+    expect(await db.moods.count()).toBe(0);
+  });
+});

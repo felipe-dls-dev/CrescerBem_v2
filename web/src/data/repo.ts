@@ -11,6 +11,10 @@ import { activityToTimelineItem } from '../domain/activity';
 import { cleanAllergy, hasAllergy, sortedAllergies, type AllergyInput } from '../domain/allergy';
 import { CONTACTS_MAX, checkContact, sortedContacts, type ContactInput } from '../domain/contacts';
 import { QUESTIONS_MAX, cleanAnswer, cleanQuestionText } from '../domain/questions';
+import { cleanMoodNote, isEnergy, isMood } from '../domain/mood';
+import { examDate, examToTimelineItem, sortedExams } from '../domain/exams';
+import { cleanOther, cleanPerson, cleanWishes, emptyBirthPlan } from '../domain/birthPlan';
+import { cleanTargets, GLUCOSE_NOTE_MAX } from '../domain/glucose';
 import { NAME_LIMITS, cleanMeaning, cleanNameText, cleanNote, cleanOrigin, matchVotes, sameName, type Vote } from '../domain/names';
 import type { SearchData } from '../domain/search';
 import { ROUTINE_ITEMS_MAX, cleanRoutineText, hasRoutineItem, sortedItems } from '../domain/routine';
@@ -53,6 +57,11 @@ import type {
   Pregnancy,
   Question,
   BabyName,
+  BirthPlan,
+  Exam,
+  MoodEntry,
+  GlucoseReading,
+  GlucoseTarget,
   RecordType,
   RoutineCheck,
   RoutineItem,
@@ -536,6 +545,67 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     },
   };
 
+  // --- Humor e bem-estar (um registro por dia, do perfil da mãe) ---
+
+  const moods = {
+    list: async (ownerId: number): Promise<MoodEntry[]> => (await db.moods.where('babyId').equals(ownerId).toArray()).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+
+    /** Guarda o dia (um por data: guardar de novo troca o registro). Devolve false se o humor não for de 1 a 5. */
+    async saveDay(ownerId: number, date: LocalDate, input: { mood: number; energy?: number | null; needsHelp: boolean; notes?: string | null }): Promise<boolean> {
+      if (!isMood(input.mood)) return false;
+      const existing = (await db.moods.where('babyId').equals(ownerId).toArray()).find((m) => m.date === date);
+      const value: MoodEntry = { ...(existing ?? {}), babyId: ownerId, date, mood: input.mood, energy: isEnergy(input.energy) ? input.energy : null, needsHelp: input.needsHelp === true, notes: cleanMoodNote(input.notes) };
+      await save(db.moods, value);
+      return true;
+    },
+
+    remove: (id: number): Promise<void> => db.moods.delete(id),
+  };
+
+  // --- Plano de parto (um por perfil da mãe) ---
+
+  const birthPlans = {
+    /** O plano guardado, ou um plano vazio se ainda não existe. */
+    async get(ownerId: number): Promise<BirthPlan> {
+      return (await db.birthPlans.where('babyId').equals(ownerId).first()) ?? emptyBirthPlan(ownerId);
+    },
+
+    /** Guarda o plano (sempre sobre o mesmo registro), limpando os textos e as opções. */
+    async save(ownerId: number, input: { companion?: string | null; support?: string | null; preferredName?: string | null; wishes: string[]; other?: string | null }): Promise<void> {
+      const existing = await db.birthPlans.where('babyId').equals(ownerId).first();
+      const value: BirthPlan = { ...(existing ?? {}), babyId: ownerId, companion: cleanPerson(input.companion), support: cleanPerson(input.support), preferredName: cleanPerson(input.preferredName), wishes: cleanWishes(input.wishes), other: cleanOther(input.other) };
+      await save(db.birthPlans, value);
+    },
+
+    /** Apaga o plano (o perfil da mãe e o app continuam). */
+    async clear(ownerId: number): Promise<void> {
+      await db.birthPlans.where('babyId').equals(ownerId).delete();
+    },
+  };
+
+  // --- Glicemia em casa (do perfil da mãe) ---
+
+  const glucose = {
+    list: async (ownerId: number): Promise<GlucoseReading[]> => (await db.glucose.where('babyId').equals(ownerId).toArray()).sort(byDateDescIdDesc((g) => g.dateTime)),
+
+    /** Guarda (ou troca) uma medida. A observação é cortada no limite. */
+    save: (item: GlucoseReading): Promise<number> => save(db.glucose, { ...item, notes: item.notes ? item.notes.trim().slice(0, GLUCOSE_NOTE_MAX) || null : null }),
+
+    remove: (id: number): Promise<void> => db.glucose.delete(id),
+
+    /** Liga ou desliga o acompanhamento (os dados continuam guardados). Cria o perfil da mãe se ainda não existir. */
+    async setTracking(on: boolean): Promise<void> {
+      const current = await mother.get();
+      await mother.save({ ...(current ?? {}), tracksGlucose: on });
+    },
+
+    /** Guarda as metas máximas digitadas pela mãe (uma por momento; valor ausente tira a meta). */
+    async setTargets(targets: GlucoseTarget[]): Promise<void> {
+      const current = await mother.get();
+      await mother.save({ ...(current ?? {}), glucoseTargets: cleanTargets(targets) });
+    },
+  };
+
   // --- Contatos de saúde (lista da família) ---
 
   const contacts = {
@@ -672,7 +742,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
 
   /** Carrega tudo o que a busca pesquisa: os registros do perfil e a lista de contatos da família. */
   async function loadSearchData(babyId: number): Promise<SearchData> {
-    const [growth, vaccines, appointments, healthEvents, feedings, medications, moments, sleeps, diapers, temperatures, activities, qs, als, cts, routineItems] = await Promise.all([
+    const [growth, vaccines, appointments, healthEvents, feedings, medications, moments, sleeps, diapers, temperatures, activities, qs, als, cts, routineItems, exams] = await Promise.all([
       records.listGrowth(babyId),
       records.listVaccines(babyId),
       records.listAppointments(babyId),
@@ -688,8 +758,9 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       allergies.list(babyId),
       contacts.list(),
       routine.items(babyId),
+      records.listExams(babyId),
     ]);
-    return { growth, vaccines, appointments, healthEvents, feedings, medications, moments, sleeps, diapers, temperatures, activities, questions: qs, allergies: als, contacts: cts, routineItems };
+    return { growth, vaccines, appointments, healthEvents, feedings, medications, moments, sleeps, diapers, temperatures, activities, questions: qs, allergies: als, contacts: cts, routineItems, exams };
   }
 
   // --- Lixeira ---
@@ -708,6 +779,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       DIAPER: db.diapers,
       TEMPERATURE: db.temperatures,
       ACTIVITY: db.activities,
+      EXAM: db.exams,
     };
     return tables[type];
   };
@@ -947,6 +1019,11 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     getActivity: (id: number) => db.activities.get(id),
     saveActivity: (item: Activity) => save(db.activities, item),
 
+    // Exames do pré-natal (perfil da mãe)
+    listExams: async (babyId: number): Promise<Exam[]> => sortedExams(await db.exams.where('babyId').equals(babyId).toArray()),
+    getExam: (id: number) => db.exams.get(id),
+    saveExam: (item: Exam) => save(db.exams, item),
+
     // Momentos
     listMoments: async (babyId: number): Promise<Moment[]> =>
       (await db.moments.where('babyId').equals(babyId).toArray()).sort(byDateDescIdDesc((m) => m.dateTime)),
@@ -980,6 +1057,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         ...data.diapers.map(diaperToTimelineItem),
         ...data.temperatures.map(temperatureToTimelineItem),
         ...data.activities.map(activityToTimelineItem),
+        ...data.exams.flatMap((x) => examToTimelineItem(x) ?? []),
         ...data.medications.map((m) => medicationToTimelineItem(m, now())),
       ]);
     },
@@ -992,7 +1070,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const inTime = (t: LocalDateTime) => t >= from && t < to;
       const forBaby = <T>(table: { where(k: string): { equals(v: number): { toArray(): Promise<T[]> } } }) =>
         table.where('babyId').equals(babyId).toArray();
-      const [measurements, vaccines, appointments, healthEvents, feedings, moments, medications, sleeps, diapers, temperatures, activities] = await Promise.all([
+      const [measurements, vaccines, appointments, healthEvents, feedings, moments, medications, sleeps, diapers, temperatures, activities, exams] = await Promise.all([
         forBaby<GrowthMeasurement>(db.growth),
         forBaby<Vaccine>(db.vaccines),
         forBaby<Appointment>(db.appointments),
@@ -1004,6 +1082,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         forBaby<Diaper>(db.diapers),
         forBaby<Temperature>(db.temperatures),
         forBaby<Activity>(db.activities),
+        forBaby<Exam>(db.exams),
       ]);
       return {
         ...emptyReportData(),
@@ -1021,6 +1100,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
         diapers: diapers.filter((d) => inTime(d.dateTime)),
         temperatures: temperatures.filter((t) => inTime(t.dateTime)),
         activities: activities.filter((a) => inTime(a.start)),
+        exams: exams.filter((x) => examDate(x) !== null && inDay(examDate(x) as string)),
       };
     },
 
@@ -1033,7 +1113,9 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
       const growthHistory = await db.growth.where('babyId').equals(babyId).toArray();
       const dueDate = babyId === MOTHER_OWNER ? ((await pregnancies.latest())?.dueDate ?? null) : null;
       const marks = babyId === MOTHER_OWNER ? [] : await milestones.list(babyId);
-      return { ...data, growthHistory, dueDate, milestones: marks, allergies: await allergies.list(babyId), questions: await questions.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
+      const mine = babyId === MOTHER_OWNER ? await mother.get() : undefined;
+      const glucoseReadings = babyId === MOTHER_OWNER && mine?.tracksGlucose ? await glucose.list(babyId) : [];
+      return { ...data, glucose: glucoseReadings, glucoseTargets: mine?.glucoseTargets ?? [], growthHistory, dueDate, milestones: marks, allergies: await allergies.list(babyId), questions: await questions.list(babyId), photos: includePhotos ? await photos.idsByOwner(babyId) : {} };
     },
   };
 
@@ -1047,7 +1129,7 @@ export function createRepos(db: CrescerBemDB = defaultDb) {
     Prefs.clearAll();
   }
 
-  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
+  return { babies, mother, pregnancies, milestones, checklist, trackers, timers, routine, allergies, contacts, questions, names, glucose, birthPlans, moods, loadSearchData, photos, trash, records, timeline, eraseEverything, db };
 }
 
 export type Repos = ReturnType<typeof createRepos>;

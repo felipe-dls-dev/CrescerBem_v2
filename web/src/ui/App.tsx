@@ -11,6 +11,7 @@ import { BabyContext } from './context';
 import { BabyForm } from './forms/baby';
 import { FeedingForm, HealthEventForm, MedicationForm } from './forms/care';
 import { ActivityForm } from './forms/activity';
+import { ExamForm } from './forms/exam';
 import { DiaperForm } from './forms/diaper';
 import { SleepForm } from './forms/sleep';
 import { TemperatureForm } from './forms/temperature';
@@ -39,8 +40,13 @@ import { QuestionsScreen } from './screens/questions';
 import { RoutineScreen } from './screens/routine';
 import { BabysitterScreen } from './screens/babysitter';
 import { FoodsScreen } from './screens/foods';
+import { BirthPlanScreen } from './screens/birthPlan';
+import { ExamsScreen } from './screens/exams';
+import { GlucoseScreen } from './screens/glucose';
 import { NamesScreen } from './screens/names';
+import { MoodScreen } from './screens/mood';
 import { PackScreen } from './screens/pack';
+import { PostpartumScreen } from './screens/postpartum';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import { SleepScreen } from './screens/sleep';
@@ -69,6 +75,11 @@ const TITLES: Record<string, string> = {
   alimentos: 'Alimentos novos',
   'modo-baba': 'Modo babá',
   nomes: 'Lista de nomes',
+  glicemia: 'Glicemia em casa',
+  'plano-de-parto': 'Plano de parto',
+  exames: 'Exames do pré-natal',
+  'pos-parto': 'Pós-parto',
+  humor: 'Humor e bem-estar',
   pacote: 'Modo babá',
   gestacao: 'Gestação',
   ajustes: 'Ajustes',
@@ -82,8 +93,8 @@ const TITLES: Record<string, string> = {
 function Screen({ route }: { route: Route }) {
   const first = route.path.split('/')[0];
   const { baby } = useBabyContext();
-  // Telas só de bebê não existem para o perfil da mãe (um link antigo cai em Hoje).
-  if (baby?.isMother && (first === 'bebe' || first === 'alimentacao' || first === 'sono' || first === 'fraldas')) return <TodayScreen />;
+  // Telas só de bebê não existem para o perfil da mãe (um link antigo cai em Hoje). O sono vale para os dois.
+  if (baby?.isMother && (first === 'bebe' || first === 'alimentacao' || first === 'fraldas')) return <TodayScreen />;
   switch (first) {
     case 'calendario':
       return <CalendarScreen />;
@@ -119,6 +130,16 @@ function Screen({ route }: { route: Route }) {
       return <PackScreen />;
     case 'nomes':
       return <NamesScreen />;
+    case 'glicemia':
+      return <GlucoseScreen />;
+    case 'plano-de-parto':
+      return <BirthPlanScreen />;
+    case 'exames':
+      return <ExamsScreen />;
+    case 'pos-parto':
+      return <PostpartumScreen />;
+    case 'humor':
+      return <MoodScreen />;
     case 'gestacao': {
       const sub = route.path.split('/')[1];
       if (sub === 'editar') return <PregnancyForm />;
@@ -165,6 +186,8 @@ function Screen({ route }: { route: Route }) {
           return <TemperatureForm target={target} />;
         case 'ACTIVITY':
           return <ActivityForm target={target} />;
+        case 'EXAM':
+          return <ExamForm target={target} />;
       }
       return <TodayScreen />;
     }

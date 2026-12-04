@@ -13,6 +13,7 @@ import { QuickLogCard } from '../quickLog';
 import { RoutineCard } from '../routineCard';
 import { PregnancySummary, PregnancyToday, ToolsCard, usePregnancy } from './pregnancy';
 import { StageCard } from '../stageCard';
+import { PostpartumRow } from '../postpartumRow';
 import { Welcome } from '../welcome';
 import { useBabyContext } from '../context';
 import { Icon } from '../icons';
@@ -125,6 +126,8 @@ export function TodayScreen() {
       <Card>
         <Row href="#/busca" headline="Buscar nos registros" support="Remédios, sintomas, anotações, perguntas e mais" actionLabel="Abrir a busca" />
         <Row href="#/emergencia" headline="Cartão de emergência" support="Alergias, contatos e telefones à mão" actionLabel="Abrir cartão de emergência" />
+        {baby.isMother && <PostpartumRow />}
+        {baby.isMother && <Row href="#/sono" headline="Meu sono" support="Anote quando você dormiu, sem metas" actionLabel="Abrir o meu sono" />}
         {!baby.isMother && <Row href="#/modo-baba" headline="Modo babá" support="Mande um resumo do dia para quem vai cuidar do bebê" actionLabel="Abrir o modo babá" />}
       </Card>
 

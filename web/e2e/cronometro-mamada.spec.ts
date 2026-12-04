@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createBaby, freshStart, goTab } from './helpers';
+import { createBaby, freshStart, goTab, middayToday } from './helpers';
 
 // Cronômetro da mamada, com o relógio do navegador sob controle do teste. Dados fictícios.
 
@@ -14,10 +14,10 @@ async function advance(page: Page, seconds: number) {
 }
 
 async function babyOnFeedingTab(page: Page) {
-  await page.clock.install({ time: new Date() });
+  await page.clock.install({ time: middayToday() });
   await freshStart(page);
   await createBaby(page, 'Bebê Mamada');
-  base = Date.now();
+  base = middayToday().getTime();
   offset = 0;
   await page.clock.setFixedTime(new Date(base));
   await goTab(page, 'Rotina');

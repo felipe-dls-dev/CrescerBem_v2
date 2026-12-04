@@ -6,6 +6,7 @@ import { repos } from '../../data/repo';
 import { useLive } from '../../data/live';
 import { today } from '../../domain/dates';
 import { Formats } from '../../domain/formats';
+import { postpartumVisits } from '../../domain/postpartum';
 import { HEIGHT_RANGE, WEIGHT_PRE_RANGE } from '../../domain/weightGain';
 import { Gestation, datingMethodLabel, type DatingInput, type DatingMethod } from '../../domain/gestation';
 import { DATING_METHODS, MOTHER_OWNER, type Mother, type Pregnancy } from '../../domain/types';
@@ -152,6 +153,7 @@ function BirthBody({ pregnancy }: { pregnancy: Pregnancy }) {
   const [birthDate, setBirthDate] = useState(today());
   const [birthTime, setBirthTime] = useState('');
   const [addVaccines, setAddVaccines] = useState(true);
+  const [addVisits, setAddVisits] = useState(true);
   const day = today();
   // Os nomes favoritos da lista de nomes vêm como sugestão (um toque preenche o primeiro campo vazio).
   const favorites = useLive(async () => (await repos.names.list(MOTHER_OWNER)).filter((n) => n.favorite).map((n) => n.name), []).value ?? [];
@@ -173,6 +175,8 @@ function BirthBody({ pregnancy }: { pregnancy: Pregnancy }) {
           names.map((n) => ({ name: n.trim(), birthDate, birthTime: birthTime || null })),
           addVaccines,
         );
+        // As duas consultas de pós-parto que a caderneta recomenda, para a mãe (as datas são sugestões para ajustar).
+        if (addVisits) for (const visit of postpartumVisits(birthDate)) await repos.records.saveAppointment({ ...visit, babyId: MOTHER_OWNER });
         // O tour do bebê começa para quem ainda não o viu.
         if (Prefs.getTour('bebe') !== 'done') Prefs.setTour('pending', 'bebe');
         showToast('Parabéns! O cadastro do bebê foi criado.');
@@ -208,6 +212,12 @@ function BirthBody({ pregnancy }: { pregnancy: Pregnancy }) {
         <DateField label="Data de nascimento" value={birthDate} onChange={setBirthDate} required max={day} />
         <TimeField label="Hora (opcional)" value={birthTime} onChange={setBirthTime} />
       </div>
+      <CheckField
+        label="Marcar as duas consultas do pós-parto para mim"
+        hint="A caderneta recomenda uma na primeira semana depois da saída da maternidade e outra cerca de 30 dias depois do parto. Ajuste as datas para as que a UBS marcar."
+        checked={addVisits}
+        onChange={setAddVisits}
+      />
       <CheckField
         label="Adicionar calendário de vacinas sugerido"
         hint="Você pode editar ou apagar cada vacina depois. A caderneta e o pediatra são a referência oficial."

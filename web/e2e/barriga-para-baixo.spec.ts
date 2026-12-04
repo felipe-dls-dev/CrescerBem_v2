@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { clickSave, createBaby, freshStart, goTab, openSection } from './helpers';
+import { clickSave, createBaby, freshStart, goTab, openSection, middayToday } from './helpers';
 
 // Barriga para baixo: cronômetro curto, registro à mão, total do dia e textos da Caderneta. Dados fictícios.
 
@@ -13,10 +13,10 @@ async function advance(page: Page, seconds: number) {
 }
 
 async function babyOnRoutine(page: Page) {
-  await page.clock.install({ time: new Date() });
+  await page.clock.install({ time: middayToday() });
   await freshStart(page);
   await createBaby(page, 'Bebê Barriga');
-  base = Date.now();
+  base = middayToday().getTime();
   offset = 0;
   await page.clock.setFixedTime(new Date(base));
   await goTab(page, 'Rotina');

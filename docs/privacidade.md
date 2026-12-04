@@ -435,3 +435,63 @@ Recurso 4 do plano (tarefa 65). Nenhum dado novo: um cartão em Hoje e na aba Ge
 - **Fonte:** *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), seção 2.2.2, que descreve o bebê por **fases de semanas** (até 4 semanas; até o fim do 3º mês; a partir de 14; 17 a 18; 20 a 24; 25 a 32; 33 a 36; 37 a 42), com o tamanho (cm e g) e a comparação com uma fruta. O app usa o texto da caderneta, sem acrescentar nada.
 - **Divergência do plano:** o plano falava em um cartão por semana (da 4ª à 42ª). A fonte oficial só descreve por fases, e o app **não inventa** o que falta: as semanas entre duas fases descritas (por exemplo, a 19ª) mostram a fase anterior, com o nome dela, e o cartão diz que a caderneta descreve por fases e que os tamanhos são aproximados.
 - A semana é a de gestação completa pela data provável do parto (280 dias). Revisão de saúde dos textos: pendente.
+
+
+## 41. Glicemia em casa
+
+Recurso 8 do plano (tarefa 65). Tabela nova `glucose` (banco na versão 15, cópia de segurança na versão 16; cópias antigas continuam restaurando e a tabela fica vazia), do **perfil da mãe**: precisa da gestação cadastrada, some com "Apagar dados da mãe" e "Apagar todos os dados", entra na cópia de segurança.
+
+- **É opcional:** a tela começa desligada e explica que é para quem a equipe do pré-natal pediu para medir a glicemia em casa; a mãe liga em "Acompanho a glicemia" (guardado no perfil dela: `tracksGlucose`). Desligar não apaga nada.
+- **O que guarda:** cada medida em **mg/dL** (inteiro, de 20 a 600), o momento (em jejum, antes da refeição, 1 h depois, 2 h depois ou outro), data e hora e uma observação (200 letras). Sem lixeira (lista leve, com confirmação ao apagar).
+- **Metas:** são **as que a equipe passou, digitadas pela mãe** (valor máximo por momento, de 40 a 300 mg/dL; em branco = sem meta). **O app não traz meta padrão**: o plano só permitia metas padrão com fonte aprovada em revisão, e a Caderneta Brasileira da Gestante (2026) não traz metas de glicemia caseira. Guardadas no perfil da mãe (`glucoseTargets`).
+- **O que mostra:** as medidas do dia, o resumo dos últimos 14 dias por momento (quantas, menor, maior, média e quantas passaram da meta que ela anotou) e um gráfico por momento com a linha da meta e a tabela com os mesmos dados. **É uma comparação com a meta dela, não um diagnóstico**: o texto fala "acima da meta que você anotou"; sem meta para o momento, nada é marcado.
+- **PDF:** o relatório da mãe ganha a seção "Glicemia em casa" quando ela acompanha e há medidas no período (com as metas dela e "(acima)" quando passou). O bebê nunca leva glicemia.
+- **O que sai do aparelho:** nada, a não ser o PDF que ela baixar ou compartilhar. Fica fora da busca por enquanto (a busca lê os tipos de registro; a glicemia não é um deles).
+- Revisão de saúde dos textos: pendente.
+
+
+## 42. Plano de parto
+
+Recurso 5 do plano (tarefa 65). Tabela nova `birthPlans` (banco na versão 16, cópia de segurança na versão 17; cópias antigas continuam restaurando e o plano fica vazio), um registro por perfil da mãe: precisa da gestação cadastrada, some com "Apagar dados da mãe" e "Apagar todos os dados", entra na cópia de segurança.
+
+- **O que guarda:** como ela prefere ser chamada, o acompanhante, a doula/parteira/enfermeira obstétrica (até 120 letras cada), as **opções marcadas** do modelo e um texto livre (600 letras). São dados pessoais e de saúde reprodutiva; ficam só neste aparelho.
+- **Fonte do modelo:** *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), seções 5.1.1 e 5.1.4: as **28 opções** são as frases do modelo da caderneta (durante o trabalho de parto, durante o parto, cuidados iniciais do bebê, caso seja necessária uma cesariana e as opções finais sobre placenta, contracepção e privacidade), em primeira pessoa, sem acréscimos. O agrupamento das três últimas é do app. A tela e o PDF trazem o aviso da caderneta: "o plano de parto é uma carta de intenções", "não é um contrato" e pode ser ajustado.
+- **O que o app NÃO faz:** não sugere o que marcar, não diz que escolha é melhor e não promete que a maternidade vai seguir o plano. Só junta o que ela marcou e escreveu.
+- **PDF:** o botão "Baixar o PDF do plano" salva o que está na tela e gera o arquivo no aparelho (um parágrafo por opção marcada, nos grupos do modelo, mais o que ela escreveu; o gerador só é carregado quando ela pede). O PDF tem dados pessoais: ao compartilhar, a tela avisa para escolher com cuidado o destinatário.
+- **Checklist da maternidade:** o item "Plano de parto, se você fez um" ganhou o link "Abrir o plano de parto".
+- Revisão de saúde dos textos do modelo e da divisão em grupos: pendente.
+
+
+## 43. Exames do pré-natal
+
+Recurso 1 do plano (tarefa 65). Tabela nova `exams` (banco na versão 17, cópia de segurança na versão 18; cópias antigas continuam restaurando e a tabela fica vazia) e um novo tipo de registro, `EXAM`, no perfil da mãe: precisa da gestação cadastrada, vai para a **lixeira** (com as fotos) quando excluído, some com "Apagar dados da mãe" e "Apagar todos os dados" e entra na cópia de segurança.
+
+- **O que guarda:** nome (120 letras), fase da gestação, data do pedido, data em que foi feito, o **resultado** como o laboratório entregou (600 letras, texto livre da mãe), uma observação (400) e **fotos do pedido ou do laudo** (a mesma regra das outras fotos: ficam só no aparelho e a mãe escolhe se vão no PDF). São dados de saúde.
+- **Fonte da lista de sugestões:** *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), seção 4.2: os exames de rotina de cada fase (1º trimestre ou 1ª consulta com 15, 2º trimestre com 4, 3º trimestre com 8 e parto/pós-parto imediato com 4), os que a equipe pede "por indicação clínica" (7) e os complementares do pré-natal de alto risco (6), com as condições da caderneta ("para gestantes com fator Rh negativo", "idealmente entre 7 e 12 semanas"...). A mãe adiciona à lista com um toque, como "a fazer".
+- **O que o app NÃO faz:** **não interpreta resultado e não guarda valores de referência** (variam de laboratório para laboratório); o texto do resultado é só o que ela copiou do laudo. Não decide quais exames ela precisa: quem pede é a equipe (a tela repete isso).
+- **Onde aparece:** em Saúde e na aba Gestação (atalho "Exames do pré-natal"); no Calendário e em Hoje, com título "Exame: nome" (data de realização ou, se ainda não foi feito, a do pedido; exames sem data não entram); no PDF, na seção "Exames do pré-natal" (período pela mesma data) com o aviso de que o app não interpreta; e na busca.
+- **Divergências do plano:** (1) **só fotos (imagens)**, não PDF: aceitar arquivo PDF exigiria mudar a validação das fotos e criar um visualizador, e fica para depois; (2) **não vai para o Google Agenda** (o plano previa um título discreto "Exame"; a sincronização da Agenda não foi estendida); (3) a Jornada não mostra exames.
+- Revisão de privacidade pelo QA: pendente (dados de saúde com fotos). Revisão de saúde dos textos: pendente.
+
+
+## 44. Pós-parto, consultas do pós-parto e sono da mãe
+
+Itens 11, 13, 14 e 16 do plano (tarefa 64), a partir da *Caderneta Brasileira da Gestante* (Ministério da Saúde, 2026), Parte VI "Puerpério". Nenhuma tabela nova.
+
+- **Tela "Pós-parto" (`#/pos-parto`):** em Saúde (perfil da mãe) e na aba Gestação; Hoje mostra "Pós-parto: dia N" nos 60 dias depois do parto. É **o texto da caderneta, sem acréscimos**: os sinais para procurar um serviço de saúde agora (seção 6.2: sangramento e infecção, pressão/circulação/respiração, estado geral e neurológico, saúde mental; febre a partir de 37,8 °C), o que é comum nos primeiros dias e os cuidados (6.1), amamentação (dificuldades comuns, quando procurar a UBS e a Rede de Bancos de Leite Humano, 6.4), emoções e saúde mental (baby blues x depressão, sinais de alerta emocionais e onde buscar ajuda, 6.8), o que conversar com a equipe no plano de pós-parto (6.5) e planejamento sexual e reprodutivo (6.6). Tem o 192 e o CVV 188 à mão e atalhos para registrar temperatura, pressão e sintoma pelas telas que já existem.
+- **O que o app NÃO faz:** não diagnostica, não pontua e não diz "você tem" nada: só mostra a lista e manda procurar o serviço de saúde, como a caderneta. **Não foi criada uma regra automática nova** em `attentionSigns.ts` para a mãe (o plano previa): a regra de febre já existente (37,8 °C) já vale para ela e o resto fica como lista, porque a caderneta não dá limites numéricos para os outros sinais.
+- **Divergências do plano:** (1) o "registro rápido de recuperação" (sangramento, dor, cicatriz) e o "diário da amamentação" **não viraram tabelas nem novos sintomas**: a mãe usa os registros de sintoma e temperatura que já existem; (2) a consulta de revisão é **"em torno de 30 dias após o parto"**, como na caderneta de 2026 (o plano falava em até 42 dias).
+- **Consultas do pós-parto (item 13):** no cadastro "O bebê nasceu", a opção, **marcada por padrão**, "Marcar as duas consultas do pós-parto para mim" cria duas consultas agendadas no perfil da mãe: uma 7 dias depois do parto (primeira semana depois da saída da maternidade) e outra 30 dias depois, às 9h, com o motivo "boa hora para tirar dúvidas sobre o corpo, as emoções, a amamentação e o planejamento reprodutivo". **As datas são sugestões** (a tela diz para ajustar às que a UBS marcar). Vão para a Agenda do Google como qualquer consulta, se ela ligou a Agenda.
+- **Sono da mãe (item 16):** a tela de sono passou a abrir também no perfil da mãe (antes caía em Hoje), com a média da semana e **o maior sono de uma vez**, sem metas, e um texto de apoio ("se o cansaço pesar, converse com a sua rede de apoio ou com a equipe de saúde"). Atalho "Meu sono" em Saúde. Os registros usam a tabela `sleeps` com o dono da mãe, que já entrava na cópia de segurança e no PDF.
+- Revisão de saúde dos textos: pendente (são os da caderneta, em frases curtas).
+
+
+## 45. Humor e bem-estar
+
+Item 12 do plano, **versão reduzida** (tarefa 64). Tabela nova `moods` (banco na versão 18, cópia de segurança na versão 19; cópias antigas continuam restaurando e a tabela fica vazia), do **perfil da mãe**: um registro por dia, some com "Apagar dados da mãe" e "Apagar todos os dados" e entra na cópia de segurança.
+
+- **O que guarda:** o humor (5 opções com texto: muito bem, bem, mais ou menos, mal, muito mal), a energia (opcional: com energia, cansada, muito cansada), "precisei de ajuda hoje" e uma nota (300 letras). Guardar de novo no mesmo dia troca o registro. São dados sensíveis.
+- **Privacidade reforçada:** o registro é **só dela**: **fica fora do PDF, da busca, dos links (jornada, modo babá, nomes), da Agenda e da lixeira** (testes automáticos conferem o relatório e a busca). Não há integração com a Evolução. Só sai do aparelho dentro da cópia de segurança, que ela exporta e pode proteger com senha.
+- **O que o app NÃO faz:** não é questionário, não pontua e não diagnostica. **O questionário de Edimburgo (EPDS) não foi incluído**: o plano exigia a versão validada em português com citação e permissão de uso conferidas, e isso não foi verificado; fica para quando houver essa confirmação e a revisão de saúde. Por isso também não há a "pergunta 10" nem ponto de corte.
+- **Quando ela marca "precisei de ajuda hoje":** a tela mostra "Você não precisa passar por isso sozinha" com o texto do SUS da caderneta (6.8.3), o CVV 188 e o SAMU 192, o link para os sinais de alerta emocionais (tela de Pós-parto) e os contatos úteis.
+- Revisão de privacidade pelo QA: pendente (dado sensível de saúde mental). Revisão de saúde dos textos: pendente.

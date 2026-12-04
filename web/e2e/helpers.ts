@@ -11,6 +11,14 @@ export function dayOffset(days: number): string {
 }
 
 /**
+ * Meio-dia de hoje no fuso do navegador de teste (São Paulo, UTC-3). Os testes que andam com o relógio começam aqui para que
+ * 90 minutos ou 2 horas depois ainda seja o mesmo dia, seja qual for a hora em que o teste roda.
+ */
+export function middayToday(): Date {
+  return new Date(`${dayOffset(0)}T12:00:00-03:00`);
+}
+
+/**
  * Abre o app com os dados limpos. Todos os dados usados nos testes são fictícios.
  * Por padrão os tours guiados (do bebê e da gestação) ficam como já vistos, para não cobrir as telas dos outros testes;
  * use { tour: true } para ver o app como uma pessoa que acabou de chegar.

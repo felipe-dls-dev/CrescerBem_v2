@@ -29,6 +29,7 @@ export const recordTypeLabel: Record<RecordType, string> = {
   DIAPER: 'Fralda',
   TEMPERATURE: 'Temperatura',
   ACTIVITY: 'Atividade',
+  EXAM: 'Exame',
 };
 
 export const recordTypePluralLabel: Record<RecordType, string> = {
@@ -44,6 +45,7 @@ export const recordTypePluralLabel: Record<RecordType, string> = {
   DIAPER: 'Fraldas',
   TEMPERATURE: 'Temperatura',
   ACTIVITY: 'Atividades',
+  EXAM: 'Exames do pré-natal',
 };
 
 export const medicationStatusLabel: Record<MedicationStatus, string> = {

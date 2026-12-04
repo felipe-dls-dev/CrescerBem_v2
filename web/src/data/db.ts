@@ -21,6 +21,10 @@ import type {
   Pregnancy,
   Question,
   BabyName,
+  BirthPlan,
+  Exam,
+  MoodEntry,
+  GlucoseReading,
   RoutineCheck,
   RoutineItem,
   Sleep,
@@ -74,6 +78,10 @@ export class CrescerBemDB extends Dexie {
   contacts!: Table<Contact, number>;
   questions!: Table<Question, number>;
   babyNames!: Table<BabyName, number>;
+  glucose!: Table<GlucoseReading, number>;
+  birthPlans!: Table<BirthPlan, number>;
+  exams!: Table<Exam, number>;
+  moods!: Table<MoodEntry, number>;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -141,6 +149,18 @@ export class CrescerBemDB extends Dexie {
     // Versão 14: lista de nomes do bebê (da gestação, no perfil da mãe).
     this.version(14).stores({ babyNames: '++id, babyId' });
 
+    // Versão 15: glicemia em casa (da gestante, no perfil da mãe).
+    this.version(15).stores({ glucose: '++id, babyId, [babyId+dateTime]' });
+
+    // Versão 16: plano de parto (um por perfil da mãe).
+    this.version(16).stores({ birthPlans: '++id, babyId' });
+
+    // Versão 17: exames do pré-natal (do perfil da mãe).
+    this.version(17).stores({ exams: '++id, babyId' });
+
+    // Versão 18: humor e bem-estar da mãe (um registro por dia).
+    this.version(18).stores({ moods: '++id, babyId, [babyId+date]' });
+
     // As marcas são postas aqui, no banco, e não em cada tela: ninguém precisa lembrar de gravá-las.
     for (const name of STAMPED_TABLES) {
       this.table(name).hook('creating', (_key, row: Stamped) => {
@@ -178,6 +198,10 @@ export class CrescerBemDB extends Dexie {
       this.allergies,
       this.questions,
       this.babyNames,
+      this.glucose,
+      this.birthPlans,
+      this.exams,
+      this.moods,
     ] as Table<{ babyId: number }, number>[];
   }
 
@@ -229,6 +253,10 @@ const STAMPED_TABLES = [
   'contacts',
   'questions',
   'babyNames',
+  'glucose',
+  'birthPlans',
+  'exams',
+  'moods',
   'checklist',
   'trackers',
 ] as const;

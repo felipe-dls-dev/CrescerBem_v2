@@ -18,6 +18,7 @@ const empty = (): SearchData => ({
   allergies: [],
   contacts: [],
   routineItems: [],
+  exams: [],
 });
 const TODAY = '2026-11-19';
 const med = (id: number, name: string, scheduledAt: string, notes?: string): MedicationDose => ({ id, babyId: 1, name, scheduledAt, status: 'SCHEDULED', notes });

@@ -4,6 +4,7 @@
 import { activityToTimelineItem } from './activity';
 import { Formats } from './formats';
 import { diaperToTimelineItem } from './diaper';
+import { examToTimelineItem } from './exams';
 import { sleepToTimelineItem } from './sleep';
 import { temperatureToTimelineItem } from './temperature';
 import {
@@ -26,6 +27,7 @@ import {
   type HealthEvent,
   type LocalDate,
   type MedicationDose,
+  type Exam,
   type Moment,
   type Sleep,
   type Temperature,
@@ -36,7 +38,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Todos os tipos que podem ir para a lixeira. */
-export const TRASHABLE_TYPES: TrashableType[] = ['MOMENT', 'VACCINE', 'APPOINTMENT', 'HEALTH_EVENT', 'GROWTH', 'FEEDING', 'MEDICATION', 'SLEEP', 'DIAPER', 'TEMPERATURE', 'ACTIVITY'];
+export const TRASHABLE_TYPES: TrashableType[] = ['MOMENT', 'VACCINE', 'APPOINTMENT', 'HEALTH_EVENT', 'GROWTH', 'FEEDING', 'MEDICATION', 'SLEEP', 'DIAPER', 'TEMPERATURE', 'ACTIVITY', 'EXAM'];
 
 /**
  * Texto curto do registro para a lista da lixeira, no mesmo estilo da linha do tempo
@@ -72,6 +74,8 @@ function toTimelineItem(type: TrashableType, row: Record<string, unknown>, today
       return temperatureToTimelineItem(row as unknown as Temperature);
     case 'ACTIVITY':
       return activityToTimelineItem(row as unknown as Activity);
+    case 'EXAM':
+      return examToTimelineItem(row as unknown as Exam);
   }
 }
 

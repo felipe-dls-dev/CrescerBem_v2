@@ -18,6 +18,8 @@ import {
 import { developmentReportBlocks } from './development';
 import { activityLabel, activityMinutes, formatActivityDuration } from './activity';
 import { describeAllergy } from './allergy';
+import { examDate, examStatus, examStatusLabel } from './exams';
+import { glucoseMomentLabel, isAboveTarget, targetFor } from './glucose';
 import { answeredBetween, openQuestions } from './questions';
 import { describeDiaper } from './diaper';
 import { formatSleepDuration, sleepKind, sleepMinutes } from './sleep';
@@ -32,7 +34,10 @@ import {
   type Appointment,
   type Baby,
   type Diaper,
+  type Exam,
   type Feeding,
+  type GlucoseReading,
+  type GlucoseTarget,
   type GrowthMeasurement,
   type HealthEvent,
   type LocalDate,
@@ -76,6 +81,7 @@ export interface ReportData {
   diapers: Diaper[];
   temperatures: Temperature[];
   activities: Activity[];
+  exams: Exam[];
   /** Identificadores das fotos de cada registro (chave de recordKey). */
   photos: Record<string, number[]>;
   /** Todas as medidas do perfil, de qualquer data: os gráficos de crescimento mostram a história inteira. */
@@ -88,6 +94,9 @@ export interface ReportData {
   questions?: Question[];
   /** Marcos do desenvolvimento marcados para o bebê (só no relatório do bebê). */
   milestones?: MilestoneRecord[];
+  /** Glicemia em casa e as metas que a mãe anotou (só no relatório da mãe que acompanha a glicemia). */
+  glucose?: GlucoseReading[];
+  glucoseTargets?: GlucoseTarget[];
 }
 
 export const emptyReportData = (): ReportData => ({
@@ -102,6 +111,7 @@ export const emptyReportData = (): ReportData => ({
   diapers: [],
   temperatures: [],
   activities: [],
+  exams: [],
   photos: {},
 });
 
@@ -154,6 +164,8 @@ export function countFor(data: ReportData, type: RecordType): number {
       return data.temperatures.length;
     case 'ACTIVITY':
       return data.activities.length;
+    case 'EXAM':
+      return data.exams.length;
     case 'BABY':
       return 0;
   }
@@ -171,6 +183,7 @@ export const REPORTABLE_TYPES: RecordType[] = [
   'DIAPER',
   'TEMPERATURE',
   'ACTIVITY',
+  'EXAM',
   'MOMENT',
 ];
 
@@ -256,6 +269,12 @@ export function filterReportData(request: ReportRequest, data: ReportData): Repo
           (a) => a.start,
         )
       : [],
+    exams: wants('EXAM')
+      ? byKey(
+          data.exams.filter((x) => x.babyId === babyId && examDate(x) !== null && inPeriod(examDate(x) as string)),
+          (x) => examDate(x) as string,
+        )
+      : [],
     photos: request.includePhotos ? data.photos : {},
   };
 }
@@ -316,6 +335,26 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
       ],
     });
   }
+  // A glicemia em casa vale para a mãe que acompanha: entra o que foi medido no período, com as metas que ela anotou.
+  const glucose = baby.isMother ? (data.glucose ?? []).filter((g) => g.babyId === baby.id && dateOf(g.dateTime) >= request.start && dateOf(g.dateTime) <= request.end).sort((a, b) => (a.dateTime < b.dateTime ? -1 : a.dateTime > b.dateTime ? 1 : 0)) : [];
+  if (glucose.length > 0) {
+    const targets = data.glucoseTargets ?? [];
+    sections.push({
+      title: 'Glicemia em casa',
+      blocks: [
+        {
+          kind: 'table',
+          headers: ['Data e hora', 'mg/dL', 'Momento', 'Meta anotada', 'Observação'],
+          rows: glucose.map((g) => {
+            const max = targetFor(targets, g.moment);
+            return [Formats.dateTime(g.dateTime), String(g.mgdl), glucoseMomentLabel[g.moment], max === null ? '-' : `${max}${isAboveTarget(g, targets) ? ' (acima)' : ''}`, g.notes ?? ''];
+          }),
+          weights: [1.7, 0.9, 2.2, 1.4, 2],
+        },
+        { kind: 'paragraph', text: 'Medidas em mg/dL feitas pela própria gestante. As metas são as que ela anotou, como a equipe passou: o app não traz metas padrão e não faz diagnóstico.' },
+      ],
+    });
+  }
   for (const type of selected) {
     switch (type) {
       case 'GROWTH':
@@ -349,6 +388,9 @@ export function buildReport(request: ReportRequest, data: ReportData, generatedA
         break;
       case 'ACTIVITY':
         sections.push(activitySection(filtered));
+        break;
+      case 'EXAM':
+        sections.push(examSection(filtered, request.includePhotos));
         break;
       case 'MOMENT':
         sections.push(momentSection(filtered, request.includePhotos));
@@ -590,6 +632,29 @@ function feedingSection(data: ReportData, includePhotos: boolean): ReportSection
     ),
   );
   return { title: recordTypePluralLabel.FEEDING, blocks };
+}
+
+function examSection(data: ReportData, includePhotos: boolean): ReportSection {
+  const items = data.exams;
+  if (items.length === 0) return emptySection('EXAM');
+  return {
+    title: recordTypePluralLabel.EXAM,
+    blocks: [
+      {
+        kind: 'table',
+        headers: ['Data', 'Exame', 'Situação', 'Resultado'],
+        rows: items.map((x) => [Formats.date(examDate(x) as string), x.name, examStatusLabel[examStatus(x)], [x.result, x.notes].filter((t): t is string => !!t && t.trim() !== '').join(' · ')]),
+        weights: [1.2, 3, 1.2, 3],
+      },
+      { kind: 'paragraph', text: 'Resultados como a gestante anotou, do laudo do laboratório. O app não interpreta resultados nem traz valores de referência.' },
+      ...photoEntries(
+        data,
+        'EXAM',
+        includePhotos,
+        items.map((x) => ({ id: x.id!, heading: `${x.name} (${Formats.date(examDate(x) as string)})` })),
+      ),
+    ],
+  };
 }
 
 function activitySection(data: ReportData): ReportSection {

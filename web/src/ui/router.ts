@@ -79,15 +79,18 @@ export interface FormTarget {
   food?: string;
   /** Já marcar "primeira vez" (vindo de "Alimentos novos"). */
   firstTime?: boolean;
+  /** Exame sugerido do catálogo da caderneta (vindo de "Exames do pré-natal"). */
+  examKey?: string;
 }
 
-export const formPath = ({ type, id, date, preset, food, firstTime }: FormTarget): string => {
+export const formPath = ({ type, id, date, preset, food, firstTime, examKey }: FormTarget): string => {
   const params = new URLSearchParams();
   if (id !== undefined) params.set('id', String(id));
   if (date) params.set('date', date);
   if (preset) params.set('preset', preset);
   if (food) params.set('food', food);
   if (firstTime) params.set('first', '1');
+  if (examKey) params.set('exam', examKey);
   const query = params.toString();
   return `form/${type}${query ? `?${query}` : ''}`;
 };
@@ -103,5 +106,6 @@ export function parseFormRoute(route: Route): FormTarget {
     preset: route.params.get('preset') ?? undefined,
     food: route.params.get('food')?.slice(0, 80) || undefined,
     firstTime: route.params.get('first') === '1' ? true : undefined,
+    examKey: /^[a-z0-9-]{1,20}$/.test(route.params.get('exam') ?? '') ? (route.params.get('exam') as string) : undefined,
   };
 }
