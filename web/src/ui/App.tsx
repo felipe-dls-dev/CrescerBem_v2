@@ -10,7 +10,7 @@ import { useBabyContext } from './context';
 import { BabyContext } from './context';
 import { Icon } from './icons';
 import { Link } from './link';
-import { motherTabs, navMotion, parseFormRoute, TABS, useRoute, type NavMotion, type Route, type TabDef } from './router';
+import { isBabyOnlyPath, isTabOfProfile, motherTabs, navMotion, parseFormRoute, TABS, useRoute, type NavMotion, type Route, type TabDef } from './router';
 import { RecordPicker } from './screens/picker';
 import { useLocalReminders } from './localReminders';
 import { TodayScreen } from './screens/today';
@@ -123,11 +123,16 @@ const TITLES: Record<string, string> = {
   form: 'Registro',
 };
 
+const HOME_ROUTE: Route = { path: 'hoje', params: new URLSearchParams() };
+
+/** Qual perfil está ativo: o do bebê ou o da mãe. */
+type ProfileKind = 'baby' | 'mother';
+
 function Screen({ route }: { route: Route }) {
   const first = route.path.split('/')[0];
   const { baby } = useBabyContext();
   // Telas só de bebê não existem para o perfil da mãe (um link antigo cai em Hoje). O sono vale para os dois.
-  if (baby?.isMother && (first === 'bebe' || first === 'alimentacao' || first === 'fraldas')) return <TodayScreen />;
+  if (baby?.isMother && isBabyOnlyPath(route.path)) return <TodayScreen />;
   switch (first) {
     case 'calendario':
       return <CalendarScreen />;
@@ -305,11 +310,35 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
 
-  const screenKey = `${route.path}?${route.params.toString()}`;
-  const motion = useNavMotion(route.path, screenKey);
-  const first = route.path.split('/')[0] || 'hoje';
+  // Telas que o perfil atual não tem. Sem tratar isso, a tela cai em Hoje (ou fica na Gestação do bebê) SEM a barra superior e a inferior,
+  // porque `isTab` olha as abas do perfil NOVO e a rota continua numa aba do perfil anterior. Em vez disso mostra Hoje, com as barras,
+  // e corrige o endereço. Acontece em dois casos:
+  //  - a mãe numa tela só do bebê (troca de perfil estando em Bebê ou Rotina, link antigo ou botão voltar do aparelho);
+  //  - troca de perfil estando numa aba que só o perfil anterior tinha (ex.: Gestação da mãe ao passar para o bebê).
+  // A tela Gestação aberta de propósito no perfil do bebê (Ajustes > Abrir gestação) continua como está: ali não houve troca de perfil.
+  // Decidido durante a renderização (não num efeito) para não aparecer nem um quadro sem barras.
+  // Só vale depois que os bebês E a mãe carregaram: no meio do caminho o perfil ativo é provisório (os bebês chegam antes da mãe, e o
+  // inverso), e decidir com ele guardaria o perfil errado ou redirecionaria quem só recarregou a página na aba certa.
+  const loaded = !babiesState.loading && !motherState.loading;
+  const routeKey = `${route.path}?${route.params.toString()}`;
+  const kind: ProfileKind | null = loaded && baby ? (baby.isMother ? 'mother' : 'baby') : null;
+  // Com qual perfil a tela atual foi aberta (guardado enquanto a tela não muda, para notar a troca de perfil).
+  const [openedWith, setOpenedWith] = useState<{ key: string; kind: ProfileKind | null }>({ key: routeKey, kind });
+  useEffect(() => {
+    setOpenedWith((prev) => (prev.key === routeKey && prev.kind !== null ? prev : { key: routeKey, kind }));
+  }, [routeKey, kind]);
+  const leftBehind = openedWith.key === routeKey && openedWith.kind !== null && kind !== null && openedWith.kind !== kind && isTabOfProfile(route.path, openedWith.kind === 'mother');
+  const redirect = (kind === 'mother' && isBabyOnlyPath(route.path)) || leftBehind;
+  const shown = redirect ? HOME_ROUTE : route;
+  useEffect(() => {
+    if (redirect) window.location.replace('#/hoje'); // troca a entrada do histórico: o "voltar" não cai de novo na tela que não existe
+  }, [redirect]);
+
+  const screenKey = `${shown.path}?${shown.params.toString()}`;
+  const motion = useNavMotion(shown.path, screenKey);
+  const first = shown.path.split('/')[0] || 'hoje';
   // "gestacao" é aba só da mãe, e só a tela principal (os formulários não têm barra).
-  const isTab = (tabs.some((t) => t.path === first) && ((first !== 'gestacao' && first !== 'bebe') || route.path === first)) || route.path === '';
+  const isTab = (tabs.some((t) => t.path === first) && ((first !== 'gestacao' && first !== 'bebe') || shown.path === first)) || shown.path === '';
 
   // Google Agenda (opcional): só fala com o Google se a mãe tiver ligado em Ajustes.
   useEffect(() => agendaSync.start(), []);
@@ -330,7 +359,7 @@ export function App() {
       return;
     }
     main.current?.focus({ preventScroll: true });
-  }, [route.path, first]);
+  }, [shown.path, first]);
 
   const ctx = useMemo(() => ({ baby, babies, owners, openPicker: (date?: LocalDate) => setPicker({ open: true, date }) }), [baby, babies, owners]);
 
@@ -401,7 +430,7 @@ export function App() {
           {/* O wrapper nasce quando a tela termina de carregar, então a animação de entrada toca com o conteúdo já pronto. */}
           <Suspense fallback={<Loading />}>
             <div key={screenKey} className="screen" data-motion={motion}>
-              <Screen route={route} />
+              <Screen route={shown} />
             </div>
           </Suspense>
         </main>

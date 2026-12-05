@@ -50,6 +50,20 @@ function parse(hash: string): Route {
   return { path: path || 'hoje', params: new URLSearchParams(query) };
 }
 
+/** Telas que só existem para o perfil do bebê (sono e outras valem para os dois). Para a mãe, um link antigo cai em Hoje. */
+export function isBabyOnlyPath(path: string): boolean {
+  const first = path.split('/')[0];
+  return first === 'bebe' || first === 'alimentacao' || first === 'fraldas';
+}
+
+/**
+ * A aba existe só para um dos perfis: Bebê e Rotina são do bebê; Gestação (a aba, não as telas dentro dela) é da mãe. Serve para saber,
+ * depois de trocar de perfil, se a pessoa ficou numa aba que o perfil novo não tem (sem isso a tela fica sem barra superior e inferior).
+ */
+export function isTabOfProfile(path: string, mother: boolean): boolean {
+  return mother ? path === 'gestacao' : path === 'bebe' || path === 'alimentacao';
+}
+
 /** Como a tela nova entra: `none` (primeira carga ou mesma tela), avançando, voltando, ou só trocando de aba. */
 export type NavMotion = 'none' | 'forward' | 'back' | 'swap';
 
